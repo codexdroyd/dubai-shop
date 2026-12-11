@@ -174,12 +174,14 @@
                                     <div class="flex flex-1 flex-col p-3">
                                         <p class="mb-1 truncate text-[11px] text-gray-500">{{ $product->category?->name ?: __('Sin categoría') }} · {{ $product->sku }}</p>
                                         <h4 class="line-clamp-2 min-h-10 text-sm font-semibold">{{ $product->name }}</h4>
-                                        <p class="mt-2 text-base font-bold text-amber-600 dark:text-amber-400">{{ $this->formatMoney($price, $product->currency) }}
-                                        @if ($product->currency === 'USD' && $this->usdPriceInCup($price) !== null)
-                                            <p class="text-xs font-semibold text-emerald-600 dark:text-emerald-400">≈ {{ $this->formatMoney($this->usdPriceInCup($price), 'CUP') }}</p>
-                                        @elseif ($product->currency === 'USD')
-                                            <p class="text-xs text-gray-500">{{ __('Equivalente CUP no disponible') }}</p>
-                                        @endif</p>
+                                        <div class="mt-2">
+                                            <p class="text-base font-bold text-amber-600 dark:text-amber-400">{{ $this->formatMoney($price, $product->currency) }}</p>
+                                            @if ($product->currency === 'USD' && $this->usdPriceInCup($price) !== null)
+                                                <p class="text-xs font-semibold text-emerald-600 dark:text-emerald-400">≈ {{ $this->formatMoney($this->usdPriceInCup($price), 'CUP') }}</p>
+                                            @elseif ($product->currency === 'USD')
+                                                <p class="text-xs text-gray-500">{{ __('Equivalente CUP no disponible') }}</p>
+                                            @endif
+                                        </div>
                                         @if ($product->variants->isNotEmpty())
                                             <select wire:model.live="variantSelections.{{ $product->id }}" class="fi-input mt-2 w-full rounded-lg border-gray-300 text-xs dark:border-gray-700 dark:bg-gray-950">
                                                 <option value="">{{ __('Seleccionar variante') }}</option>
