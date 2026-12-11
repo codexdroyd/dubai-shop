@@ -77,7 +77,7 @@
                     </div>
                 </div>
                 <div class="flex flex-wrap items-center gap-3">
-                    <div class="min-w-[190px] rounded-xl border border-amber-400/25 bg-gray-950/80 px-4 py-3 shadow-sm">
+                    <div class="w-[220px] min-w-[220px] shrink-0 rounded-xl border border-amber-400/25 bg-gray-950/80 px-4 py-3 shadow-sm">
                         <div class="mb-2 flex items-center justify-between gap-3 border-b border-white/10 pb-2">
                             <div class="flex items-center gap-2">
                                 <span class="inline-flex h-2 w-2 rounded-full bg-emerald-400"></span>
@@ -89,9 +89,9 @@
                             <div class="space-y-1.5">
                                 @foreach (['USD', 'EUR', 'MLC'] as $code)
                                     @if (isset($elToqueRates['rates'][$code]))
-                                        <div class="grid grid-cols-[1fr_auto] items-center gap-6">
-                                            <span class="text-xs font-semibold tracking-wide text-gray-300">{{ $code }}</span>
-                                            <span class="min-w-[72px] text-right text-sm font-bold tabular-nums text-white">{{ number_format((float) $elToqueRates['rates'][$code], 2) }}</span>
+                                        <div class="flex w-full items-center justify-between gap-4 whitespace-nowrap">
+                                            <span class="shrink-0 text-xs font-semibold tracking-wide text-gray-300">{{ $code }}</span>
+                                            <span class="shrink-0 text-right text-sm font-bold tabular-nums text-white">{{ number_format((float) $elToqueRates['rates'][$code], 2) }}</span>
                                         </div>
                                     @endif
                                 @endforeach
