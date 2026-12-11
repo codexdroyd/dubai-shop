@@ -2,6 +2,7 @@
 
 namespace App\Services\ElToque;
 
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -9,41 +10,117 @@ use Illuminate\Support\Facades\Log;
 class RatesService
 {
     private const CACHE_KEY = 'eltoque.rates.latest';
+    private const STALE_CACHE_KEY = 'eltoque.rates.stale';
+    private const LAST_REQUEST_KEY = 'eltoque.rates.last_request_at';
+    private const REQUEST_LOCK_KEY = 'eltoque.rates.request_lock';
     private const CACHE_TTL_SECONDS = 600;
+    private const STALE_CACHE_TTL_SECONDS = 86400;
+    private const MIN_REQUEST_INTERVAL_MICROSECONDS = 1000000;
 
     public function latest(): array
     {
-        return Cache::remember(self::CACHE_KEY, self::CACHE_TTL_SECONDS, function (): array {
-            $token = trim((string) config('services.eltoque.token'));
+        $cached = Cache::get(self::CACHE_KEY);
 
-            if ($token === '') {
-                return ['available' => false, 'configured' => false, 'rates' => [], 'updated_at' => null];
-            }
+        if (is_array($cached) && ($cached['available'] ?? false)) {
+            return $cached;
+        }
 
-            try {
-                $response = Http::acceptJson()->withToken($token)->connectTimeout(5)->timeout(10)
-                    ->get(rtrim((string) config('services.eltoque.base_url'), '/').'/v1/trmi');
+        try {
+            return Cache::lock(self::REQUEST_LOCK_KEY, 20)->block(15, function (): array {
+                // Recheck after acquiring the lock: another worker may have refreshed the rates.
+                $cached = Cache::get(self::CACHE_KEY);
 
-                if (! $response->successful()) {
-                    Log::warning('elTOQUE rates API returned a non-success response.', ['status' => $response->status()]);
-                    return ['available' => false, 'configured' => true, 'rates' => [], 'updated_at' => null];
+                if (is_array($cached) && ($cached['available'] ?? false)) {
+                    return $cached;
                 }
 
-                $payload = $response->json();
-                $rates = is_array($payload) && isset($payload['tasas']) && is_array($payload['tasas']) ? $payload['tasas'] : [];
+                $stale = Cache::get(self::STALE_CACHE_KEY);
+                $token = trim((string) config('services.eltoque.token'));
 
-                return [
-                    'available' => $rates !== [],
-                    'configured' => true,
-                    'rates' => $rates,
-                    'updated_at' => isset($payload['date'], $payload['hour'], $payload['minutes'])
-                        ? sprintf('%s %02d:%02d', $payload['date'], (int) $payload['hour'], (int) $payload['minutes'])
-                        : now()->format('Y-m-d H:i'),
-                ];
-            } catch (\Throwable $exception) {
-                Log::warning('Unable to retrieve elTOQUE rates.', ['exception' => $exception::class]);
-                return ['available' => false, 'configured' => true, 'rates' => [], 'updated_at' => null];
-            }
-        });
+                if ($token === '') {
+                    return $this->fallback($stale, configured: false);
+                }
+
+                $this->waitForRequestSlot();
+                Cache::put(self::LAST_REQUEST_KEY, microtime(true), 300);
+
+                try {
+                    $response = Http::acceptJson()
+                        ->withToken($token)
+                        ->connectTimeout(5)
+                        ->timeout(10)
+                        ->get(rtrim((string) config('services.eltoque.base_url'), '/').'/v1/trmi');
+
+                    if (! $response->successful()) {
+                        Log::warning('elTOQUE rates API returned a non-success response.', ['status' => $response->status()]);
+
+                        return $this->fallback($stale, configured: true);
+                    }
+
+                    $payload = $response->json();
+                    $rates = is_array($payload) && isset($payload['tasas']) && is_array($payload['tasas'])
+                        ? $payload['tasas']
+                        : [];
+
+                    if ($rates === []) {
+                        Log::warning('elTOQUE rates API returned an invalid or empty rates payload.');
+
+                        return $this->fallback($stale, configured: true);
+                    }
+
+                    $result = [
+                        'available' => true,
+                        'configured' => true,
+                        'rates' => $rates,
+                        'updated_at' => isset($payload['date'], $payload['hour'], $payload['minutes'])
+                            ? sprintf('%s %02d:%02d', $payload['date'], (int) $payload['hour'], (int) $payload['minutes'])
+                            : now()->format('Y-m-d H:i'),
+                        'stale' => false,
+                    ];
+
+                    Cache::put(self::CACHE_KEY, $result, self::CACHE_TTL_SECONDS);
+                    Cache::put(self::STALE_CACHE_KEY, $result, self::STALE_CACHE_TTL_SECONDS);
+
+                    return $result;
+                } catch (\\Throwable $exception) {
+                    Log::warning('Unable to retrieve elTOQUE rates.', ['exception' => $exception::class]);
+
+                    return $this->fallback($stale, configured: true);
+                }
+            });
+        } catch (LockTimeoutException $exception) {
+            Log::warning('Timed out waiting for the elTOQUE rates request lock.');
+
+            return $this->fallback(Cache::get(self::STALE_CACHE_KEY), configured: true);
+        }
+    }
+
+    private function waitForRequestSlot(): void
+    {
+        $lastRequestAt = (float) Cache::get(self::LAST_REQUEST_KEY, 0);
+        $elapsedMicroseconds = (int) ((microtime(true) - $lastRequestAt) * 1000000);
+        $remainingMicroseconds = self::MIN_REQUEST_INTERVAL_MICROSECONDS - $elapsedMicroseconds;
+
+        if ($remainingMicroseconds > 0) {
+            usleep($remainingMicroseconds);
+        }
+    }
+
+    private function fallback(mixed $stale, bool $configured): array
+    {
+        if (is_array($stale) && ($stale['available'] ?? false)) {
+            return array_merge($stale, [
+                'configured' => $configured,
+                'stale' => true,
+            ]);
+        }
+
+        return [
+            'available' => false,
+            'configured' => $configured,
+            'rates' => [],
+            'updated_at' => null,
+            'stale' => false,
+        ];
     }
 }
