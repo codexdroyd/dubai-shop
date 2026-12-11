@@ -1,10 +1,10 @@
 <?php
 
-namespace App\\Services\\ElToque;
+namespace App\Services\ElToque;
 
-use Illuminate\\Support\\Facades\\Cache;
-use Illuminate\\Support\\Facades\\Http;
-use Illuminate\\Support\\Facades\\Log;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 
 class RatesService
 {
@@ -40,7 +40,7 @@ class RatesService
                         ? sprintf('%s %02d:%02d', $payload['date'], (int) $payload['hour'], (int) $payload['minutes'])
                         : now()->format('Y-m-d H:i'),
                 ];
-            } catch (\\Throwable $exception) {
+            } catch (\Throwable $exception) {
                 Log::warning('Unable to retrieve elTOQUE rates.', ['exception' => $exception::class]);
                 return ['available' => false, 'configured' => true, 'rates' => [], 'updated_at' => null];
             }
