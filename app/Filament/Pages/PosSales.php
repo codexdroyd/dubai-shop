@@ -299,6 +299,30 @@ class PosSales extends Page
         return app(RatesService::class)->latest();
     }
 
+    public function usdToCupRate(): ?float
+    {
+        $rates = $this->elToqueRates();
+        $usdRate = $rates['rates']['USD'] ?? null;
+
+        if (! $rates['available'] || ! is_numeric($usdRate) || (float) $usdRate <= 0) {
+            return null;
+        }
+
+        return (float) $usdRate + 10;
+    }
+
+    public function usdPriceInCup(int $amount): ?int
+    {
+        $rate = $this->usdToCupRate();
+
+        return $rate === null ? null : (int) round($amount * $rate);
+    }
+
+    public function cartTotalInCup(): ?int
+    {
+        return $this->usdPriceInCup($this->cartTotal());
+    }
+
     public function scanBarcode(): void
     {
         $code = trim($this->search);
