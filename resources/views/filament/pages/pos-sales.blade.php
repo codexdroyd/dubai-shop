@@ -174,7 +174,12 @@
                                     <div class="flex flex-1 flex-col p-3">
                                         <p class="mb-1 truncate text-[11px] text-gray-500">{{ $product->category?->name ?: __('Sin categoría') }} · {{ $product->sku }}</p>
                                         <h4 class="line-clamp-2 min-h-10 text-sm font-semibold">{{ $product->name }}</h4>
-                                        <p class="mt-2 text-base font-bold text-amber-600 dark:text-amber-400">{{ $this->formatMoney($price, $product->currency) }}</p>
+                                        <p class="mt-2 text-base font-bold text-amber-600 dark:text-amber-400">{{ $this->formatMoney($price, $product->currency) }}
+                                        @if ($product->currency === 'USD' && $this->usdPriceInCup($price) !== null)
+                                            <p class="text-xs font-semibold text-emerald-600 dark:text-emerald-400">≈ {{ $this->formatMoney($this->usdPriceInCup($price), 'CUP') }}</p>
+                                        @elseif ($product->currency === 'USD')
+                                            <p class="text-xs text-gray-500">{{ __('Equivalente CUP no disponible') }}</p>
+                                        @endif</p>
                                         @if ($product->variants->isNotEmpty())
                                             <select wire:model.live="variantSelections.{{ $product->id }}" class="fi-input mt-2 w-full rounded-lg border-gray-300 text-xs dark:border-gray-700 dark:bg-gray-950">
                                                 <option value="">{{ __('Seleccionar variante') }}</option>
@@ -375,7 +380,7 @@
                                 </div>
                             @endif
                             <button type="button" wire:click="completeSale" wire:confirm="{{ __('¿Confirmas el cobro y registro de esta venta?') }}" wire:loading.attr="disabled" @disabled(empty($cartItems) || $this->paymentMethods()->isEmpty()) class="fi-btn fi-btn-color-primary w-full justify-center py-3 text-base font-bold disabled:opacity-50">
-                                <x-heroicon-o-banknotes class="h-5 w-5" /> {{ __('Cobrar :total', ['total' => $this->formatMoney($this->cartTotal(), $session->currency)]) }}
+                                <x-heroicon-o-banknotes class="h-5 w-5" /> {{ __('Cobrar :total', ['total' => $this->formatMoney($this->cartTotal(), $session->currency)]) }} @if ($session->currency === 'USD' && $this->cartTotalInCup() !== null) · {{ $this->formatMoney($this->cartTotalInCup(), 'CUP') }} @endif
                             </button>
                             @error('cart') <p class="text-sm text-danger-600">{{ $message }}</p> @enderror
                         </div>
