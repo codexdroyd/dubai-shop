@@ -79,7 +79,7 @@ class ElToqueRatesServiceTest extends TestCase
         config(['services.eltoque.token' => 'test-api-token', 'services.eltoque.base_url' => 'https://tasas.eltoque.com']);
         Http::fake(['tasas.eltoque.com/v1/trmi' => Http::response($this->validPayload())]);
 
-        Cache::put('eltoque.rates.last_request_at', microtime(true) - 0.5, 300);
+        Cache::put('eltoque.rates.last_request_at', microtime(true), 300);
         $startedAt = microtime(true);
 
         app(RatesService::class)->latest();
