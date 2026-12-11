@@ -290,7 +290,7 @@ class PosSalesInterfaceTest extends TestCase
         $product->update(['currency' => 'USD', 'price_amount' => 1250]);
         app(InventoryService::class)->setOnHand($product, 3, reason: 'Carga inicial');
 
-        $this->mock(\\App\\Services\\ElToque\\RatesService::class, function ($mock): void {
+        $this->mock(\App\Services\ElToque\RatesService::class, function ($mock): void {
             $mock->shouldReceive('latest')->andReturn([
                 'available' => true,
                 'configured' => true,
