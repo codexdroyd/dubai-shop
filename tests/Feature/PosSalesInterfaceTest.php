@@ -392,7 +392,7 @@ class PosSalesInterfaceTest extends TestCase
         $method = PaymentMethod::query()->where('driver', 'cash_on_delivery')->where('is_enabled', true)->firstOrFail();
 
         try {
-            app(\\App\\Services\\Pos\\PosSaleService::class)->sell(
+            app(\App\Services\Pos\PosSaleService::class)->sell(
                 $session,
                 $user->id,
                 [['product_id' => $product->id, 'quantity' => 1]],
@@ -401,7 +401,7 @@ class PosSalesInterfaceTest extends TestCase
                 ['cash_received_amount' => 1250, 'cash_tender_currency' => 'USD'],
             );
             $this->fail('A cross-currency cash tender should be rejected until multicurrency reconciliation is supported.');
-        } catch (\\Illuminate\\Validation\\ValidationException $exception) {
+        } catch (\Illuminate\Validation\ValidationException $exception) {
             $this->assertArrayHasKey('cash_tender_currency', $exception->errors());
         }
 
@@ -419,7 +419,7 @@ class PosSalesInterfaceTest extends TestCase
         $method = PaymentMethod::query()->where('driver', 'cash_on_delivery')->where('is_enabled', true)->firstOrFail();
 
         try {
-            app(\\App\\Services\\Pos\\PosSaleService::class)->sell(
+            app(\App\Services\Pos\PosSaleService::class)->sell(
                 $session,
                 $user->id,
                 [['product_id' => $product->id, 'quantity' => 1]],
@@ -428,7 +428,7 @@ class PosSalesInterfaceTest extends TestCase
                 ['cash_received_amount' => 1250, 'cash_tender_currency' => 'EUR'],
             );
             $this->fail('An unsupported cash tender currency should be rejected.');
-        } catch (\\Illuminate\\Validation\\ValidationException $exception) {
+        } catch (\Illuminate\Validation\ValidationException $exception) {
             $this->assertArrayHasKey('cash_tender_currency', $exception->errors());
         }
 
