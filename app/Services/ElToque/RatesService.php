@@ -39,7 +39,7 @@ class RatesService
                 $stale = Cache::get(self::STALE_CACHE_KEY);
 
                 if (Cache::has(self::FAILURE_CACHE_KEY)) {
-                    return $this->failedFallback($stale);
+                    return $this->fallback($stale, configured: true);
                 }
 
                 $token = trim((string) config('services.eltoque.token'));
@@ -93,7 +93,7 @@ class RatesService
                 } catch (\Throwable $exception) {
                     Log::warning('Unable to retrieve elTOQUE rates.', ['exception' => $exception::class]);
 
-                    return $this->fallback($stale, configured: true);
+                    return $this->failedFallback($stale);
                 }
             });
         } catch (LockTimeoutException $exception) {
