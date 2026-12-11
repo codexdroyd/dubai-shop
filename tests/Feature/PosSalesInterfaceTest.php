@@ -281,4 +281,20 @@ class PosSalesInterfaceTest extends TestCase
             ->assertDispatched('pos-cash-drawer-open');
     }
 
+    public function test_cashier_can_add_a_large_quantity_to_the_wholesale_cart_in_one_action(): void
+    {
+        $user = $this->cashier();
+        $terminal = $this->terminal();
+        app(PosCashSessionService::class)->open($terminal, $user->id, 'CUP', 5000);
+        $product = $this->product();
+        app(InventoryService::class)->setOnHand($product, 500, reason: 'Carga mayorista');
+
+        Livewire::actingAs($user)
+            ->test(PosSales::class)
+            ->set('bulkQuantity', '250')
+            ->call('addProduct', $product->id, null, 250)
+            ->assertSet('cart.'.$product->id.':0.quantity', 250)
+            ->assertHasNoErrors();
+    }
+
 }

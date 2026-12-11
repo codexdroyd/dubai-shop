@@ -5,6 +5,7 @@
     @php($categories = $this->categories())
     @php($cartItems = $this->cartItems())
     @php($methods = $this->cashPaymentMethods())
+    @php($elToqueRates = $this->elToqueRates())
 
     <div class="space-y-5">
         @if ($lastOrderNumber)
@@ -76,6 +77,21 @@
                     </div>
                 </div>
                 <div class="flex flex-wrap items-center gap-3">
+                    <div class="rounded-lg border border-amber-400/30 bg-amber-400/10 px-3 py-2 text-right">
+                        <p class="text-[10px] font-semibold uppercase tracking-wide text-amber-300">{{ __('elTOQUE · tasas referenciales') }}</p>
+                        @if ($elToqueRates['available'])
+                            <div class="flex flex-wrap justify-end gap-x-3 text-xs font-semibold text-white">
+                                @foreach (['USD', 'EUR', 'MLC'] as $code)
+                                    @if (isset($elToqueRates['rates'][$code])) <span>{{ $code }} {{ number_format((float) $elToqueRates['rates'][$code], 2) }}</span> @endif
+                                @endforeach
+                            </div>
+                            <p class="text-[10px] text-gray-400">{{ __('Actualizado') }} {{ $elToqueRates['updated_at'] }}</p>
+                        @elseif (! $elToqueRates['configured'])
+                            <p class="text-[11px] text-amber-200">{{ __('Configura ELTOQUE_API_TOKEN') }}</p>
+                        @else
+                            <p class="text-[11px] text-gray-400">{{ __('Tasas no disponibles · reintentar en unos minutos') }}</p>
+                        @endif
+                    </div>
                     @if ($sessions->count() > 1)
                         <select wire:model.live="cashSessionId" class="rounded-lg border border-white/20 bg-gray-900 px-3 py-2 text-sm text-white">
                             @foreach ($sessions as $openSession)
@@ -108,10 +124,15 @@
 
                     <div class="flex items-center justify-between">
                         <div>
-                            <h3 class="text-base font-semibold">{{ __('Catálogo') }}</h3>
+                            <h3 class="text-base font-semibold">{{ __('Catálogo mayorista') }}</h3>
                             <p class="text-xs text-gray-500">{{ __('Precios en :currency · Existencias del almacén de esta caja', ['currency' => $session->currency]) }}</p>
                         </div>
-                        <span class="text-xs text-gray-500">{{ $products->count() }} / 60</span>
+                        <div class="flex items-center gap-2">
+                            <label class="text-xs font-medium text-gray-500">{{ __('Cantidad rápida') }}
+                                <input type="number" min="1" max="1000000" step="1" wire:model="bulkQuantity" class="fi-input mt-1 w-28 rounded-lg border-gray-300 text-sm dark:border-gray-700 dark:bg-gray-950" aria-label="{{ __('Cantidad rápida para agregar al carrito') }}">
+                            </label>
+                            <span class="self-end text-xs text-gray-500">{{ $products->count() }} / 60</span>
+                        </div>
                     </div>
 
                     @if ($products->isEmpty())
@@ -151,8 +172,8 @@
                                                 @endforeach
                                             </select>
                                         @endif
-                                        <button type="button" wire:click="addProduct({{ $product->id }}, {{ $selectedVariant?->id ?? 'null' }})" @disabled(($stock !== null && $stock < 1) || ($product->variants->isNotEmpty() && ! $selectedVariant)) wire:loading.attr="disabled" class="mt-3 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-lg bg-gray-950 px-3 py-2 text-xs font-semibold text-amber-300 transition hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-40 dark:bg-amber-500 dark:text-gray-950 dark:hover:bg-amber-400">
-                                            <x-heroicon-o-plus class="h-4 w-4" /> {{ __('Agregar') }}
+                                        <button type="button" wire:click="addProduct({{ $product->id }}, {{ $selectedVariant?->id ?? 'null' }}, {{ max(1, min(1000000, (int) $this->bulkQuantity)) }})" @disabled(($stock !== null && $stock < 1) || ($product->variants->isNotEmpty() && ! $selectedVariant)) wire:loading.attr="disabled" class="mt-3 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-lg bg-gray-950 px-3 py-2 text-xs font-semibold text-amber-300 transition hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-40 dark:bg-amber-500 dark:text-gray-950 dark:hover:bg-amber-400">
+                                            <x-heroicon-o-plus class="h-4 w-4" /> {{ __('Agregar :quantity', ['quantity' => max(1, min(1000000, (int) $this->bulkQuantity))]) }}
                                         </button>
                                     </div>
                                 </article>
@@ -186,7 +207,7 @@
                                         <p class="mt-1 text-xs text-gray-500">{{ $this->formatMoney($item['price'], $session->currency) }}</p>
                                         <div class="mt-2 flex items-center gap-2">
                                             <button type="button" wire:click="updateQuantity('{{ $item['key'] }}', {{ $item['quantity'] - 1 }})" class="rounded-md border border-gray-300 px-2 py-1 text-sm dark:border-gray-700" @disabled($item['quantity'] <= 1)>−</button>
-                                            <span class="min-w-5 text-center text-sm font-semibold tabular-nums">{{ $item['quantity'] }}</span>
+                                            <input type="number" min="1" max="1000000" step="1" value="{{ $item['quantity'] }}" wire:change="updateQuantity('{{ $item['key'] }}', $event.target.value)" class="fi-input w-24 rounded-md border-gray-300 px-2 py-1 text-center text-sm font-semibold tabular-nums dark:border-gray-700 dark:bg-gray-950" aria-label="{{ __('Cantidad') }}">
                                             <button type="button" wire:click="updateQuantity('{{ $item['key'] }}', {{ $item['quantity'] + 1 }})" class="rounded-md border border-gray-300 px-2 py-1 text-sm dark:border-gray-700">+</button>
                                             <button type="button" wire:click="removeProduct('{{ $item['key'] }}')" class="ml-auto text-gray-400 hover:text-danger-600" aria-label="{{ __('Eliminar producto') }}"><x-heroicon-o-trash class="h-4 w-4" /></button>
                                         </div>

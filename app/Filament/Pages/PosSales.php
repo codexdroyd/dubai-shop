@@ -16,6 +16,7 @@ use App\Models\ProductVariant;
 use App\Services\Pos\PosCashSessionService;
 use App\Services\Pos\PosSaleService;
 use App\Services\Pos\PosPricingService;
+use App\Services\ElToque\RatesService;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Illuminate\Database\Eloquent\Builder;
@@ -34,6 +35,7 @@ class PosSales extends Page
     protected string $view = 'filament.pages.pos-sales';
 
     public string $search = '';
+    public string $bulkQuantity = '1';
     public ?int $categoryId = null;
     public ?int $cashSessionId = null;
     public ?int $terminalId = null;
@@ -243,7 +245,7 @@ class PosSales extends Page
         return $inventory?->available_quantity;
     }
 
-    public function addProduct(int $productId, ?int $variantId = null): void
+    public function addProduct(int $productId, ?int $variantId = null, int $quantityToAdd = 1): void
     {
         $session = $this->currentSession();
 
@@ -275,7 +277,8 @@ class PosSales extends Page
         }
 
         $key = $product->id.':'.($variant?->id ?? 0);
-        $quantity = (int) ($this->cart[$key]['quantity'] ?? 0) + 1;
+        $quantityToAdd = max(1, min(1000000, $quantityToAdd));
+        $quantity = min(1000000, (int) ($this->cart[$key]['quantity'] ?? 0) + $quantityToAdd);
         $stock = $this->stockFor($product, $variant, $session->terminal->warehouse_id);
 
         if ($stock !== null && $quantity > $stock) {
@@ -289,6 +292,11 @@ class PosSales extends Page
             'variant_id' => $variant?->id,
             'quantity' => $quantity,
         ];
+    }
+
+    public function elToqueRates(): array
+    {
+        return app(RatesService::class)->latest();
     }
 
     public function scanBarcode(): void
@@ -330,7 +338,7 @@ class PosSales extends Page
             return;
         }
 
-        $quantity = max(1, (int) $quantity);
+        $quantity = max(1, min(1000000, (int) $quantity));
         $session = $this->currentSession();
 
         if (! $session) {
