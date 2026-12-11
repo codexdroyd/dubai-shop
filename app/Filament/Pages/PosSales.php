@@ -718,7 +718,11 @@ class PosSales extends Page
             return null;
         }
 
-        return $received >= $this->cartTotal() ? $received - $this->cartTotal() : null;
+        $cashDue = $this->mixedPayment
+            ? max(0, $this->parseAmount($this->mixedCashAmount, 'mixedCashAmount', true))
+            : $this->cartTotal();
+
+        return $received >= $cashDue ? $received - $cashDue : null;
     }
 
     public function cashTenderShortfall(): ?int
