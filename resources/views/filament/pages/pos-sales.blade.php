@@ -77,15 +77,26 @@
                     </div>
                 </div>
                 <div class="flex flex-wrap items-center gap-3">
-                    <div class="rounded-lg border border-amber-400/30 bg-amber-400/10 px-3 py-2 text-right">
-                        <p class="text-[10px] font-semibold uppercase tracking-wide text-amber-300">{{ __('elTOQUE · tasas referenciales') }}</p>
+                    <div class="min-w-[190px] rounded-xl border border-amber-400/25 bg-gray-950/80 px-4 py-3 shadow-sm">
+                        <div class="mb-2 flex items-center justify-between gap-3 border-b border-white/10 pb-2">
+                            <div class="flex items-center gap-2">
+                                <span class="inline-flex h-2 w-2 rounded-full bg-emerald-400"></span>
+                                <p class="text-[10px] font-bold uppercase tracking-[0.16em] text-amber-300">{{ __('elTOQUE · tasas') }}</p>
+                            </div>
+                            <span class="text-[9px] font-medium uppercase tracking-wide text-gray-500">{{ __('Referencia') }}</span>
+                        </div>
                         @if ($elToqueRates['available'])
-                            <div class="flex flex-wrap justify-end gap-x-3 text-xs font-semibold text-white">
+                            <div class="space-y-1.5">
                                 @foreach (['USD', 'EUR', 'MLC'] as $code)
-                                    @if (isset($elToqueRates['rates'][$code])) <span>{{ $code }} {{ number_format((float) $elToqueRates['rates'][$code], 2) }}</span> @endif
+                                    @if (isset($elToqueRates['rates'][$code]))
+                                        <div class="grid grid-cols-[1fr_auto] items-center gap-6">
+                                            <span class="text-xs font-semibold tracking-wide text-gray-300">{{ $code }}</span>
+                                            <span class="min-w-[72px] text-right text-sm font-bold tabular-nums text-white">{{ number_format((float) $elToqueRates['rates'][$code], 2) }}</span>
+                                        </div>
+                                    @endif
                                 @endforeach
                             </div>
-                            <p class="text-[10px] text-gray-400">{{ __('Actualizado') }} {{ $elToqueRates['updated_at'] }}</p>
+                            <p class="mt-2 border-t border-white/10 pt-2 text-[9px] text-gray-500">{{ __('Actualizado') }} {{ $elToqueRates['updated_at'] }}</p>
                         @elseif (! $elToqueRates['configured'])
                             <p class="text-[11px] text-amber-200">{{ __('Configura ELTOQUE_API_TOKEN') }}</p>
                         @else
