@@ -706,6 +706,21 @@ class PosSales extends Page
         Notification::make()->success()->title(__('Caja cerrada y arqueada.'))->send();
     }
 
+    public function cashChangePreview(): ?int
+    {
+        if ($this->cashReceivedAmount === '' || ! is_numeric(str_replace(',', '.', trim($this->cashReceivedAmount)))) {
+            return null;
+        }
+
+        try {
+            $received = $this->parseAmount($this->cashReceivedAmount, 'cashReceivedAmount', true);
+        } catch (ValidationException) {
+            return null;
+        }
+
+        return max(0, $received - $this->cartTotal());
+    }
+
     public function completeSale(): void
     {
         $this->authorizeCashierPermission('pos_cash_sessions.update');
