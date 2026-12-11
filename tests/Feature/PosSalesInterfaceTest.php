@@ -323,11 +323,14 @@ class PosSalesInterfaceTest extends TestCase
         $product->update(['currency' => 'USD']);
         app(InventoryService::class)->setOnHand($product, 3, reason: 'Carga inicial');
 
+        $cashMethod = PaymentMethod::query()->where('driver', 'cash_on_delivery')->where('is_enabled', true)->firstOrFail();
+
         Livewire::actingAs($user)
             ->test(PosSales::class)
             ->call('addProduct', $product->id)
-            ->set('paymentMethodId', PaymentMethod::query()->where('driver', 'cash_on_delivery')->where('is_enabled', true)->firstOrFail()->id)
             ->set('mixedPayment', true)
+            ->set('paymentMethodId', $cashMethod->id)
+            ->assertSet('paymentMethodId', $cashMethod->id)
             ->set('mixedCashAmount', '7.00')
             ->set('mixedZelleAmount', '5.50')
             ->set('cashReceivedAmount', '10.00')
