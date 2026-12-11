@@ -14,6 +14,7 @@ class ElToqueRatesServiceTest extends TestCase
         Cache::forget('eltoque.rates.latest');
         Cache::forget('eltoque.rates.stale');
         Cache::forget('eltoque.rates.last_request_at');
+        Cache::forget('eltoque.rates.last_failure');
     }
 
     private function validPayload(): array
@@ -63,6 +64,12 @@ class ElToqueRatesServiceTest extends TestCase
         $this->assertTrue($second['stale']);
         $this->assertSame(450.25, $second['rates']['USD']);
         $this->assertSame($first['updated_at'], $second['updated_at']);
+
+        Cache::forget('eltoque.rates.latest');
+        $third = $service->latest();
+
+        $this->assertTrue($third['available']);
+        $this->assertTrue($third['stale']);
         Http::assertSentCount(2);
     }
 
