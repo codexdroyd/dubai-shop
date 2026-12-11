@@ -1,0 +1,336 @@
+@import '../../../../vendor/filament/filament/resources/css/theme.css';
+
+@source '../../../../app/Filament/**/*';
+@source '../../../../resources/views/filament/**/*';
+
+/* Clásico Dubai — refined administrative design system */
+:root {
+    color-scheme: dark;
+    --dubai-obsidian: #090909;
+    --dubai-charcoal: #111110;
+    --dubai-surface: #171715;
+    --dubai-surface-raised: #201F1B;
+    --dubai-gold: #C5A04A;
+    --dubai-gold-light: #E6CB83;
+    --dubai-ivory: #F4F0E7;
+    --dubai-muted: #A6A196;
+    --dubai-border: rgba(230, 203, 131, .14);
+    --dubai-border-strong: rgba(230, 203, 131, .24);
+    --dubai-shadow: 0 18px 48px rgba(0, 0, 0, .24);
+}
+
+.fi-body {
+    background: var(--dubai-obsidian);
+    color: var(--dubai-ivory);
+    font-family: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+}
+
+.fi-layout,
+.fi-main {
+    background: radial-gradient(ellipse at 78% -18%, rgba(197, 160, 74, .055), transparent 38%), var(--dubai-obsidian);
+}
+
+.fi-main-ctn { max-width: 100%; }
+
+.fi-header,
+.fi-topbar {
+    background: rgba(17, 17, 16, .94);
+    border-bottom: 1px solid var(--dubai-border);
+    backdrop-filter: blur(18px);
+}
+
+.fi-topbar { min-height: 4.25rem; }
+
+.fi-sidebar {
+    background: linear-gradient(180deg, #141412 0%, #0E0E0D 100%);
+    border-inline-end: 1px solid var(--dubai-border);
+}
+
+.fi-sidebar-header {
+    min-height: 4.25rem;
+    border-bottom: 1px solid var(--dubai-border);
+}
+
+.fi-brand {
+    color: var(--dubai-ivory);
+    font-size: .86rem;
+    font-weight: 700;
+    letter-spacing: .14em;
+}
+
+.fi-sidebar-nav { padding: 1.1rem .8rem; }
+.fi-sidebar-group { margin-block: .65rem; }
+
+.fi-sidebar-group-label {
+    color: var(--dubai-gold-light);
+    font-size: .65rem;
+    font-weight: 700;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+}
+
+.fi-sidebar-item a {
+    min-height: 2.65rem;
+    border: 1px solid transparent;
+    border-radius: .7rem;
+    color: #C9C4B9;
+    transition: background-color .18s ease, border-color .18s ease, color .18s ease, transform .18s ease;
+}
+
+.fi-sidebar-item a:hover {
+    color: var(--dubai-ivory);
+    background: rgba(197, 160, 74, .075);
+    border-color: rgba(197, 160, 74, .09);
+}
+
+.fi-sidebar-item-active a {
+    color: var(--dubai-gold-light);
+    background: linear-gradient(100deg, rgba(197, 160, 74, .17), rgba(197, 160, 74, .045));
+    border-color: rgba(197, 160, 74, .16);
+    box-shadow: inset 2px 0 0 var(--dubai-gold);
+}
+
+.fi-sidebar-item-active .fi-sidebar-item-icon,
+.fi-sidebar-item-active .fi-sidebar-item-label { color: var(--dubai-gold-light); }
+
+.fi-page,
+.fi-page-content { gap: 1.35rem; }
+
+.fi-page-header { margin-bottom: .35rem; }
+
+.fi-page-header-heading,
+.fi-simple-header-heading {
+    color: var(--dubai-ivory);
+    font-family: Georgia, 'Times New Roman', serif;
+    font-weight: 500;
+    letter-spacing: -.035em;
+}
+
+.fi-page-header-heading { font-size: clamp(1.65rem, 2.2vw, 2.15rem); }
+.fi-page-header-description,
+.fi-breadcrumbs { color: var(--dubai-muted); }
+.fi-breadcrumbs a:hover { color: var(--dubai-gold-light); }
+
+.fi-section,
+.fi-wi-stats-overview-stat,
+.fi-ta-ctn,
+.fi-fo-section,
+.fi-in-entry-wrp,
+.fi-wi-chart,
+.fi-wi-table {
+    background: linear-gradient(145deg, rgba(29, 28, 25, .98), rgba(19, 19, 18, .98));
+    border: 1px solid var(--dubai-border);
+    border-radius: .9rem;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, .14);
+}
+
+.fi-section-header,
+.fi-ta-header,
+.fi-wi-header { border-color: var(--dubai-border); }
+
+.fi-section-header-heading,
+.fi-wi-heading {
+    color: var(--dubai-ivory);
+    font-weight: 650;
+    letter-spacing: -.015em;
+}
+
+.fi-section-header-description,
+.fi-wi-description { color: var(--dubai-muted); }
+
+.fi-wi-stats-overview-stat {
+    position: relative;
+    overflow: hidden;
+    padding: 1.15rem;
+    transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease;
+}
+
+.fi-wi-stats-overview-stat::after {
+    position: absolute;
+    inset-inline-end: -1.8rem;
+    inset-block-start: -2.3rem;
+    width: 6rem;
+    height: 6rem;
+    border: 1px solid rgba(230, 203, 131, .08);
+    border-radius: 999px;
+    content: '';
+    pointer-events: none;
+}
+
+.fi-wi-stats-overview-stat:hover {
+    transform: translateY(-2px);
+    border-color: var(--dubai-border-strong);
+    box-shadow: var(--dubai-shadow);
+}
+
+.fi-wi-stats-overview-stat-label { color: #C7C1B5; font-size: .78rem; font-weight: 550; }
+.fi-wi-stats-overview-stat-value {
+    color: var(--dubai-ivory);
+    font-size: clamp(1.35rem, 1.8vw, 1.85rem);
+    font-weight: 650;
+    letter-spacing: -.035em;
+    font-variant-numeric: tabular-nums;
+}
+.fi-wi-stats-overview-stat-description { color: var(--dubai-muted); font-size: .75rem; }
+.fi-wi-stats-overview-stat-icon { color: var(--dubai-gold-light); }
+
+.fi-wi-chart,
+.fi-wi-table { overflow: hidden; }
+
+.fi-wi-chart .fi-section-header,
+.fi-wi-table .fi-section-header { padding: 1.15rem 1.25rem; }
+
+.fi-btn {
+    min-height: 2.45rem;
+    border-radius: .68rem;
+    font-weight: 600;
+    transition: transform .16s ease, box-shadow .16s ease, background-color .16s ease;
+}
+
+.fi-btn:active { transform: translateY(1px); }
+
+.fi-btn-color-primary {
+    box-shadow: 0 5px 18px rgba(197, 160, 74, .14);
+    font-weight: 700;
+}
+
+.fi-btn-color-primary:hover { box-shadow: 0 7px 22px rgba(197, 160, 74, .22); }
+
+.fi-input-wrp,
+.fi-select-input,
+.fi-fo-rich-editor,
+.fi-fo-file-upload {
+    border-color: rgba(230, 203, 131, .18);
+    border-radius: .68rem;
+    background-color: rgba(9, 9, 9, .42);
+    transition: border-color .16s ease, box-shadow .16s ease;
+}
+
+.fi-input-wrp:focus-within,
+.fi-select-input:focus-within {
+    border-color: var(--dubai-gold);
+    box-shadow: 0 0 0 1px rgba(197, 160, 74, .25);
+}
+
+.fi-fo-field-wrp-label { color: #DDD6C8; font-weight: 600; }
+.fi-fo-field-wrp-helper-text,
+.fi-fo-field-wrp-error-message { font-size: .78rem; }
+
+.fi-ta-header-cell {
+    color: #D8D1C3;
+    background: rgba(255, 255, 255, .018);
+    font-size: .72rem;
+    font-weight: 700;
+    letter-spacing: .055em;
+    text-transform: uppercase;
+}
+
+.fi-ta-row { transition: background-color .16s ease; }
+.fi-ta-row:hover { background: rgba(197, 160, 74, .045); }
+.fi-ta-cell { border-top-color: rgba(255, 255, 255, .055); }
+.fi-ta-text-item,
+.fi-ta-cell .fi-badge { font-variant-numeric: tabular-nums; }
+
+.fi-badge { border-radius: 999px; font-weight: 650; letter-spacing: .01em; }
+.fi-tabs { border-color: var(--dubai-border); }
+.fi-tabs-item { transition: color .16s ease, border-color .16s ease; }
+.fi-tabs-item[aria-selected='true'] { color: var(--dubai-gold-light); }
+
+.fi-modal-window {
+    border: 1px solid var(--dubai-border-strong);
+    border-radius: 1rem;
+    background: #171715;
+    box-shadow: 0 24px 80px rgba(0, 0, 0, .58);
+}
+
+.fi-dropdown-panel {
+    border: 1px solid var(--dubai-border-strong);
+    border-radius: .8rem;
+    background: #1C1B18;
+    box-shadow: 0 18px 48px rgba(0, 0, 0, .42);
+}
+
+.fi-notification {
+    border: 1px solid var(--dubai-border);
+    border-radius: .85rem;
+    background: #1B1A17;
+    box-shadow: var(--dubai-shadow);
+}
+
+.fi-pagination { color: var(--dubai-muted); }
+.fi-pagination-item-btn { border-radius: .55rem; }
+.fi-empty-state { color: var(--dubai-muted); }
+.fi-logo { max-height: 2.75rem; }
+
+.fi-simple-layout {
+    background: radial-gradient(ellipse at 50% 0%, rgba(197, 160, 74, .13), transparent 43%), var(--dubai-obsidian);
+}
+
+.fi-simple-main {
+    border: 1px solid var(--dubai-border-strong);
+    border-radius: 1.25rem;
+    background: linear-gradient(145deg, #1C1B18, #111110);
+    box-shadow: 0 24px 80px rgba(0, 0, 0, .46);
+}
+
+.fi-simple-header-subheading { color: var(--dubai-muted); }
+
+:where(button, a, input, select, textarea):focus-visible {
+    outline: 2px solid var(--dubai-gold-light);
+    outline-offset: 3px;
+}
+
+::selection { color: #111; background: var(--dubai-gold-light); }
+
+@media (max-width: 767px) {
+    .fi-main { padding-inline: .75rem; }
+    .fi-page,
+    .fi-page-content { gap: 1rem; }
+    .fi-page-header-heading { font-size: 1.6rem; }
+    .fi-wi-stats-overview-stat { min-width: 0; padding: 1rem; }
+    .fi-ta-ctn { border-radius: .75rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        scroll-behavior: auto !important;
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: .01ms !important;
+    }
+}
+
+
+/* Compact Clásico Dubai identity in the collapsed desktop sidebar. */
+.fi-sidebar-collapsed-brand {
+    display: none;
+    width: 100%;
+    min-height: 3.75rem;
+    align-items: center;
+    justify-content: center;
+    padding: .65rem .5rem;
+}
+
+.fi-sidebar-collapsed-brand img {
+    display: block;
+    width: 2.45rem;
+    height: 2.45rem;
+    object-fit: contain;
+}
+
+@media (min-width: 1024px) {
+    .fi-sidebar-collapsed-brand[ x-show ] {
+        display: flex;
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .fi-sidebar,
+    .fi-main-ctn {
+        transition: width .2s ease, margin-inline-start .2s ease;
+    }
+}
