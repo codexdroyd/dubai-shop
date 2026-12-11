@@ -406,7 +406,7 @@ class PosSalesInterfaceTest extends TestCase
         }
 
         $this->assertDatabaseCount('orders', 0);
-        $this->assertSame(3, $product->fresh()->quantity_on_hand);
+        $this->assertDatabaseHas('inventories', ['product_id' => $product->id, 'quantity_on_hand' => 3]);
     }
 
     public function test_sale_service_rejects_unknown_cash_tender_currency(): void
@@ -433,7 +433,7 @@ class PosSalesInterfaceTest extends TestCase
         }
 
         $this->assertDatabaseCount('orders', 0);
-        $this->assertSame(3, $product->fresh()->quantity_on_hand);
+        $this->assertDatabaseHas('inventories', ['product_id' => $product->id, 'quantity_on_hand' => 3]);
     }
 
 }
