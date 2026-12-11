@@ -36,7 +36,12 @@ return [
         'timeout' => env('SOCIAL_PUBLICATOR_WEBHOOK_TIMEOUT', 15),
     ],
 
-    'eltoque' => [\n        'token' => env('ELTOQUE_API_TOKEN'),\n        'base_url' => env('ELTOQUE_API_BASE_URL', 'https://tasas.eltoque.com'),\n    ],\n\n    'slack' => [
+    'eltoque' => [
+        'token' => env('ELTOQUE_API_TOKEN'),
+        'base_url' => env('ELTOQUE_API_BASE_URL', 'https://tasas.eltoque.com'),
+    ],
+
+    'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),
             'channel' => env('SLACK_BOT_USER_DEFAULT_CHANNEL'),
