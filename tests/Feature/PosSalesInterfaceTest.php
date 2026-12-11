@@ -297,6 +297,23 @@ class PosSalesInterfaceTest extends TestCase
             ->assertSee('7.50');
     }
 
+    public function test_cashier_sees_insufficient_cash_instead_of_zero_change(): void
+    {
+        $user = $this->cashier();
+        $terminal = $this->terminal();
+        app(PosCashSessionService::class)->open($terminal, $user->id, 'CUP', 5000);
+        $product = $this->product();
+        app(InventoryService::class)->setOnHand($product, 3, reason: 'Carga inicial');
+
+        Livewire::actingAs($user)
+            ->test(PosSales::class)
+            ->call('addProduct', $product->id)
+            ->set('cashReceivedAmount', '10.00')
+            ->assertSee('Efectivo insuficiente')
+            ->assertSee('2.50')
+            ->assertDontSee('Cambio a devolver');
+    }
+
     public function test_cashier_can_add_a_large_quantity_to_the_wholesale_cart_in_one_action(): void
     {
         $user = $this->cashier();
