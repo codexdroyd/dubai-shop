@@ -281,6 +281,33 @@ class PosSalesInterfaceTest extends TestCase
             ->assertDispatched('pos-cash-drawer-open');
     }
 
+    public function test_usd_product_cards_and_cart_show_cup_equivalent_using_eltoque_rate_plus_ten(): void
+    {
+        $user = $this->cashier();
+        $terminal = $this->terminal();
+        app(PosCashSessionService::class)->open($terminal, $user->id, 'USD', 5000);
+        $product = $this->product();
+        $product->update(['currency' => 'USD', 'price_amount' => 1250]);
+        app(InventoryService::class)->setOnHand($product, 3, reason: 'Carga inicial');
+
+        $this->mock(\\App\\Services\\ElToque\\RatesService::class, function ($mock): void {
+            $mock->shouldReceive('latest')->andReturn([
+                'available' => true,
+                'configured' => true,
+                'rates' => ['USD' => 400.00],
+                'updated_at' => '2026-12-11 12:00',
+            ]);
+        });
+
+        Livewire::actingAs($user)
+            ->test(PosSales::class)
+            ->assertSee('12.50 USD')
+            ->assertSee('5,125.00 CUP')
+            ->call('addProduct', $product->id)
+            ->assertSee('5,125.00 CUP')
+            ->assertHasNoErrors();
+    }
+
     public function test_cashier_can_preview_change_for_a_cash_sale(): void
     {
         $user = $this->cashier();
