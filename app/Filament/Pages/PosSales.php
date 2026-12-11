@@ -277,7 +277,8 @@ class PosSales extends Page
         }
 
         $key = $product->id.':'.($variant?->id ?? 0);
-        $quantity = (int) ($this->cart[$key]['quantity'] ?? 0) + 1;
+        $quantityToAdd = max(1, min(1000000, $quantityToAdd));
+        $quantity = min(1000000, (int) ($this->cart[$key]['quantity'] ?? 0) + $quantityToAdd);
         $stock = $this->stockFor($product, $variant, $session->terminal->warehouse_id);
 
         if ($stock !== null && $quantity > $stock) {
