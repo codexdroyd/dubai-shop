@@ -314,6 +314,27 @@ class PosSalesInterfaceTest extends TestCase
             ->assertDontSee('Cambio a devolver');
     }
 
+    public function test_cashier_can_preview_change_on_cash_portion_of_mixed_payment(): void
+    {
+        $user = $this->cashier();
+        $terminal = $this->terminal();
+        app(PosCashSessionService::class)->open($terminal, $user->id, 'USD', 5000);
+        $product = $this->product();
+        $product->update(['currency' => 'USD']);
+        app(InventoryService::class)->setOnHand($product, 3, reason: 'Carga inicial');
+
+        Livewire::actingAs($user)
+            ->test(PosSales::class)
+            ->call('addProduct', $product->id)
+            ->set('mixedPayment', true)
+            ->set('mixedCashAmount', '7.00')
+            ->set('mixedZelleAmount', '5.50')
+            ->set('cashReceivedAmount', '10.00')
+            ->assertSee('Cambio a devolver')
+            ->assertSee('3.00')
+            ->assertHasNoErrors();
+    }
+
     public function test_cashier_can_add_a_large_quantity_to_the_wholesale_cart_in_one_action(): void
     {
         $user = $this->cashier();
