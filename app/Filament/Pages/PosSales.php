@@ -718,7 +718,24 @@ class PosSales extends Page
             return null;
         }
 
-        return max(0, $received - $this->cartTotal());
+        return $received >= $this->cartTotal() ? $received - $this->cartTotal() : null;
+    }
+
+    public function cashTenderShortfall(): ?int
+    {
+        if ($this->cashReceivedAmount === '' || ! is_numeric(str_replace(',', '.', trim($this->cashReceivedAmount)))) {
+            return null;
+        }
+
+        try {
+            $received = $this->parseAmount($this->cashReceivedAmount, 'cashReceivedAmount', true);
+        } catch (ValidationException) {
+            return null;
+        }
+
+        $shortfall = $this->cartTotal() - $received;
+
+        return $shortfall > 0 ? $shortfall : null;
     }
 
     public function completeSale(): void
