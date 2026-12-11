@@ -97,6 +97,10 @@ class PosSaleService
             $prepared = [];
             $requestedByInventory = [];
             $currency = $lockedSession->currency;
+            $cashTenderCurrency = strtoupper(trim((string) ($paymentDetails['cash_tender_currency'] ?? $currency)));
+            if (! in_array($cashTenderCurrency, ['CUP', 'USD'], true) || $cashTenderCurrency !== $currency) {
+                throw ValidationException::withMessages(['cash_tender_currency' => 'La moneda del efectivo debe coincidir con la moneda de la sesión de caja. El cobro en moneda distinta requiere una caja y conciliación multimoneda.']);
+            }
             $subtotal = 0;
             $netSubtotal = 0;
             $itemDiscountTotal = 0;
