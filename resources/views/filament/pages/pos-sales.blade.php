@@ -80,7 +80,7 @@
                     <div class="w-[220px] min-w-[220px] shrink-0 rounded-xl border border-amber-400/25 bg-gray-950/80 px-4 py-3 shadow-sm">
                         <div class="mb-2 flex items-center justify-between gap-3 border-b border-white/10 pb-2">
                             <div class="flex items-center gap-2">
-                                <span class="inline-flex h-2 w-2 rounded-full bg-emerald-400"></span>
+                                <span class="inline-flex h-2 w-2 rounded-full {{ ($elToqueRates['stale'] ?? false) ? 'bg-amber-400' : 'bg-emerald-400' }}"></span>
                                 <p class="text-[10px] font-bold uppercase tracking-[0.16em] text-amber-300">{{ __('elTOQUE · tasas') }}</p>
                             </div>
                             <span class="text-[9px] font-medium uppercase tracking-wide text-gray-500">{{ __('Referencia') }}</span>
@@ -97,6 +97,9 @@
                                 @endforeach
                             </div>
                             <p class="mt-2 border-t border-white/10 pt-2 text-[9px] text-gray-500">{{ __('Actualizado') }} {{ $elToqueRates['updated_at'] }}</p>
+                            @if ($elToqueRates['stale'] ?? false)
+                                <p class="mt-1 text-[9px] font-semibold text-amber-300">{{ __('Tasa anterior · elTOQUE no responde; se conserva el último valor válido.') }}</p>
+                            @endif
                         @elseif (! $elToqueRates['configured'])
                             <p class="text-[11px] text-amber-200">{{ __('Configura ELTOQUE_API_TOKEN') }}</p>
                         @else
