@@ -281,6 +281,22 @@ class PosSalesInterfaceTest extends TestCase
             ->assertDispatched('pos-cash-drawer-open');
     }
 
+    public function test_cashier_can_preview_change_for_a_cash_sale(): void
+    {
+        $user = $this->cashier();
+        $terminal = $this->terminal();
+        app(PosCashSessionService::class)->open($terminal, $user->id, 'CUP', 5000);
+        $product = $this->product();
+        app(InventoryService::class)->setOnHand($product, 3, reason: 'Carga inicial');
+
+        Livewire::actingAs($user)
+            ->test(PosSales::class)
+            ->call('addProduct', $product->id)
+            ->set('cashReceivedAmount', '20.00')
+            ->assertSee('Cambio a devolver')
+            ->assertSee('7.50');
+    }
+
     public function test_cashier_can_add_a_large_quantity_to_the_wholesale_cart_in_one_action(): void
     {
         $user = $this->cashier();
