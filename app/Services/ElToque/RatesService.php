@@ -12,9 +12,11 @@ class RatesService
     private const CACHE_KEY = 'eltoque.rates.latest';
     private const STALE_CACHE_KEY = 'eltoque.rates.stale';
     private const LAST_REQUEST_KEY = 'eltoque.rates.last_request_at';
+    private const FAILURE_CACHE_KEY = 'eltoque.rates.last_failure';
     private const REQUEST_LOCK_KEY = 'eltoque.rates.request_lock';
     private const CACHE_TTL_SECONDS = 600;
     private const STALE_CACHE_TTL_SECONDS = 86400;
+    private const FAILURE_CACHE_TTL_SECONDS = 60;
     private const MIN_REQUEST_INTERVAL_MICROSECONDS = 1000000;
 
     public function latest(): array
@@ -35,6 +37,11 @@ class RatesService
                 }
 
                 $stale = Cache::get(self::STALE_CACHE_KEY);
+
+                if (Cache::has(self::FAILURE_CACHE_KEY)) {
+                    return $this->failedFallback($stale);
+                }
+
                 $token = trim((string) config('services.eltoque.token'));
 
                 if ($token === '') {
@@ -54,7 +61,7 @@ class RatesService
                     if (! $response->successful()) {
                         Log::warning('elTOQUE rates API returned a non-success response.', ['status' => $response->status()]);
 
-                        return $this->fallback($stale, configured: true);
+                        return $this->failedFallback($stale);
                     }
 
                     $payload = $response->json();
@@ -65,7 +72,7 @@ class RatesService
                     if ($rates === []) {
                         Log::warning('elTOQUE rates API returned an invalid or empty rates payload.');
 
-                        return $this->fallback($stale, configured: true);
+                        return $this->failedFallback($stale);
                     }
 
                     $result = [
@@ -78,6 +85,7 @@ class RatesService
                         'stale' => false,
                     ];
 
+                    Cache::forget(self::FAILURE_CACHE_KEY);
                     Cache::put(self::CACHE_KEY, $result, self::CACHE_TTL_SECONDS);
                     Cache::put(self::STALE_CACHE_KEY, $result, self::STALE_CACHE_TTL_SECONDS);
 
@@ -104,6 +112,13 @@ class RatesService
         if ($remainingMicroseconds > 0) {
             usleep($remainingMicroseconds);
         }
+    }
+
+    private function failedFallback(mixed $stale): array
+    {
+        Cache::put(self::FAILURE_CACHE_KEY, true, self::FAILURE_CACHE_TTL_SECONDS);
+
+        return $this->fallback($stale, configured: true);
     }
 
     private function fallback(mixed $stale, bool $configured): array
