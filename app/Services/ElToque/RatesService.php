@@ -82,7 +82,7 @@ class RatesService
                     Cache::put(self::STALE_CACHE_KEY, $result, self::STALE_CACHE_TTL_SECONDS);
 
                     return $result;
-                } catch (\\Throwable $exception) {
+                } catch (\Throwable $exception) {
                     Log::warning('Unable to retrieve elTOQUE rates.', ['exception' => $exception::class]);
 
                     return $this->fallback($stale, configured: true);
