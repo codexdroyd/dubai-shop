@@ -382,4 +382,58 @@ class PosSalesInterfaceTest extends TestCase
             ->assertHasNoErrors();
     }
 
+    public function test_sale_service_rejects_cash_tender_in_a_currency_different_from_the_cash_session(): void
+    {
+        $user = $this->cashier();
+        $terminal = $this->terminal();
+        $session = app(PosCashSessionService::class)->open($terminal, $user->id, 'CUP', 5000);
+        $product = $this->product();
+        app(InventoryService::class)->setOnHand($product, 3, reason: 'Carga inicial');
+        $method = PaymentMethod::query()->where('driver', 'cash_on_delivery')->where('is_enabled', true)->firstOrFail();
+
+        try {
+            app(\App\Services\Pos\PosSaleService::class)->sell(
+                $session,
+                $user->id,
+                [['product_id' => $product->id, 'quantity' => 1]],
+                $method->id,
+                [],
+                ['cash_received_amount' => 1250, 'cash_tender_currency' => 'USD'],
+            );
+            $this->fail('A cross-currency cash tender should be rejected until multicurrency reconciliation is supported.');
+        } catch (\Illuminate\Validation\ValidationException $exception) {
+            $this->assertArrayHasKey('cash_tender_currency', $exception->errors());
+        }
+
+        $this->assertDatabaseCount('orders', 0);
+        $this->assertDatabaseHas('inventories', ['product_id' => $product->id, 'quantity_on_hand' => 3]);
+    }
+
+    public function test_sale_service_rejects_unknown_cash_tender_currency(): void
+    {
+        $user = $this->cashier();
+        $terminal = $this->terminal();
+        $session = app(PosCashSessionService::class)->open($terminal, $user->id, 'CUP', 5000);
+        $product = $this->product();
+        app(InventoryService::class)->setOnHand($product, 3, reason: 'Carga inicial');
+        $method = PaymentMethod::query()->where('driver', 'cash_on_delivery')->where('is_enabled', true)->firstOrFail();
+
+        try {
+            app(\App\Services\Pos\PosSaleService::class)->sell(
+                $session,
+                $user->id,
+                [['product_id' => $product->id, 'quantity' => 1]],
+                $method->id,
+                [],
+                ['cash_received_amount' => 1250, 'cash_tender_currency' => 'EUR'],
+            );
+            $this->fail('An unsupported cash tender currency should be rejected.');
+        } catch (\Illuminate\Validation\ValidationException $exception) {
+            $this->assertArrayHasKey('cash_tender_currency', $exception->errors());
+        }
+
+        $this->assertDatabaseCount('orders', 0);
+        $this->assertDatabaseHas('inventories', ['product_id' => $product->id, 'quantity_on_hand' => 3]);
+    }
+
 }
