@@ -335,7 +335,12 @@
                                 <div class="space-y-2 rounded-xl border border-amber-500/30 bg-amber-50/50 p-3 dark:bg-amber-500/5">
                                     <label class="block text-xs font-medium">{{ __('Parte en efectivo') }}<input type="number" min="0.01" step="0.01" wire:model="mixedCashAmount" class="fi-input mt-1 w-full"></label>
                                     <label class="block text-xs font-medium">{{ __('Parte en Zelle') }}<input type="number" min="0.01" step="0.01" wire:model="mixedZelleAmount" class="fi-input mt-1 w-full"></label>
-                                    <label class="block text-xs font-medium">{{ __('Efectivo entregado (opcional)') }}<input type="number" min="0.01" step="0.01" wire:model="cashReceivedAmount" class="fi-input mt-1 w-full"></label>
+                                    <label class="block text-xs font-medium">{{ __('Efectivo entregado (opcional)') }}<input type="number" min="0.01" step="0.01" wire:model.live.debounce.250ms="cashReceivedAmount" class="fi-input mt-1 w-full"></label>
+                                    @if ($this->cashTenderShortfall() !== null)
+                                        <p class="text-sm font-semibold text-red-700 dark:text-red-300">{{ __('Efectivo insuficiente para la parte en efectivo') }}: {{ $this->formatMoney($this->cashTenderShortfall(), $session->currency) }}</p>
+                                    @elseif ($this->cashChangePreview() !== null)
+                                        <p class="text-sm font-semibold text-emerald-700 dark:text-emerald-300">{{ __('Cambio a devolver') }}: {{ $this->formatMoney($this->cashChangePreview(), $session->currency) }}</p>
+                                    @endif
                                     <input wire:model="zelleSenderName" placeholder="{{ __('Nombre del remitente') }}" class="fi-input w-full">
                                     <input wire:model="zelleReference" placeholder="{{ __('Referencia Zelle') }}" class="fi-input w-full">
                                     <input type="date" wire:model="zelleTransferDate" class="fi-input w-full">
