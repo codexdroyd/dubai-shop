@@ -33,7 +33,7 @@ class PosSales extends Page
     protected static ?int $navigationSort = 4;
     protected string $view = 'filament.pages.pos-sales';
 
-    public string $search = '';
+    public string $search = '';\n    public string $bulkQuantity = '1';
     public ?int $categoryId = null;
     public ?int $cashSessionId = null;
     public ?int $terminalId = null;
@@ -243,7 +243,7 @@ class PosSales extends Page
         return $inventory?->available_quantity;
     }
 
-    public function addProduct(int $productId, ?int $variantId = null): void
+    public function addProduct(int $productId, ?int $variantId = null, int $quantityToAdd = 1): void
     {
         $session = $this->currentSession();
 
@@ -291,7 +291,7 @@ class PosSales extends Page
         ];
     }
 
-    public function scanBarcode(): void
+    public function elToqueRates(): array\n    {\n        return app(RatesService::class)->latest();\n    }\n\n    public function scanBarcode(): void
     {
         $code = trim($this->search);
         $session = $this->currentSession();
@@ -330,7 +330,7 @@ class PosSales extends Page
             return;
         }
 
-        $quantity = max(1, (int) $quantity);
+        $quantity = max(1, min(1000000, (int) $quantity));
         $session = $this->currentSession();
 
         if (! $session) {
