@@ -347,7 +347,10 @@
                                 </div>
                             @elseif ($this->selectedPaymentMethod()?->driver === 'cash_on_delivery')
                                 <label class="block text-xs font-medium text-gray-500">{{ __('Efectivo recibido (opcional; vacío = importe exacto)') }}
-                                    <input type="number" min="0.01" step="0.01" wire:model="cashReceivedAmount" placeholder="{{ number_format($this->cartTotal() / 100, 2, '.', '') }}" class="fi-input mt-1 w-full rounded-lg border-gray-300 text-sm dark:border-gray-700 dark:bg-gray-950">
+                                    <input type="number" min="0.01" step="0.01" wire:model.live.debounce.250ms="cashReceivedAmount" placeholder="{{ number_format($this->cartTotal() / 100, 2, '.', '') }}" class="fi-input mt-1 w-full rounded-lg border-gray-300 text-sm dark:border-gray-700 dark:bg-gray-950">
+                                    @if ($this->cashChangePreview() !== null)
+                                        <p class="mt-1 text-sm font-semibold text-emerald-700 dark:text-emerald-300">{{ __('Cambio a devolver') }}: {{ $this->formatMoney($this->cashChangePreview(), $session->currency) }}</p>
+                                    @endif
                                     @error('cashReceivedAmount') <p class="mt-1 text-sm text-danger-600">{{ $message }}</p> @enderror
                                 </label>
                             @elseif ($this->selectedPaymentMethod()?->driver === 'zelle_manual')
