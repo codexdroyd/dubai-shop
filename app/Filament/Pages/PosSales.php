@@ -15,7 +15,7 @@ use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Services\Pos\PosCashSessionService;
 use App\Services\Pos\PosSaleService;
-use App\Services\Pos\PosPricingService;
+use App\Services\Pos\PosPricingService;\nuse App\Services\ElToque\RatesService;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Illuminate\Database\Eloquent\Builder;
