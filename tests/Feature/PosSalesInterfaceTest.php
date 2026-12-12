@@ -14,6 +14,8 @@ use App\Models\WarehouseUserAccess;
 use App\Services\Inventory\InventoryService;
 use App\Services\Pos\PosCashSessionService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -439,6 +441,30 @@ class PosSalesInterfaceTest extends TestCase
 
         $this->assertDatabaseCount('orders', 0);
         $this->assertDatabaseHas('inventories', ['product_id' => $product->id, 'quantity_on_hand' => 3]);
+    }
+
+    public function test_exchange_widget_displays_eur_rate_instead_of_mlc(): void
+    {
+        Cache::forget('eltoque.rates.latest');
+        Cache::forget('eltoque.rates.stale');
+        Cache::forget('eltoque.rates.last_request_at');
+        Cache::forget('eltoque.rates.last_failure');
+        config(['services.eltoque.token' => 'test-token', 'services.eltoque.base_url' => 'https://tasas.eltoque.com']);
+        Http::fake(['tasas.eltoque.com/v1/trmi' => Http::response([
+            'date' => '2026-12-12', 'hour' => 10, 'minutes' => 0,
+            'tasas' => ['USD' => 450.25, 'EUR' => 490.00, 'MLC' => 400.00],
+        ])]);
+
+        $user = $this->cashier();
+        $terminal = $this->terminal();
+        app(PosCashSessionService::class)->open($terminal, $user->id, 'CUP', 5000);
+
+        Livewire::actingAs($user)
+            ->test(PosSales::class)
+            ->assertSee('USD')
+            ->assertSee('EUR')
+            ->assertSee('490.00')
+            ->assertDontSee('MLC');
     }
 
 }

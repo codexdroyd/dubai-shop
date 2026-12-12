@@ -87,7 +87,7 @@
                         </div>
                         @if ($elToqueRates['available'])
                             <div class="space-y-1.5">
-                                @foreach (['USD', 'EUR', 'MLC'] as $code)
+                                @foreach (['USD', 'EUR'] as $code)
                                     @if (isset($elToqueRates['rates'][$code]))
                                         <div class="flex w-full items-center justify-between gap-4 whitespace-nowrap">
                                             <span class="shrink-0 text-xs font-semibold tracking-wide text-gray-300">{{ $code }}</span>
