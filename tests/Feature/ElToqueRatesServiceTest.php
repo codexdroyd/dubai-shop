@@ -28,6 +28,25 @@ class ElToqueRatesServiceTest extends TestCase
         ];
     }
 
+    public function test_euro_rate_is_normalized_when_api_uses_euro_alias(): void
+    {
+        $this->clearRatesCache();
+        config(['services.eltoque.token' => 'test-api-token', 'services.eltoque.base_url' => 'https://tasas.eltoque.com']);
+        Http::fake(['tasas.eltoque.com/v1/trmi' => Http::response([
+            'date' => '2026-12-12',
+            'hour' => 10,
+            'minutes' => 15,
+            'tasas' => ['USD' => 450.25, 'EURO' => 490.00, 'MLC' => 400.00],
+        ])]);
+
+        $result = app(RatesService::class)->latest();
+
+        $this->assertTrue($result['available']);
+        $this->assertSame(490.0, $result['rates']['EUR']);
+        $this->assertArrayNotHasKey('EURO', $result['rates']);
+        $this->assertSame(400.0, $result['rates']['MLC']);
+    }
+
     public function test_rates_are_requested_with_bearer_token_and_cached(): void
     {
         $this->clearRatesCache();
