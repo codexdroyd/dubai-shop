@@ -24,11 +24,11 @@ class ElToqueRatesServiceTest extends TestCase
             'hour' => 12,
             'minutes' => 30,
             'seconds' => 0,
-            'tasas' => ['USD' => 450.25, 'EUR' => 490.00, 'MLC' => 400.00],
+            'tasas' => ['USD' => 450.25, 'CUP' => 1.00, 'EUR' => 490.00, 'MLC' => 400.00],
         ];
     }
 
-    public function test_euro_rate_is_normalized_when_api_uses_euro_alias(): void
+    public function test_only_cup_and_usd_rates_are_exposed_from_eltoque(): void
     {
         $this->clearRatesCache();
         config(['services.eltoque.token' => 'test-api-token', 'services.eltoque.base_url' => 'https://tasas.eltoque.com']);
@@ -36,7 +36,7 @@ class ElToqueRatesServiceTest extends TestCase
             'date' => '2026-12-12',
             'hour' => 10,
             'minutes' => 15,
-            'tasas' => ['USD' => 450.25, 'EURO' => 490.00, 'MLC' => 400.00],
+            'tasas' => ['USD' => 450.25, 'CUP' => 1.00, 'EURO' => 490.00, 'MLC' => 400.00],
         ])]);
 
         $result = app(RatesService::class)->latest();
