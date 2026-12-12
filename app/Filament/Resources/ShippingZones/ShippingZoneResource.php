@@ -43,7 +43,6 @@ class ShippingZoneResource extends Resource
             Select::make('currency')->label(__('Moneda'))->options([
                 'USD' => __('USD — Dólar estadounidense'),
                 'CUP' => __('CUP — Peso cubano'),
-                'EUR' => __('EUR — Euro'),
             ])->default('USD')->required(),
             Toggle::make('is_active')->label(__('Tarifa activa'))->default(true),
         ]);
