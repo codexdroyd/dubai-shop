@@ -140,7 +140,7 @@ class PosCashSessionService
             }
 
             $expectedByCurrency = $this->expectedCashByCurrency($locked);
-            $countedByCurrency = $countedByCurrency === [] ? [$locked->currency => $countedAmount] : array_map('intval', $countedByCurrency);
+            $countedByCurrency = $countedByCurrency === [] ? ['CUP' => 0, 'USD' => 0, 'EUR' => 0] : array_map('intval', $countedByCurrency);\n            $countedByCurrency[$locked->currency] = $countedByCurrency[$locked->currency] ?? $countedAmount;
             foreach (['CUP', 'USD', 'EUR'] as $currencyCode) {
                 if (! array_key_exists($currencyCode, $countedByCurrency)) {
                     throw ValidationException::withMessages(['counted_cash_by_currency' => 'Introduce el efectivo contado para CUP, USD y EUR.']);
