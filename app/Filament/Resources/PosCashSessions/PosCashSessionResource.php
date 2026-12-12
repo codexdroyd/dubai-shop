@@ -134,12 +134,12 @@ class PosCashSessionResource extends Resource
                 ->form([
                     TextInput::make('counted_CUP')->label(__('Efectivo contado CUP (centavos)'))->numeric()->integer()->minValue(0)->required()->default(0),
                     TextInput::make('counted_USD')->label(__('Efectivo contado USD (centavos)'))->numeric()->integer()->minValue(0)->required()->default(0),
-                    TextInput::make('counted_EUR')->label(__('Efectivo contado EUR (centavos)'))->numeric()->integer()->minValue(0)->required()->default(0),
+                    
                     Textarea::make('note')->label(__('Observaciones del cierre'))->maxLength(2000),
                 ])
                 ->action(fn (PosCashSession $record, array $data) => app(PosCashSessionService::class)->close(
                     $record, auth()->id(), (int) $data['counted_'.$record->currency], $data['note'] ?? null,
-                    ['CUP' => (int) $data['counted_CUP'], 'USD' => (int) $data['counted_USD'], 'EUR' => (int) $data['counted_EUR']],
+                    ['CUP' => (int) $data['counted_CUP'], 'USD' => (int) $data['counted_USD']],
                 )),
             Action::make('approveClose')->label(__('Aprobar cierre'))->icon('heroicon-o-shield-check')->color('success')
                 ->modalDescription(fn (PosCashSession $record): string => __('Esperado: :expected · Contado: :counted · Diferencia: :difference', [
@@ -162,7 +162,7 @@ class PosCashSessionResource extends Resource
                                 || in_array((int) auth()->id(), array_map('intval', $terminal->assigned_cashier_ids), true))
                             ->pluck('name', 'id'))
                         ->searchable()->required(),
-                    Select::make('currency')->label(__('Moneda'))->options(['CUP' => 'CUP', 'USD' => 'USD', 'EUR' => 'EUR'])->required(),
+                    Select::make('currency')->label(__('Moneda'))->options(['CUP' => 'CUP', 'USD' => 'USD'])->required(),
                     TextInput::make('opening_amount')->label(__('Fondo inicial en centavos'))->numeric()->integer()->minValue(0)->required()->default(0),
                     Textarea::make('note')->label(__('Observaciones de apertura'))->maxLength(2000),
                     TextInput::make('shift_label')->label(__('Turno / jornada'))->maxLength(120),
