@@ -51,7 +51,7 @@ class ProductResource extends Resource
                 Select::make('brand_id')->label(__('Marca'))->relationship('brand', 'name')->searchable()->preload(),
                 TextInput::make('price_amount')->label(__('Precio (en centavos)'))->numeric()->integer()->minValue(0)->required()->helperText(__('Ejemplo: 1999 representa 19.99 en la moneda seleccionada.')),
                 TextInput::make('compare_at_price_amount')->label(__('Precio anterior (en centavos)'))->numeric()->integer()->minValue(0),
-                Select::make('currency')->label(__('Moneda'))->options(['USD' => 'USD', 'EUR' => 'EUR', 'CUP' => 'CUP'])->default('USD')->required(),
+                Select::make('currency')->label(__('Moneda'))->options(['USD' => 'USD', 'CUP' => 'CUP'])->default('USD')->required(),
                 Select::make('status')->label(__('Estado'))->options([
                     Product::STATUS_DRAFT => __('Borrador'),
                     Product::STATUS_ACTIVE => __('Publicado'),
