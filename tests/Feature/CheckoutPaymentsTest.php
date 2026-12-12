@@ -376,10 +376,11 @@ class CheckoutPaymentsTest extends TestCase
         $this->assertDatabaseCount('orders', 0);
     }
 
-    public function test_eur_products_keep_their_currency_through_cart_shipping_and_payment(): void
+    public function test_products_reject_eur_currency(): void
     {
-        $this->withoutVite();
-        $product = Product::query()->create([
+        $this->expectException(\\Illuminate\\Validation\\ValidationException::class);
+
+        Product::query()->create([
             'name' => 'Producto en euros',
             'slug' => 'producto-euros',
             'sku' => 'EUR-001',
@@ -388,42 +389,24 @@ class CheckoutPaymentsTest extends TestCase
             'status' => Product::STATUS_ACTIVE,
             'is_visible' => true,
         ]);
-        $this->addProductToCart($product);
-        $cart = Cart::query()->firstOrFail();
-        $this->assertSame('EUR', $cart->currency);
-
-        $method = PaymentMethod::query()->where('driver', 'cash_on_delivery')->firstOrFail();
-        $data = $this->customerData($method);
-        ShippingZone::query()->firstOrFail()->update([
-            'shipping_amount' => 2.75,
-            'currency' => 'EUR',
-        ]);
-        $data['shipping_city'] = 'Guantánamo';
-        $data['shipping_locality'] = null;
-
-        $this->post(route('checkout.store'), $data)->assertRedirect();
-        $order = Order::query()->with('payments')->firstOrFail();
-        $this->assertSame('EUR', $order->currency);
-        $this->assertSame('EUR', $order->payments->first()->currency);
-        $this->assertSame(275, $order->shipping_amount);
     }
 
     public function test_cart_rejects_products_priced_in_a_different_currency(): void
     {
         $this->withoutVite();
         $this->addProductToCart($this->product());
-        $eurProduct = Product::query()->create([
-            'name' => 'Producto en euros',
-            'slug' => 'producto-euros-mezcla',
-            'sku' => 'EUR-MIX-001',
+        $cupProduct = Product::query()->create([
+            'name' => 'Producto en CUP',
+            'slug' => 'producto-cup-mezcla',
+            'sku' => 'CUP-MIX-001',
             'price_amount' => 1000,
-            'currency' => 'EUR',
+            'currency' => 'CUP',
             'status' => Product::STATUS_ACTIVE,
             'is_visible' => true,
         ]);
 
         $this->post(route('cart.items.store'), [
-            'product_id' => $eurProduct->id,
+            'product_id' => $cupProduct->id,
             'quantity' => 1,
         ])->assertSessionHasErrors('product_id');
 
