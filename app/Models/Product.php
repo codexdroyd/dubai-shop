@@ -27,7 +27,7 @@ class Product extends Model
 
     protected static function booted(): void
     {
-        static::creating(function (self $product): void {
+        static::saving(function (self $product): void {\n            if (! in_array(strtoupper((string) $product->currency), ['CUP', 'USD'], true)) {\n                throw ValidationException::withMessages(['currency' => 'Los productos solo pueden usar CUP o USD.']);\n            }\n        });\n\n        static::creating(function (self $product): void {
             $product->external_id ??= (string) Str::uuid();
         });
 
