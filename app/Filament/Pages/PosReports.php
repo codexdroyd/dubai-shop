@@ -181,7 +181,7 @@ class PosReports extends Page
             $cashierId = null;
         }
 
-        if (! in_array($currency, ['CUP', 'USD', 'EUR'], true)) {
+        if (! in_array($currency, ['CUP', 'USD'], true)) {
             $currency = null;
         }
 
