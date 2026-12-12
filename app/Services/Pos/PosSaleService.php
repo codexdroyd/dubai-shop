@@ -280,10 +280,6 @@ class PosSaleService
                 'inventory_processed_at' => $requiresReview ? null : now(),
             ]));
 
-            if ($redemption !== null) {
-                app(PosLoyaltyService::class)->recordRedemption($order, $redemption);
-            }
-
             if ($orderDiscountAmount > 0 && $orderPricing['rule']) {
                 PosDiscountEvent::query()->create([
                     'order_id' => $order->id, 'pos_price_rule_id' => $orderPricing['rule']->id,
