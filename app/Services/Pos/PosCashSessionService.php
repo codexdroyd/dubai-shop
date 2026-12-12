@@ -120,12 +120,13 @@ class PosCashSessionService
         int $userId,
         int $countedAmount,
         ?string $note = null,
+        array $countedByCurrency = [],
     ): PosCashSession {
-        if ($countedAmount < 0) {
+        if ($countedAmount < 0 || collect($countedByCurrency)->contains(fn ($amount): bool => ! is_numeric($amount) || (int) $amount < 0)) {
             throw ValidationException::withMessages(['counted_cash_amount' => 'El efectivo contado no puede ser negativo.']);
         }
 
-        return DB::transaction(function () use ($session, $userId, $countedAmount, $note): PosCashSession {
+        return DB::transaction(function () use ($session, $userId, $countedAmount, $note, $countedByCurrency): PosCashSession {
             $locked = PosCashSession::query()->with('terminal')->lockForUpdate()->findOrFail($session->id);
             $cashier = User::query()->findOrFail($userId);
 
@@ -138,17 +139,36 @@ class PosCashSessionService
                 throw ValidationException::withMessages(['session' => 'La sesión ya está cerrada o tiene un cierre pendiente de aprobación.']);
             }
 
-            $expected = $this->expectedCash($locked);
+            $expectedByCurrency = $this->expectedCashByCurrency($locked);
+            $countedByCurrency = $countedByCurrency === [] ? ['CUP' => 0, 'USD' => 0, 'EUR' => 0] : array_map('intval', $countedByCurrency);
+            if ($countedByCurrency === ['CUP' => 0, 'USD' => 0, 'EUR' => 0]) {
+                $countedByCurrency[$locked->currency] = $countedAmount;
+            }
+            $countedByCurrency[$locked->currency] = $countedByCurrency[$locked->currency] ?? $countedAmount;
+            foreach (['CUP', 'USD', 'EUR'] as $currencyCode) {
+                if (! array_key_exists($currencyCode, $countedByCurrency)) {
+                    throw ValidationException::withMessages(['counted_cash_by_currency' => 'Introduce el efectivo contado para CUP, USD y EUR.']);
+                }
+            }
+            $differenceByCurrency = [];
+            foreach (['CUP', 'USD', 'EUR'] as $currencyCode) {
+                $differenceByCurrency[$currencyCode] = $countedByCurrency[$currencyCode] - ($expectedByCurrency[$currencyCode] ?? 0);
+            }
+            $expected = $expectedByCurrency[$locked->currency] ?? 0;
 
             if ($locked->terminal->supervised_closing) {
                 $locked->update([
                     'close_requested_by' => $userId,
                     'close_requested_at' => now(),
-                    'close_counted_cash_amount' => $countedAmount,
+                    'close_counted_cash_amount' => $countedByCurrency[$locked->currency],
+                    'close_counted_cash_by_currency' => $countedByCurrency,
                     'close_request_note' => $note,
                     'expected_cash_amount' => $expected,
-                    'counted_cash_amount' => $countedAmount,
-                    'difference_amount' => $countedAmount - $expected,
+                    'expected_cash_by_currency' => $expectedByCurrency,
+                    'counted_cash_amount' => $countedByCurrency[$locked->currency],
+                    'counted_cash_by_currency' => $countedByCurrency,
+                    'difference_amount' => $differenceByCurrency[$locked->currency],
+                    'difference_by_currency' => $differenceByCurrency,
                 ]);
 
                 return $locked->refresh();
@@ -158,8 +178,11 @@ class PosCashSessionService
                 'status' => PosCashSession::STATUS_CLOSED,
                 'closed_by' => $userId,
                 'expected_cash_amount' => $expected,
-                'counted_cash_amount' => $countedAmount,
-                'difference_amount' => $countedAmount - $expected,
+                'expected_cash_by_currency' => $expectedByCurrency,
+                'counted_cash_amount' => $countedByCurrency[$locked->currency],
+                'counted_cash_by_currency' => $countedByCurrency,
+                'difference_amount' => $differenceByCurrency[$locked->currency],
+                'difference_by_currency' => $differenceByCurrency,
                 'closing_note' => $note,
                 'closed_at' => now(),
             ]);
@@ -187,8 +210,15 @@ class PosCashSessionService
                 throw ValidationException::withMessages(['session' => 'El cajero que solicita el cierre no puede aprobar su propio cierre.']);
             }
 
-            $expected = $this->expectedCash($locked);
-            $counted = (int) $locked->close_counted_cash_amount;
+            $expectedByCurrency = $this->expectedCashByCurrency($locked);
+            $countedByCurrency = $locked->close_counted_cash_by_currency ?? [$locked->currency => (int) $locked->close_counted_cash_amount];
+            $differenceByCurrency = [];
+            foreach (['CUP', 'USD', 'EUR'] as $currencyCode) {
+                $countedByCurrency[$currencyCode] = (int) ($countedByCurrency[$currencyCode] ?? 0);
+                $differenceByCurrency[$currencyCode] = $countedByCurrency[$currencyCode] - ($expectedByCurrency[$currencyCode] ?? 0);
+            }
+            $expected = $expectedByCurrency[$locked->currency] ?? 0;
+            $counted = $countedByCurrency[$locked->currency];
 
             $locked->update([
                 'status' => PosCashSession::STATUS_CLOSED,
@@ -197,7 +227,10 @@ class PosCashSessionService
                 'close_approved_at' => now(),
                 'expected_cash_amount' => $expected,
                 'counted_cash_amount' => $counted,
-                'difference_amount' => $counted - $expected,
+                'difference_amount' => $differenceByCurrency[$locked->currency],
+                'expected_cash_by_currency' => $expectedByCurrency,
+                'counted_cash_by_currency' => $countedByCurrency,
+                'difference_by_currency' => $differenceByCurrency,
                 'closing_note' => $locked->close_request_note,
                 'closed_at' => now(),
             ]);
@@ -228,13 +261,25 @@ class PosCashSessionService
 
     private function expectedCash(PosCashSession $session): int
     {
-        $totals = $this->cashTotals($session);
-        $expected = (int) $session->opening_cash_amount + (int) $totals->cash_in - (int) $totals->cash_out;
+        return $this->expectedCashByCurrency($session)[$session->currency] ?? 0;
+    }
 
-        if ($expected < 0) {
-            throw ValidationException::withMessages(['session' => 'Los movimientos registrados producen un saldo de caja negativo. Revisa los movimientos antes de cerrar.']);
+    private function expectedCashByCurrency(PosCashSession $session): array
+    {
+        $balances = ['CUP' => 0, 'USD' => 0, 'EUR' => 0];
+        $balances[$session->currency] = (int) $session->opening_cash_amount;
+        foreach ($session->movements()->get(['type', 'amount', 'currency']) as $movement) {
+            $code = strtoupper((string) $movement->currency);
+            if (! array_key_exists($code, $balances)) continue;
+            if (in_array($movement->type, [PosCashMovement::TYPE_CASH_IN, PosCashMovement::TYPE_SALE], true)) {
+                $balances[$code] += (int) $movement->amount;
+            } elseif (in_array($movement->type, [PosCashMovement::TYPE_CASH_OUT, PosCashMovement::TYPE_REFUND], true)) {
+                $balances[$code] -= (int) $movement->amount;
+            }
         }
-
-        return $expected;
+        foreach ($balances as $code => $amount) {
+            if ($amount < 0) throw ValidationException::withMessages(['session' => 'Los movimientos registrados producen un saldo negativo en '.$code.'. Revisa los movimientos antes de cerrar.']);
+        }
+        return $balances;
     }
 }
