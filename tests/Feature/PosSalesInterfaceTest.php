@@ -452,7 +452,7 @@ class PosSalesInterfaceTest extends TestCase
         config(['services.eltoque.token' => 'test-token', 'services.eltoque.base_url' => 'https://tasas.eltoque.com']);
         Http::fake(['tasas.eltoque.com/v1/trmi' => Http::response([
             'date' => '2026-12-12', 'hour' => 10, 'minutes' => 0,
-            'tasas' => ['USD' => 450.25, 'EUR' => 490.00, 'MLC' => 400.00],
+            'tasas' => ['USD' => 450.25, 'CUP' => 1.00, 'EUR' => 490.00, 'MLC' => 400.00],
         ])]);
 
         $user = $this->cashier();
