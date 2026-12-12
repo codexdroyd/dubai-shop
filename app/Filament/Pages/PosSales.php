@@ -467,67 +467,12 @@ class PosSales extends Page
         if ($session) {
             $items = $this->cartItems();
             $prepared = collect($items)->map(fn (array $item): array => ['inventory' => $item['inventory'], 'quantity' => $item['quantity']])->all();
-            $orderPreview = app(PosPricingService::class)->previewOrderDiscount($this->cartSubtotal(), $this->customerUserId, $session->terminal->warehouse_id, $session->currency, $prepared, auth()->user());
+            $orderPreview = app(PosPricingService::class)->previewOrderDiscount($this->cartSubtotal(), null, $session->terminal->warehouse_id, $session->currency, $prepared, auth()->user());
             if ($orderPreview['blocked_reason'] ?? null) $warnings[] = $orderPreview['blocked_reason'];
         }
         return array_values(array_unique($warnings));
     }
 
-
-    public function loyaltyAvailablePoints(): int
-    {
-        $session = $this->currentSession();
-        if (! $this->customerUserId || ! $session) return 0;
-
-        $balance = PosLoyaltyWallet::query()
-            ->where('user_id', $this->customerUserId)
-            ->where('currency', $session->currency)
-            ->first()?->availablePoints() ?? 0;
-
-        return max(0, $balance);
-    }
-
-    public function loyaltyPointDebt(): int
-    {
-        $session = $this->currentSession();
-        if (! $this->customerUserId || ! $session) return 0;
-
-        $balance = PosLoyaltyWallet::query()
-            ->where('user_id', $this->customerUserId)
-            ->where('currency', $session->currency)
-            ->first()?->availablePoints() ?? 0;
-
-        return max(0, -$balance);
-    }
-
-    public function loyaltyExpiringPoints(): int
-    {
-        $session = $this->currentSession();
-        if (! $this->customerUserId || ! $session) return 0;
-
-        return (int) (PosLoyaltyWallet::query()
-            ->where('user_id', $this->customerUserId)
-            ->where('currency', $session->currency)
-            ->first()?->expiringPointsWithin(30) ?? 0);
-    }
-
-    public function loyaltyRedemptionPreview(): array
-    {
-        $session = $this->currentSession();
-        $requested = ctype_digit(trim($this->loyaltyPointsToRedeem)) ? (int) $this->loyaltyPointsToRedeem : 0;
-        if (! $session || ! $this->customerUserId || $requested <= 0) {
-            return ['points' => 0, 'discount_amount' => 0, 'available_points' => $this->loyaltyAvailablePoints(), 'error' => null];
-        }
-
-        $eligibleAmount = max(0, $this->cartSubtotal() - $this->cartOrderDiscount());
-
-        return app(\App\Services\Pos\PosLoyaltyService::class)->previewRedemption(
-            $this->customerUserId,
-            $session->currency,
-            $eligibleAmount,
-            $requested,
-        );
-    }
 
     public function cartTotal(): int
     {
