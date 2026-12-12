@@ -140,7 +140,10 @@ class PosCashSessionService
             }
 
             $expectedByCurrency = $this->expectedCashByCurrency($locked);
-            $countedByCurrency = $countedByCurrency === [] ? ['CUP' => 0, 'USD' => 0, 'EUR' => 0] : array_map('intval', $countedByCurrency);\n            if ($countedByCurrency === ['CUP' => 0, 'USD' => 0, 'EUR' => 0]) {\n                $countedByCurrency[$locked->currency] = $countedAmount;\n            }
+            $countedByCurrency = $countedByCurrency === [] ? ['CUP' => 0, 'USD' => 0, 'EUR' => 0] : array_map('intval', $countedByCurrency);
+            if ($countedByCurrency === ['CUP' => 0, 'USD' => 0, 'EUR' => 0]) {
+                $countedByCurrency[$locked->currency] = $countedAmount;
+            }
             $countedByCurrency[$locked->currency] = $countedByCurrency[$locked->currency] ?? $countedAmount;
             foreach (['CUP', 'USD', 'EUR'] as $currencyCode) {
                 if (! array_key_exists($currencyCode, $countedByCurrency)) {
