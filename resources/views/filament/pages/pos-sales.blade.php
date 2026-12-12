@@ -277,11 +277,10 @@
                                     @elseif ($this->cashChangePreview() !== null)
                                         <p class="text-sm font-semibold text-emerald-700 dark:text-emerald-300">{{ __('Cambio a devolver') }}: {{ $this->formatMoney($this->cashChangePreview(), $session->currency) }}</p>
                                     @endif
-                                    <input wire:model="zelleSenderName" placeholder="{{ __('Nombre del remitente') }}" class="fi-input w-full">
                                     <input wire:model="zelleReference" placeholder="{{ __('Referencia Zelle') }}" class="fi-input w-full">
                                     <input type="date" wire:model="zelleTransferDate" class="fi-input w-full">
                                     <input type="file" wire:model="zelleProof" accept=".jpg,.jpeg,.png,.pdf" class="fi-input w-full">
-                                    @foreach (['mixedCashAmount','mixedZelleAmount','cashReceivedAmount','zelleSenderName','zelleReference','zelleTransferDate','zelleProof'] as $field)
+                                    @foreach (['mixedCashAmount','mixedZelleAmount','cashReceivedAmount','zelleReference','zelleTransferDate','zelleProof'] as $field)
                                         @error($field) <p class="text-sm text-danger-600">{{ $message }}</p> @enderror
                                     @endforeach
                                     <p class="text-xs text-gray-500">{{ __('La parte Zelle queda pendiente. La mercancía no se entrega hasta su aprobación.') }}</p>
