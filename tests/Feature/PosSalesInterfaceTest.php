@@ -462,8 +462,8 @@ class PosSalesInterfaceTest extends TestCase
         Livewire::actingAs($user)
             ->test(PosSales::class)
             ->assertSee('USD')
-            ->assertSee('EUR')
-            ->assertSee('490.00')
+            ->assertSee('450.25')
+            ->assertDontSee('EUR')
             ->assertDontSee('MLC');
     }
 
