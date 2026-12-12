@@ -235,7 +235,6 @@ class PosCashSessionTest extends TestCase
         $closed = $service->close($session, $user->id, 9800, 'Arqueo multimoneda', [
             'CUP' => 9800,
             'USD' => 600,
-            'EUR' => 0,
         ]);
 
         $this->assertSame(['CUP' => 10000, 'USD' => 500], $closed->expected_cash_by_currency);
