@@ -18,6 +18,15 @@ class ShippingZone extends Model
         ];
     }
 
+    protected static function booted(): void
+    {
+        static::saving(function (self $zone): void {
+            if (! in_array($zone->currency, ['CUP', 'USD'], true)) {
+                throw ValidationException::withMessages(['currency' => 'Las tarifas de envío solo pueden usar CUP o USD.']);
+            }
+        });
+    }
+
     public function label(): string
     {
         return implode(' · ', array_filter([$this->locality, $this->municipality, $this->province]));
