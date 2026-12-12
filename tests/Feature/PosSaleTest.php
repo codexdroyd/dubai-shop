@@ -192,7 +192,6 @@ class PosSaleTest extends TestCase
         $method = PaymentMethod::query()->where('driver', 'zelle_manual')->firstOrFail();
         $method->update(['is_enabled' => true]);
         $order = app(PosSaleService::class)->sell($session, $user->id, [['product_id' => $product->id, 'quantity' => 2]], $method->id, [], [
-            'sender_name' => 'Cliente POS', 'reference' => 'ZELLE-POS-TEST',
             'transfer_date' => now()->toDateString(),
             'proof' => UploadedFile::fake()->create('proof.pdf', 40, 'application/pdf'),
         ]);
@@ -220,7 +219,6 @@ class PosSaleTest extends TestCase
         $method = PaymentMethod::query()->where('driver', 'zelle_manual')->firstOrFail();
         $method->update(['is_enabled' => true]);
         $order = app(PosSaleService::class)->sell($session, $user->id, [['product_id' => $product->id, 'quantity' => 1]], $method->id, [], [
-            'sender_name' => 'Cliente POS', 'reference' => 'ZELLE-POS-REJECT',
             'transfer_date' => now()->toDateString(),
             'proof' => UploadedFile::fake()->create('proof.pdf', 40, 'application/pdf'),
         ]);
@@ -245,7 +243,6 @@ class PosSaleTest extends TestCase
 
         $order = app(PosSaleService::class)->sell($session, $user->id, [['product_id' => $product->id, 'quantity' => 1]], $cash->id, [], [
             'mixed' => true, 'cash_amount' => 500, 'zelle_amount' => 750, 'cash_received_amount' => 600,
-            'sender_name' => 'Cliente mixto', 'reference' => 'ZELLE-MIX-001',
             'transfer_date' => now()->toDateString(),
             'proof' => UploadedFile::fake()->create('proof.pdf', 20, 'application/pdf'),
         ]);
@@ -273,7 +270,6 @@ class PosSaleTest extends TestCase
 
         $order = app(PosSaleService::class)->sell($session, $user->id, [['product_id' => $product->id, 'quantity' => 1]], $cash->id, [], [
             'mixed' => true, 'cash_amount' => 500, 'zelle_amount' => 750, 'cash_received_amount' => 500,
-            'sender_name' => 'Cliente mixto', 'reference' => 'ZELLE-MIX-002',
             'transfer_date' => now()->toDateString(),
             'proof' => UploadedFile::fake()->create('proof.pdf', 20, 'application/pdf'),
         ]);
@@ -297,7 +293,6 @@ class PosSaleTest extends TestCase
         $method = PaymentMethod::query()->where('driver', 'zelle_manual')->firstOrFail();
         $method->update(['is_enabled' => true]);
         $order = app(PosSaleService::class)->sell($session, $user->id, [['product_id' => $product->id, 'quantity' => 2]], $method->id, [], [
-            'sender_name' => 'Cliente POS', 'reference' => 'ZELLE-IDEMPOTENT',
             'transfer_date' => now()->toDateString(),
             'proof' => UploadedFile::fake()->create('proof.pdf', 20, 'application/pdf'),
         ]);
@@ -512,7 +507,6 @@ class PosSaleTest extends TestCase
         $zelle->update(['is_enabled' => true]);
 
         $order = app(PosSaleService::class)->sell($session, $user->id, [['product_id' => $product->id, 'quantity' => 1]], $zelle->id, [], [
-            'sender_name' => 'Cliente Zelle',
             'reference' => 'ZELLE-NO-CASH-LIMIT',
             'transfer_date' => now()->toDateString(),
             'proof' => UploadedFile::fake()->create('proof.pdf', 20, 'application/pdf'),
