@@ -140,7 +140,7 @@ class PosCashSessionService
             }
 
             $expectedByCurrency = $this->expectedCashByCurrency($locked);
-            $countedByCurrency = $countedByCurrency === [] ? ['CUP' => 0, 'USD' => 0] : array_map('intval', $countedByCurrency);
+            if (array_diff(array_keys($countedByCurrency), ['CUP', 'USD']) !== []) {\n                throw ValidationException::withMessages(['counted_cash_by_currency' => 'Solo se admite efectivo contado en CUP y USD.']);\n            }\n            $countedByCurrency = $countedByCurrency === [] ? ['CUP' => 0, 'USD' => 0] : array_map('intval', $countedByCurrency);
             if ($countedByCurrency === ['CUP' => 0, 'USD' => 0]) {
                 $countedByCurrency[$locked->currency] = $countedAmount;
             }
@@ -213,7 +213,7 @@ class PosCashSessionService
             $expectedByCurrency = $this->expectedCashByCurrency($locked);
             $countedByCurrency = $locked->close_counted_cash_by_currency ?? [$locked->currency => (int) $locked->close_counted_cash_amount];
             $differenceByCurrency = [];
-            foreach (['CUP', 'USD', 'EUR'] as $currencyCode) {
+            foreach (['CUP', 'USD'] as $currencyCode) {
                 $countedByCurrency[$currencyCode] = (int) ($countedByCurrency[$currencyCode] ?? 0);
                 $differenceByCurrency[$currencyCode] = $countedByCurrency[$currencyCode] - ($expectedByCurrency[$currencyCode] ?? 0);
             }
