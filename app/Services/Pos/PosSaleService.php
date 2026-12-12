@@ -98,8 +98,8 @@ class PosSaleService
             $requestedByInventory = [];
             $currency = $lockedSession->currency;
             $cashTenderCurrency = strtoupper(trim((string) ($paymentDetails['cash_tender_currency'] ?? $currency)));
-            if (! in_array($currency, ['CUP', 'USD', 'EUR'], true) || ! in_array($cashTenderCurrency, ['CUP', 'USD', 'EUR'], true)) {
-                throw ValidationException::withMessages(['cash_tender_currency' => 'Selecciona una moneda de cobro válida (CUP, USD o EUR).']);
+            if (! in_array($currency, ['CUP', 'USD'], true) || ! in_array($cashTenderCurrency, ['CUP', 'USD'], true)) {
+                throw ValidationException::withMessages(['cash_tender_currency' => 'Selecciona una moneda de cobro válida (CUP o USD).']);
             }
             if ($isMixed && $cashTenderCurrency !== 'USD') {
                 throw ValidationException::withMessages(['paymentDetails' => 'Los pagos mixtos con Zelle solo se permiten cobrando efectivo en USD.']);
