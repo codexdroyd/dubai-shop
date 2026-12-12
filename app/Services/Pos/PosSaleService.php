@@ -37,7 +37,7 @@ class PosSaleService
             throw ValidationException::withMessages(['items' => 'Agrega al menos un producto a la venta.']);
         }
 
-        return DB::transaction(function () use ($session, $cashierId, $lines, $paymentMethodId, $customer, $paymentDetails): Order {
+        return DB::transaction(function () use ($session, $cashierId, $lines, $paymentMethodId, $paymentDetails): Order {
             $lockedSession = PosCashSession::query()->lockForUpdate()->with('terminal.warehouse', 'terminal.location')->findOrFail($session->id);
 
             if (! $lockedSession->isOpen()) {
@@ -86,15 +86,7 @@ class PosSaleService
                 $cashReceived = $cashReceived > 0 ? $cashReceived : 0;
             }
 
-            $customerUserId = filled($customer['user_id'] ?? null) ? (int) $customer['user_id'] : null;
-            $customerUser = $customerUserId
-                ? User::query()->whereKey($customerUserId)->where('is_admin', false)->where('admin_access_enabled', false)->lockForUpdate()->first()
-                : null;
-            if ($customerUserId !== null && ! $customerUser) {
-                throw ValidationException::withMessages(['customer.user_id' => 'El cliente seleccionado no existe o no es una cuenta de cliente válida.']);
-            }
-
-            $prepared = [];
+            // POS tickets intentionally do not capture or link customer identity.\n            $customerUser = null;\n\n            $prepared = [];
             $requestedByInventory = [];
             $currency = $lockedSession->currency;
             $cashTenderCurrency = strtoupper(trim((string) ($paymentDetails['cash_tender_currency'] ?? $currency)));
@@ -201,25 +193,7 @@ class PosSaleService
             $orderPricing = app(PosPricingService::class)->priceOrderDiscount($netSubtotal, $prepared, $customerUser, $cashier, $warehouse->id, $currency);
             $orderDiscountAmount = $orderPricing['discount_amount'];
             $eligibleSubtotal = max(0, $netSubtotal - $orderDiscountAmount);
-            $redemption = null;
-            $requestedLoyaltyPoints = (int) ($paymentDetails['loyalty_points'] ?? 0);
-            $loyaltyDiscountAmount = 0;
-
-            if ($requestedLoyaltyPoints > 0) {
-                if (! $customerUser) {
-                    throw ValidationException::withMessages(['loyaltyPointsToRedeem' => 'Vincula una cuenta de cliente para canjear puntos.']);
-                }
-
-                $redemption = app(PosLoyaltyService::class)->prepareRedemption(
-                    $customerUser->id,
-                    $currency,
-                    $eligibleSubtotal,
-                    $requestedLoyaltyPoints,
-                );
-                $loyaltyDiscountAmount = (int) $redemption['discount_amount'];
-            }
-
-            $total = $eligibleSubtotal - $loyaltyDiscountAmount;
+            $loyaltyDiscountAmount = 0;\n\n            $total = $eligibleSubtotal - $loyaltyDiscountAmount;
             $cashDueInTenderCurrency = (int) round($total * $sessionRate / $tenderRate);
             $discountTotal = $itemDiscountTotal + $orderDiscountAmount + $loyaltyDiscountAmount;
             if ($total <= 0) {
@@ -282,14 +256,14 @@ class PosSaleService
                 'pos_cash_session_id' => $lockedSession->id,
                 'cashier_id' => $cashierId,
                 'public_token_hash' => hash('sha256', Str::random(64)),
-                'user_id' => $customerUser?->id,
-                'customer_name' => $customerUser?->name ?: (trim((string) ($customer['name'] ?? '')) ?: 'Consumidor final'),
-                'customer_email' => $customerUser?->email ?: trim((string) ($customer['email'] ?? '')),
-                'customer_phone' => trim((string) ($customer['phone'] ?? '')) ?: 'N/A',
+                'user_id' => null,
+                'customer_name' => 'Consumidor final',
+                'customer_email' => '',
+                'customer_phone' => 'N/A',
                 'shipping_address' => 'Venta en establecimiento',
                 'shipping_city' => $terminal->location->name,
                 'shipping_country' => 'CU',
-                'customer_note' => $customer['note'] ?? null,
+                'customer_note' => null,
                 'currency' => $currency,
                 'subtotal_amount' => $subtotal,
                 'discount_amount' => $discountTotal,
