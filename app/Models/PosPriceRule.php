@@ -51,7 +51,8 @@ class PosPriceRule extends Model
             if ((int) $rule->value_amount < 1 || ($rule->rule_type === self::TYPE_PERCENTAGE && (int) $rule->value_amount > 10000)) {
                 throw ValidationException::withMessages(['value_amount' => 'El valor de la regla debe ser positivo y los porcentajes no pueden superar el 100 %.']);
             }
-            if (in_array($rule->rule_type, [self::TYPE_FIXED, self::TYPE_SPECIAL_PRICE], true) && ! in_array($rule->currency, ['CUP', 'USD'], true)) {
+            $rule->currency = $rule->currency === null ? null : strtoupper((string) $rule->currency);
+            if ($rule->currency !== null && ! in_array($rule->currency, ['CUP', 'USD'], true)) {
                 throw ValidationException::withMessages(['currency' => 'Selecciona CUP o USD para los importes fijos.']);
             }
             if ($rule->starts_at && $rule->ends_at && $rule->ends_at->lt($rule->starts_at)) {
