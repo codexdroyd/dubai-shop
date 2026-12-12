@@ -395,7 +395,7 @@ class PosSalesInterfaceTest extends TestCase
 
         $this->mock(\App\Services\ElToque\RatesService::class, function ($mock): void {
             $mock->shouldReceive('latest')->andReturn([
-                'available' => true, 'configured' => true, 'rates' => ['USD' => 400.00, 'EUR' => 430.00],
+                'available' => true, 'configured' => true, 'rates' => ['USD' => 400.00],
                 'updated_at' => '2026-12-11 12:00',
             ]);
         });
@@ -443,7 +443,7 @@ class PosSalesInterfaceTest extends TestCase
         $this->assertDatabaseHas('inventories', ['product_id' => $product->id, 'quantity_on_hand' => 3]);
     }
 
-    public function test_exchange_widget_displays_eur_rate_instead_of_mlc(): void
+    public function test_exchange_widget_displays_usd_rate_only(): void
     {
         Cache::forget('eltoque.rates.latest');
         Cache::forget('eltoque.rates.stale');
