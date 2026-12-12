@@ -43,6 +43,7 @@ class PosSales extends Page
     public array $variantSelections = [];
     public ?int $paymentMethodId = null;
     public string $cashReceivedAmount = '';
+    public string $cashTenderCurrency = 'CUP';
     public bool $mixedPayment = false;
     public string $mixedCashAmount = '';
     public string $mixedZelleAmount = '';
@@ -297,6 +298,23 @@ class PosSales extends Page
     public function elToqueRates(): array
     {
         return app(RatesService::class)->latest();
+    }
+
+    public function cashTenderRate(string $currency): ?float
+    {
+        if ($currency === 'CUP') return 1.0;
+        $rates = $this->elToqueRates();
+        $rate = $rates['rates'][$currency] ?? null;
+        return ($rates['available'] ?? false) && is_numeric($rate) && (float) $rate > 0 ? (float) $rate : null;
+    }
+
+    public function cashDueInTenderCurrency(): int
+    {
+        $session = $this->currentSession();
+        $sessionRate = $session ? $this->cashTenderRate($session->currency) : null;
+        $tenderRate = $this->cashTenderRate($this->cashTenderCurrency);
+        if ($sessionRate === null || $tenderRate === null) return $this->cartTotal();
+        return (int) round($this->cartTotal() * $sessionRate / $tenderRate);
     }
 
     public function usdToCupRate(): ?float
@@ -744,7 +762,7 @@ class PosSales extends Page
 
         $cashDue = $this->mixedPayment
             ? max(0, $this->parseAmount($this->mixedCashAmount, 'mixedCashAmount', true))
-            : $this->cartTotal();
+            : $this->cashDueInTenderCurrency();
 
         return $received >= $cashDue ? $received - $cashDue : null;
     }
@@ -795,7 +813,7 @@ class PosSales extends Page
             'customerEmail' => ['nullable', 'email', 'max:255'],
         ]);
 
-        $paymentDetails = [];
+        $paymentDetails = ['cash_tender_currency' => $this->cashTenderCurrency];
         if ($this->mixedPayment) {
             $this->validate([
                 'mixedCashAmount' => ['required', 'numeric', 'gt:0'],
@@ -819,7 +837,7 @@ class PosSales extends Page
             ];
         } elseif ($method->driver === 'cash_on_delivery') {
             $paymentDetails['cash_received_amount'] = $this->cashReceivedAmount === ''
-                ? $this->cartTotal()
+                ? $this->cashDueInTenderCurrency()
                 : $this->parseAmount($this->cashReceivedAmount, 'cashReceivedAmount');
         } else {
             $this->validate([
@@ -874,6 +892,7 @@ class PosSales extends Page
         }
 
         $this->cashReceivedAmount = '';
+        $this->cashTenderCurrency = $session->currency;
         $this->loyaltyPointsToRedeem = '0';
         $this->mixedPayment = false;
         $this->mixedCashAmount = '';
