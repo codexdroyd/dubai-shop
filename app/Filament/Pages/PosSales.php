@@ -667,7 +667,7 @@ class PosSales extends Page
     {
         $this->authorizeCashierPermission('pos_cash_sessions.create');
 
-        if (! in_array($this->openingCurrency, ['CUP', 'USD', 'EUR'], true)) {
+        if (! in_array($this->openingCurrency, ['CUP', 'USD'], true)) {
             throw ValidationException::withMessages(['openingCurrency' => __('Selecciona una moneda admitida.')]);
         }
 
