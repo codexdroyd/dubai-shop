@@ -46,7 +46,7 @@
                         <div class="grid gap-4 sm:grid-cols-2">
                             <label class="block text-sm font-medium">{{ __('Moneda') }}
                                 <select wire:model="openingCurrency" class="fi-input mt-1 w-full rounded-lg border-gray-300 dark:border-gray-700 dark:bg-gray-950">
-                                    <option value="CUP">CUP</option><option value="USD">USD</option><option value="EUR">EUR</option>
+                                    <option value="CUP">CUP</option><option value="USD">USD</option>
                                 </select>
                             </label>
                             <label class="block text-sm font-medium">{{ __('Fondo inicial') }}
@@ -87,7 +87,7 @@
                         </div>
                         @if ($elToqueRates['available'])
                             <div class="space-y-1.5">
-                                @foreach (['USD', 'EUR'] as $code)
+                                @foreach (['USD'] as $code)
                                     @if (isset($elToqueRates['rates'][$code]))
                                         <div class="flex w-full items-center justify-between gap-4 whitespace-nowrap">
                                             <span class="shrink-0 text-xs font-semibold tracking-wide text-gray-300">{{ $code }}</span>
@@ -363,7 +363,7 @@
                             @elseif ($this->selectedPaymentMethod()?->driver === 'cash_on_delivery')
                                 <label class="block text-xs font-medium text-gray-500">{{ __('Moneda en la que paga el cliente') }}
                                     <select wire:model.live="cashTenderCurrency" class="fi-input mt-1 w-full rounded-lg border-gray-300 text-sm dark:border-gray-700 dark:bg-gray-950">
-                                        @foreach (['CUP' => 'CUP', 'USD' => 'USD', 'EUR' => 'EUR'] as $currencyCode => $currencyName)
+                                        @foreach (['CUP' => 'CUP', 'USD' => 'USD'] as $currencyCode => $currencyName)
                                             <option value="{{ $currencyCode }}">{{ $currencyName }}</option>
                                         @endforeach
                                     </select>
