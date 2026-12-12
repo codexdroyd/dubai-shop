@@ -391,14 +391,14 @@ class PosSalesInterfaceTest extends TestCase
         app(InventoryService::class)->setOnHand($product, 3, reason: 'Carga inicial');
         $method = PaymentMethod::query()->where('driver', 'cash_on_delivery')->where('is_enabled', true)->firstOrFail();
 
-        $this->mock(\\App\\Services\\ElToque\\RatesService::class, function ($mock): void {
+        $this->mock(\App\Services\ElToque\RatesService::class, function ($mock): void {
             $mock->shouldReceive('latest')->andReturn([
                 'available' => true, 'configured' => true, 'rates' => ['USD' => 400.00, 'EUR' => 430.00],
                 'updated_at' => '2026-12-11 12:00',
             ]);
         });
 
-        $order = app(\\App\\Services\\Pos\\PosSaleService::class)->sell(
+        $order = app(\App\Services\Pos\PosSaleService::class)->sell(
             $session, $user->id, [['product_id' => $product->id, 'quantity' => 1]], $method->id, [],
             ['cash_received_amount' => 10, 'cash_tender_currency' => 'USD'],
         );
