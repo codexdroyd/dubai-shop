@@ -237,7 +237,7 @@ class PosSaleService
                     throw ValidationException::withMessages(['cash_received_amount' => 'El efectivo recibido no puede ser inferior a la parte asignada al efectivo.']);
                 }
             } else {
-                if ($method->driver === 'cash_on_delivery' && $cashReceived > 0 && $cashReceived < $total) {
+                if ($method->driver === 'cash_on_delivery' && $cashReceived > 0 && $cashReceived < $cashDueInTenderCurrency) {
                     throw ValidationException::withMessages(['cash_received_amount' => 'El efectivo recibido no puede ser inferior al total de la venta.']);
                 }
                 if ($method->driver === 'cash_on_delivery' && $cashReceived === 0) {
