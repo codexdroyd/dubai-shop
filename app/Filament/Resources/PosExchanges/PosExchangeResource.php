@@ -53,7 +53,7 @@ class PosExchangeResource extends Resource
             TextColumn::make('processor.name')->label(__('Procesado por')),
             TextColumn::make('exchanged_at')->label(__('Fecha'))->dateTime()->sortable(),
         ])->filters([
-            SelectFilter::make('currency')->options(['CUP' => 'CUP', 'USD' => 'USD', 'EUR' => 'EUR']),
+            SelectFilter::make('currency')->options(['CUP' => 'CUP', 'USD' => 'USD']),
         ])->defaultSort('exchanged_at', 'desc');
     }
 
