@@ -442,6 +442,29 @@ class PosSaleTest extends TestCase
         );
     }
 
+    public function test_pos_sale_accepts_eur_cash_when_session_and_product_use_eur(): void
+    {
+        $user = User::factory()->create();
+        $session = $this->openSession($user, 'EUR');
+        $product = $this->product('EUR');
+        app(InventoryService::class)->setOnHand($product, 5, reason: 'Carga inicial');
+
+        $order = app(PosSaleService::class)->sell(
+            $session,
+            $user->id,
+            [['product_id' => $product->id, 'quantity' => 1]],
+            $this->cashMethod()->id,
+        );
+
+        $this->assertSame('EUR', $order->currency);
+        $this->assertSame(1250, $order->total_amount);
+        $this->assertDatabaseHas('pos_cash_movements', [
+            'pos_cash_session_id' => $session->id,
+            'type' => 'sale',
+            'amount' => 1250,
+        ]);
+    }
+
     public function test_pos_sale_rejects_currency_mismatch_and_non_cash_methods(): void
     {
         $user = User::factory()->create();
