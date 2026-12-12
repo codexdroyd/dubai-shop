@@ -74,7 +74,7 @@ class PosPriceRuleResource extends Resource
                     ->searchable()->placeholder(__('Todos los almacenes'))
                     ->required(fn (): bool => ! (auth()->user()?->isSuperAdmin() ?? false)),
                 Select::make('currency')->label(__('Moneda (vacío = todas)'))
-                    ->options(['CUP' => 'CUP', 'USD' => 'USD', 'EUR' => 'EUR'])->placeholder(__('Todas las monedas'))
+                    ->options(['CUP' => 'CUP', 'USD' => 'USD'])->placeholder(__('Todas las monedas'))
                     ->required(fn (callable $get): bool => in_array($get('rule_type'), [PosPriceRule::TYPE_FIXED, PosPriceRule::TYPE_SPECIAL_PRICE], true)),
                 Select::make('rule_type')->label(__('Tipo de regla'))->live()
                     ->options(fn (callable $get): array => $get('scope') === PosPriceRule::SCOPE_ORDER
