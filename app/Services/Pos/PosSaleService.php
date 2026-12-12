@@ -122,7 +122,6 @@ class PosSaleService
                 $sessionRate = $rateFor($currency);
                 $tenderRate = $rateFor($cashTenderCurrency);
             }
-            $cashDueInTenderCurrency = (int) round($total * $sessionRate / $tenderRate);
             $subtotal = 0;
             $netSubtotal = 0;
             $itemDiscountTotal = 0;
@@ -221,6 +220,7 @@ class PosSaleService
             }
 
             $total = $eligibleSubtotal - $loyaltyDiscountAmount;
+            $cashDueInTenderCurrency = (int) round($total * $sessionRate / $tenderRate);
             $discountTotal = $itemDiscountTotal + $orderDiscountAmount + $loyaltyDiscountAmount;
             if ($total <= 0) {
                 throw ValidationException::withMessages(['discounts' => 'El total de la venta debe ser mayor que cero.']);
@@ -246,7 +246,7 @@ class PosSaleService
                     throw ValidationException::withMessages(['cash_received_amount' => 'El efectivo recibido no puede ser inferior al total de la venta.']);
                 }
                 if ($method->driver === 'cash_on_delivery' && $cashReceived === 0) {
-                    $cashReceived = $total;
+                    $cashReceived = $cashDueInTenderCurrency;
                 }
             }
             $cashCollectedAmount = $method->driver === 'cash_on_delivery' ? $cashAmount : 0;
