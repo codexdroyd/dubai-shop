@@ -77,7 +77,13 @@ class PosSalesInterfaceTest extends TestCase
             ->test(PosSales::class)
             ->assertSee('Terminal de ventas')
             ->assertSee('Producto interfaz POS')
-            ->assertSee('Caja POS');
+            ->assertSee('Caja POS')
+            ->assertDontSee('Buscar cliente por nombre o correo')
+            ->assertDontSee('Nombre del cliente ocasional')
+            ->assertDontSee('Teléfono para esta venta')
+            ->assertDontSee('Crear y vincular cliente')
+            ->assertDontSee('Puntos disponibles')
+            ->assertDontSee('Últimas compras');
     }
 
     public function test_user_with_only_view_permission_cannot_open_a_cash_session_from_the_sales_interface(): void
@@ -165,6 +171,11 @@ class PosSalesInterfaceTest extends TestCase
             'pos_cash_session_id' => $session->id,
             'total_amount' => 1250,
             'payment_status' => 'paid',
+            'user_id' => null,
+            'customer_name' => 'Consumidor final',
+            'customer_email' => '',
+            'customer_phone' => 'N/A',
+            'customer_note' => null,
         ]);
     }
 
