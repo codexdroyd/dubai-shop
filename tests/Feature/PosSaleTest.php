@@ -445,10 +445,10 @@ class PosSaleTest extends TestCase
     public function test_pos_cash_session_rejects_eur_currency(): void
     {
         $user = User::factory()->create();
-        $terminal = $this->terminal();
+        $session = $this->openSession($user);
 
         $this->expectException(ValidationException::class);
-        app(PosCashSessionService::class)->open($terminal, $user->id, 'EUR', 5000);
+        app(PosCashSessionService::class)->open($session->terminal, $user->id, 'EUR', 5000);
     }
 
     public function test_pos_sale_rejects_currency_mismatch_and_non_cash_methods(): void
