@@ -382,7 +382,7 @@ class PosSalesInterfaceTest extends TestCase
             ->assertHasNoErrors();
     }
 
-    public function test_sale_service_rejects_cash_tender_in_a_currency_different_from_the_cash_session(): void
+    public function test_sale_can_be_paid_in_usd_from_a_cup_cash_session_using_eltoque_rate(): void
     {
         $user = $this->cashier();
         $terminal = $this->terminal();
@@ -391,22 +391,27 @@ class PosSalesInterfaceTest extends TestCase
         app(InventoryService::class)->setOnHand($product, 3, reason: 'Carga inicial');
         $method = PaymentMethod::query()->where('driver', 'cash_on_delivery')->where('is_enabled', true)->firstOrFail();
 
-        try {
-            app(\App\Services\Pos\PosSaleService::class)->sell(
-                $session,
-                $user->id,
-                [['product_id' => $product->id, 'quantity' => 1]],
-                $method->id,
-                [],
-                ['cash_received_amount' => 1250, 'cash_tender_currency' => 'USD'],
-            );
-            $this->fail('A cross-currency cash tender should be rejected until multicurrency reconciliation is supported.');
-        } catch (\Illuminate\Validation\ValidationException $exception) {
-            $this->assertArrayHasKey('cash_tender_currency', $exception->errors());
-        }
+        $this->mock(\App\Services\ElToque\RatesService::class, function ($mock): void {
+            $mock->shouldReceive('latest')->andReturn([
+                'available' => true, 'configured' => true, 'rates' => ['USD' => 400.00, 'EUR' => 430.00],
+                'updated_at' => '2026-12-11 12:00',
+            ]);
+        });
 
-        $this->assertDatabaseCount('orders', 0);
-        $this->assertDatabaseHas('inventories', ['product_id' => $product->id, 'quantity_on_hand' => 3]);
+        $order = app(\App\Services\Pos\PosSaleService::class)->sell(
+            $session, $user->id, [['product_id' => $product->id, 'quantity' => 1]], $method->id, [],
+            ['cash_received_amount' => 10, 'cash_tender_currency' => 'USD'],
+        );
+
+        $this->assertSame(1250, $order->total_amount);
+        $payment = $order->payments()->firstOrFail();
+        $this->assertSame('CUP', $payment->currency);
+        $this->assertSame('USD', $payment->metadata['cash_tender_currency']);
+        $this->assertSame(3, $payment->metadata['cash_due_tender_amount']);
+        $this->assertSame(7, $payment->metadata['change_amount']);
+        $this->assertDatabaseHas('pos_cash_movements', [
+            'pos_cash_session_id' => $session->id, 'currency' => 'USD', 'amount' => 3,
+        ]);
     }
 
     public function test_sale_service_rejects_unknown_cash_tender_currency(): void

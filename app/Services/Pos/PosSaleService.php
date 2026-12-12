@@ -98,8 +98,29 @@ class PosSaleService
             $requestedByInventory = [];
             $currency = $lockedSession->currency;
             $cashTenderCurrency = strtoupper(trim((string) ($paymentDetails['cash_tender_currency'] ?? $currency)));
-            if (! in_array($currency, ['CUP', 'USD', 'EUR'], true) || $cashTenderCurrency !== $currency) {
-                throw ValidationException::withMessages(['cash_tender_currency' => 'La moneda del efectivo debe coincidir con la moneda de la sesión de caja. El cobro en moneda distinta requiere una caja y conciliación multimoneda.']);
+            if (! in_array($currency, ['CUP', 'USD', 'EUR'], true) || ! in_array($cashTenderCurrency, ['CUP', 'USD', 'EUR'], true)) {
+                throw ValidationException::withMessages(['cash_tender_currency' => 'Selecciona una moneda de cobro válida (CUP, USD o EUR).']);
+            }
+            if ($isMixed && $cashTenderCurrency !== 'USD') {
+                throw ValidationException::withMessages(['paymentDetails' => 'Los pagos mixtos con Zelle solo se permiten cobrando efectivo en USD.']);
+            }
+            $ratesSnapshot = ['available' => false, 'rates' => [], 'updated_at' => null];
+            $sessionRate = 1.0;
+            $tenderRate = 1.0;
+            if (($method->driver === 'cash_on_delivery' || $isMixed) && $currency !== $cashTenderCurrency) {
+                $ratesSnapshot = app(\App\Services\ElToque\RatesService::class)->latest();
+                $rateFor = static function (string $code) use ($ratesSnapshot): float {
+                    if ($code === 'CUP') {
+                        return 1.0;
+                    }
+                    $rate = $ratesSnapshot['rates'][$code] ?? null;
+                    if (! ($ratesSnapshot['available'] ?? false) || ! is_numeric($rate) || (float) $rate <= 0) {
+                        throw ValidationException::withMessages(['cash_tender_currency' => 'No hay una tasa vigente y válida de elTOQUE para '.$code.'.']);
+                    }
+                    return (float) $rate;
+                };
+                $sessionRate = $rateFor($currency);
+                $tenderRate = $rateFor($cashTenderCurrency);
             }
             $subtotal = 0;
             $netSubtotal = 0;
@@ -199,12 +220,13 @@ class PosSaleService
             }
 
             $total = $eligibleSubtotal - $loyaltyDiscountAmount;
+            $cashDueInTenderCurrency = (int) round($total * $sessionRate / $tenderRate);
             $discountTotal = $itemDiscountTotal + $orderDiscountAmount + $loyaltyDiscountAmount;
             if ($total <= 0) {
                 throw ValidationException::withMessages(['discounts' => 'El total de la venta debe ser mayor que cero.']);
             }
 
-            $cashAmount = $isMixed ? (int) ($paymentDetails['cash_amount'] ?? 0) : $total;
+            $cashAmount = $isMixed ? (int) ($paymentDetails['cash_amount'] ?? 0) : $cashDueInTenderCurrency;
             $zelleAmount = $isMixed ? (int) ($paymentDetails['zelle_amount'] ?? 0) : 0;
             if ($isMixed) {
                 if ($currency !== 'USD') {
@@ -220,15 +242,15 @@ class PosSaleService
                     throw ValidationException::withMessages(['cash_received_amount' => 'El efectivo recibido no puede ser inferior a la parte asignada al efectivo.']);
                 }
             } else {
-                if ($method->driver === 'cash_on_delivery' && $cashReceived > 0 && $cashReceived < $total) {
+                if ($method->driver === 'cash_on_delivery' && $cashReceived > 0 && $cashReceived < $cashDueInTenderCurrency) {
                     throw ValidationException::withMessages(['cash_received_amount' => 'El efectivo recibido no puede ser inferior al total de la venta.']);
                 }
                 if ($method->driver === 'cash_on_delivery' && $cashReceived === 0) {
-                    $cashReceived = $total;
+                    $cashReceived = $cashDueInTenderCurrency;
                 }
             }
             $cashCollectedAmount = $method->driver === 'cash_on_delivery' ? $cashAmount : 0;
-            $cashLimit = $terminal->cashLimitFor($currency);
+            $cashLimit = $terminal->cashLimitFor($cashTenderCurrency);
             if ($cashCollectedAmount > 0 && $cashLimit !== null) {
                 $cashTotals = $lockedSession->movements()
                     ->selectRaw("COALESCE(SUM(CASE WHEN type IN (?, ?) THEN amount ELSE 0 END), 0) as cash_in", [
@@ -237,7 +259,8 @@ class PosSaleService
                     ->selectRaw("COALESCE(SUM(CASE WHEN type IN (?, ?) THEN amount ELSE 0 END), 0) as cash_out", [
                         PosCashMovement::TYPE_CASH_OUT, PosCashMovement::TYPE_REFUND,
                     ])->first();
-                $availableCash = (int) $lockedSession->opening_cash_amount + (int) $cashTotals->cash_in - (int) $cashTotals->cash_out;
+                $cashTotals = $lockedSession->movements()->where('currency', $cashTenderCurrency)->selectRaw("COALESCE(SUM(CASE WHEN type IN (?, ?) THEN amount ELSE 0 END), 0) as cash_in", [PosCashMovement::TYPE_CASH_IN, PosCashMovement::TYPE_SALE])->selectRaw("COALESCE(SUM(CASE WHEN type IN (?, ?) THEN amount ELSE 0 END), 0) as cash_out", [PosCashMovement::TYPE_CASH_OUT, PosCashMovement::TYPE_REFUND])->first();
+                $availableCash = ($cashTenderCurrency === $currency ? (int) $lockedSession->opening_cash_amount : 0) + (int) $cashTotals->cash_in - (int) $cashTotals->cash_out;
 
                 if ($availableCash + $cashCollectedAmount > $cashLimit) {
                     throw ValidationException::withMessages(['paymentDetails' => 'La venta supera el límite de efectivo configurado para este terminal. Registra una salida de efectivo autorizada antes de continuar.']);
@@ -396,6 +419,10 @@ class PosSaleService
                     'metadata' => [
                         'channel' => 'pos', 'terminal_id' => $terminal->id, 'cash_session_id' => $lockedSession->id,
                         'cash_received_amount' => $cashReceived, 'change_amount' => max(0, $cashReceived - $cashAmount),
+                        'cash_tender_currency' => $cashTenderCurrency, 'cash_due_tender_amount' => $cashAmount,
+                        'session_currency' => $currency, 'session_total_amount' => $total,
+                        'session_rate_cup' => $sessionRate, 'tender_rate_cup' => $tenderRate,
+                        'conversion_rate' => $sessionRate / $tenderRate, 'rates_updated_at' => $ratesSnapshot['updated_at'] ?? null,
                         'mixed_payment' => true,
                     ],
                 ]);
@@ -426,7 +453,7 @@ class PosSaleService
                 ]);
                 $lockedSession->movements()->create([
                     'payment_id' => $cashPayment->id, 'user_id' => $cashierId, 'type' => PosCashMovement::TYPE_SALE,
-                    'amount' => $cashAmount, 'currency' => $currency, 'reference' => $order->number,
+                    'amount' => $cashAmount, 'currency' => $cashTenderCurrency, 'reference' => $order->number,
                     'note' => 'Componente en efectivo de pago mixto POS.',
                     'metadata' => ['mixed_payment' => true, 'zelle_pending_amount' => $zelleAmount],
                 ]);
@@ -445,7 +472,11 @@ class PosSaleService
                         'sender_name' => $requiresReview ? trim((string) $paymentDetails['sender_name']) : null,
                         'transfer_date' => $requiresReview ? $paymentDetails['transfer_date'] : null,
                         'cash_received_amount' => $requiresReview ? null : $cashReceived,
-                        'change_amount' => $requiresReview ? null : max(0, $cashReceived - $total),
+                        'change_amount' => $requiresReview ? null : max(0, $cashReceived - $cashDueInTenderCurrency),
+                        'cash_tender_currency' => $cashTenderCurrency, 'cash_due_tender_amount' => $cashDueInTenderCurrency,
+                        'session_currency' => $currency, 'session_total_amount' => $total,
+                        'session_rate_cup' => $sessionRate, 'tender_rate_cup' => $tenderRate,
+                        'conversion_rate' => $sessionRate / $tenderRate, 'rates_updated_at' => $ratesSnapshot['updated_at'] ?? null,
                     ],
                 ]);
                 $payment->events()->create([
@@ -458,7 +489,7 @@ class PosSaleService
                 if (! $requiresReview) {
                     $lockedSession->movements()->create([
                         'payment_id' => $payment->id, 'user_id' => $cashierId, 'type' => PosCashMovement::TYPE_SALE,
-                        'amount' => $total, 'currency' => $currency, 'reference' => $order->number,
+                        'amount' => $cashDueInTenderCurrency, 'currency' => $cashTenderCurrency, 'reference' => $order->number,
                         'note' => 'Cobro de venta POS.',
                     ]);
                 }
