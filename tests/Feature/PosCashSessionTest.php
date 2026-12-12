@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\AdminRole;
 use App\Models\PosCashSession;
+use App\Models\PosCashMovement;
 use App\Models\PosLocation;
 use App\Models\PosTerminal;
 use App\Models\User;
@@ -214,6 +215,33 @@ class PosCashSessionTest extends TestCase
         $this->assertSame($cashier->id, $closed->closed_by);
         $this->assertSame($supervisor->id, $closed->close_approved_by);
         $this->assertSame(-50, $closed->difference_amount);
+    }
+
+    public function test_close_reconciles_expected_counted_and_difference_separately_for_cup_usd_and_eur(): void
+    {
+        $user = User::factory()->create();
+        $this->grantWarehouseAccess($user);
+        $service = app(PosCashSessionService::class);
+        $session = $service->open($this->terminal(), $user->id, 'CUP', 10000);
+
+        $session->movements()->create([
+            'user_id' => $user->id,
+            'type' => PosCashMovement::TYPE_SALE,
+            'amount' => 500,
+            'currency' => 'USD',
+            'note' => 'Venta cobrada en USD desde sesión CUP',
+        ]);
+
+        $closed = $service->close($session, $user->id, 9800, 'Arqueo multimoneda', [
+            'CUP' => 9800,
+            'USD' => 600,
+            'EUR' => 0,
+        ]);
+
+        $this->assertSame(['CUP' => 10000, 'USD' => 500, 'EUR' => 0], $closed->expected_cash_by_currency);
+        $this->assertSame(['CUP' => 9800, 'USD' => 600, 'EUR' => 0], $closed->counted_cash_by_currency);
+        $this->assertSame(['CUP' => -200, 'USD' => 100, 'EUR' => 0], $closed->difference_by_currency);
+        $this->assertSame(-200, $closed->difference_amount);
     }
 
 }
