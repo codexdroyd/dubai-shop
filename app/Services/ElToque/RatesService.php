@@ -66,7 +66,7 @@ class RatesService
 
                     $payload = $response->json();
                     $rates = is_array($payload) && isset($payload['tasas']) && is_array($payload['tasas'])
-                        ? $payload['tasas']
+                        ? $this->normalizeRates($payload['tasas'])
                         : [];
 
                     if ($rates === []) {
@@ -101,6 +101,30 @@ class RatesService
 
             return $this->fallback(Cache::get(self::STALE_CACHE_KEY), configured: true);
         }
+    }
+
+    /** Normalize elTOQUE currency labels so the POS can reliably resolve EUR. */
+    private function normalizeRates(array $rates): array
+    {
+        $normalized = [];
+
+        foreach ($rates as $code => $value) {
+            if (is_array($value)) {
+                $code = $value['code'] ?? $value['currency'] ?? $value['moneda'] ?? $value['codigo'] ?? $code;
+                $value = $value['rate'] ?? $value['value'] ?? $value['valor'] ?? $value['tasa'] ?? null;
+            }
+
+            $code = strtoupper(trim((string) $code));
+            if ($code === 'EURO' || $code === 'EU') {
+                $code = 'EUR';
+            }
+
+            if ($code !== '' && is_numeric($value) && (float) $value > 0) {
+                $normalized[$code] = (float) $value;
+            }
+        }
+
+        return $normalized;
     }
 
     private function waitForRequestSlot(): void
