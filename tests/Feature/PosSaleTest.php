@@ -442,7 +442,7 @@ class PosSaleTest extends TestCase
         );
     }
 
-    public function test_pos_sale_accepts_eur_cash_when_session_and_product_use_eur(): void
+    public function test_pos_cash_session_rejects_eur_currency(): void
     {
         $user = User::factory()->create();
         $session = $this->openSession($user, 'EUR');
