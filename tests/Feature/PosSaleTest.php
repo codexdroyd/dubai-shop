@@ -192,6 +192,7 @@ class PosSaleTest extends TestCase
         $method = PaymentMethod::query()->where('driver', 'zelle_manual')->firstOrFail();
         $method->update(['is_enabled' => true]);
         $order = app(PosSaleService::class)->sell($session, $user->id, [['product_id' => $product->id, 'quantity' => 2]], $method->id, [], [
+            'reference' => 'POS-TRANSFER-REF',
             'transfer_date' => now()->toDateString(),
             'proof' => UploadedFile::fake()->create('proof.pdf', 40, 'application/pdf'),
         ]);
@@ -219,6 +220,7 @@ class PosSaleTest extends TestCase
         $method = PaymentMethod::query()->where('driver', 'zelle_manual')->firstOrFail();
         $method->update(['is_enabled' => true]);
         $order = app(PosSaleService::class)->sell($session, $user->id, [['product_id' => $product->id, 'quantity' => 1]], $method->id, [], [
+            'reference' => 'POS-TRANSFER-REF',
             'transfer_date' => now()->toDateString(),
             'proof' => UploadedFile::fake()->create('proof.pdf', 40, 'application/pdf'),
         ]);
@@ -243,6 +245,7 @@ class PosSaleTest extends TestCase
 
         $order = app(PosSaleService::class)->sell($session, $user->id, [['product_id' => $product->id, 'quantity' => 1]], $cash->id, [], [
             'mixed' => true, 'cash_amount' => 500, 'zelle_amount' => 750, 'cash_received_amount' => 600,
+            'reference' => 'POS-TRANSFER-REF',
             'transfer_date' => now()->toDateString(),
             'proof' => UploadedFile::fake()->create('proof.pdf', 20, 'application/pdf'),
         ]);
@@ -270,6 +273,7 @@ class PosSaleTest extends TestCase
 
         $order = app(PosSaleService::class)->sell($session, $user->id, [['product_id' => $product->id, 'quantity' => 1]], $cash->id, [], [
             'mixed' => true, 'cash_amount' => 500, 'zelle_amount' => 750, 'cash_received_amount' => 500,
+            'reference' => 'POS-TRANSFER-REF',
             'transfer_date' => now()->toDateString(),
             'proof' => UploadedFile::fake()->create('proof.pdf', 20, 'application/pdf'),
         ]);
@@ -293,6 +297,7 @@ class PosSaleTest extends TestCase
         $method = PaymentMethod::query()->where('driver', 'zelle_manual')->firstOrFail();
         $method->update(['is_enabled' => true]);
         $order = app(PosSaleService::class)->sell($session, $user->id, [['product_id' => $product->id, 'quantity' => 2]], $method->id, [], [
+            'reference' => 'POS-TRANSFER-REF',
             'transfer_date' => now()->toDateString(),
             'proof' => UploadedFile::fake()->create('proof.pdf', 20, 'application/pdf'),
         ]);
