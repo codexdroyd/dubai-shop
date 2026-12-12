@@ -59,7 +59,8 @@ class PosCashSessionResource extends Resource
             TextColumn::make('opening_cash_amount')->label(__('Fondo inicial'))->formatStateUsing(fn ($state, PosCashSession $record) => number_format($state / 100, 2).' '.$record->currency),
             TextColumn::make('expected_cash_amount')->label(__('Efectivo esperado'))->formatStateUsing(fn ($state, PosCashSession $record) => $state === null ? '—' : number_format($state / 100, 2).' '.$record->currency),
             TextColumn::make('counted_cash_amount')->label(__('Efectivo contado'))->formatStateUsing(fn ($state, PosCashSession $record) => $state === null ? '—' : number_format($state / 100, 2).' '.$record->currency),
-            TextColumn::make('difference_amount')->label(__('Diferencia (moneda de sesión)'))->formatStateUsing(fn ($state, PosCashSession $record) => $state === null ? '—' : number_format($state / 100, 2).' '.$record->currency),\n            TextColumn::make('difference_by_currency')->label(__('Diferencias por moneda'))->formatStateUsing(fn ($state) => is_array($state) ? collect($state)->map(fn ($amount, $code) => $code.': '.number_format($amount / 100, 2))->implode(' · ') : '—'),
+            TextColumn::make('difference_amount')->label(__('Diferencia (moneda de sesión)'))->formatStateUsing(fn ($state, PosCashSession $record) => $state === null ? '—' : number_format($state / 100, 2).' '.$record->currency),
+            TextColumn::make('difference_by_currency')->label(__('Diferencias por moneda'))->formatStateUsing(fn ($state) => is_array($state) ? collect($state)->map(fn ($amount, $code) => $code.': '.number_format($amount / 100, 2))->implode(' · ') : '—'),
             TextColumn::make('status')->label(__('Estado'))->state(fn (PosCashSession $record): string => $record->close_requested_at !== null && $record->closed_at === null ? __('Pendiente de aprobación') : ($record->status === PosCashSession::STATUS_OPEN ? __('Abierta') : __('Cerrada')))->badge()->color(fn (string $state): string => $state === __('Pendiente de aprobación') ? 'warning' : ($state === __('Abierta') ? 'success' : 'gray')),
             TextColumn::make('opened_at')->label(__('Apertura'))->dateTime()->sortable(),
             TextColumn::make('closed_at')->label(__('Cierre'))->dateTime(),
@@ -131,11 +132,14 @@ class PosCashSessionResource extends Resource
                 ->requiresConfirmation()->authorize('update')
                 ->visible(fn (PosCashSession $record): bool => $record->isOpen())
                 ->form([
-                    TextInput::make('counted_CUP')->label(__('Efectivo contado CUP (centavos)'))->numeric()->integer()->minValue(0)->required()->default(0),\n                    TextInput::make('counted_USD')->label(__('Efectivo contado USD (centavos)'))->numeric()->integer()->minValue(0)->required()->default(0),\n                    TextInput::make('counted_EUR')->label(__('Efectivo contado EUR (centavos)'))->numeric()->integer()->minValue(0)->required()->default(0),
+                    TextInput::make('counted_CUP')->label(__('Efectivo contado CUP (centavos)'))->numeric()->integer()->minValue(0)->required()->default(0),
+                    TextInput::make('counted_USD')->label(__('Efectivo contado USD (centavos)'))->numeric()->integer()->minValue(0)->required()->default(0),
+                    TextInput::make('counted_EUR')->label(__('Efectivo contado EUR (centavos)'))->numeric()->integer()->minValue(0)->required()->default(0),
                     Textarea::make('note')->label(__('Observaciones del cierre'))->maxLength(2000),
                 ])
                 ->action(fn (PosCashSession $record, array $data) => app(PosCashSessionService::class)->close(
-                    $record, auth()->id(), (int) $data['counted_'.$record->currency], $data['note'] ?? null,\n                    ['CUP' => (int) $data['counted_CUP'], 'USD' => (int) $data['counted_USD'], 'EUR' => (int) $data['counted_EUR']],
+                    $record, auth()->id(), (int) $data['counted_'.$record->currency], $data['note'] ?? null,
+                    ['CUP' => (int) $data['counted_CUP'], 'USD' => (int) $data['counted_USD'], 'EUR' => (int) $data['counted_EUR']],
                 )),
             Action::make('approveClose')->label(__('Aprobar cierre'))->icon('heroicon-o-shield-check')->color('success')
                 ->modalDescription(fn (PosCashSession $record): string => __('Esperado: :expected · Contado: :counted · Diferencia: :difference', [
