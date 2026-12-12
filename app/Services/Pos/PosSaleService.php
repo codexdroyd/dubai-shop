@@ -75,7 +75,7 @@ class PosSaleService
                 if ($lockedSession->currency !== 'USD') {
                     throw ValidationException::withMessages(['payment_method_id' => 'Zelle solo está disponible para ventas en USD.']);
                 }
-                if (! filled($paymentDetails['reference'] ?? null) || ! filled($paymentDetails['sender_name'] ?? null)
+                if (! filled($paymentDetails['reference'] ?? null)
                     || ! filled($paymentDetails['transfer_date'] ?? null) || ! is_object($proof) || ! method_exists($proof, 'getRealPath')) {
                     throw ValidationException::withMessages(['paymentDetails' => 'Para registrar Zelle indica remitente, referencia, fecha y adjunta el comprobante.']);
                 }
@@ -415,7 +415,6 @@ class PosSaleService
                     'proof_path' => $proofPath,
                     'metadata' => [
                         'channel' => 'pos', 'terminal_id' => $terminal->id, 'cash_session_id' => $lockedSession->id,
-                        'sender_name' => trim((string) $paymentDetails['sender_name']),
                         'transfer_date' => $paymentDetails['transfer_date'], 'mixed_payment' => true,
                     ],
                 ]);
@@ -442,7 +441,6 @@ class PosSaleService
                     'review_note' => $requiresReview ? null : 'Cobro registrado en terminal POS.',
                     'metadata' => [
                         'channel' => 'pos', 'terminal_id' => $terminal->id, 'cash_session_id' => $lockedSession->id,
-                        'sender_name' => $requiresReview ? trim((string) $paymentDetails['sender_name']) : null,
                         'transfer_date' => $requiresReview ? $paymentDetails['transfer_date'] : null,
                         'cash_received_amount' => $requiresReview ? null : $cashReceived,
                         'change_amount' => $requiresReview ? null : max(0, $cashReceived - $cashDueInTenderCurrency),
