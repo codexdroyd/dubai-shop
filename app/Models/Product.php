@@ -29,7 +29,8 @@ class Product extends Model
     protected static function booted(): void
     {
         static::saving(function (self $product): void {
-            if (! in_array(strtoupper((string) $product->currency), ['CUP', 'USD'], true)) {
+            $product->currency = strtoupper((string) $product->currency);
+            if (! in_array($product->currency, ['CUP', 'USD'], true)) {
                 throw ValidationException::withMessages(['currency' => 'Los productos solo pueden usar CUP o USD.']);
             }
         });
