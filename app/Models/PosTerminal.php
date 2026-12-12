@@ -30,10 +30,10 @@ class PosTerminal extends Model
     {
         static::saving(function (self $terminal): void {
             foreach (($terminal->cash_limits ?? []) as $currency => $amount) {
-                if (! in_array($currency, ['CUP', 'USD', 'EUR'], true)
+                if (! in_array($currency, ['CUP', 'USD'], true)
                     || ($amount !== null && $amount !== '' && (! is_numeric($amount) || (int) $amount < 0 || (float) $amount !== (float) (int) $amount))) {
                     throw ValidationException::withMessages([
-                        'cash_limits' => __('Configura límites no negativos en centavos para CUP, USD o EUR.'),
+                        'cash_limits' => __('Configura límites no negativos en centavos para CUP o USD.'),
                     ]);
                 }
             }
