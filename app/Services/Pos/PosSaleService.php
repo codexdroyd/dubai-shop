@@ -104,19 +104,24 @@ class PosSaleService
             if ($isMixed && $cashTenderCurrency !== 'USD') {
                 throw ValidationException::withMessages(['paymentDetails' => 'Los pagos mixtos con Zelle solo se permiten cobrando efectivo en USD.']);
             }
-            $ratesSnapshot = app(\App\Services\ElToque\RatesService::class)->latest();
-            $rateFor = static function (string $code) use ($ratesSnapshot): float {
-                if ($code === 'CUP') {
-                    return 1.0;
-                }
-                $rate = $ratesSnapshot['rates'][$code] ?? null;
-                if (! ($ratesSnapshot['available'] ?? false) || ! is_numeric($rate) || (float) $rate <= 0) {
-                    throw ValidationException::withMessages(['cash_tender_currency' => 'No hay una tasa vigente y válida de elTOQUE para '.$code.'.']);
-                }
-                return (float) $rate;
-            };
-            $sessionRate = $rateFor($currency);
-            $tenderRate = $rateFor($cashTenderCurrency);
+            $ratesSnapshot = ['available' => false, 'rates' => [], 'updated_at' => null];
+            $sessionRate = 1.0;
+            $tenderRate = 1.0;
+            if ($method->driver === 'cash_on_delivery' || $isMixed) {
+                $ratesSnapshot = app(\\App\\Services\\ElToque\\RatesService::class)->latest();
+                $rateFor = static function (string $code) use ($ratesSnapshot): float {
+                    if ($code === 'CUP') {
+                        return 1.0;
+                    }
+                    $rate = $ratesSnapshot['rates'][$code] ?? null;
+                    if (! ($ratesSnapshot['available'] ?? false) || ! is_numeric($rate) || (float) $rate <= 0) {
+                        throw ValidationException::withMessages(['cash_tender_currency' => 'No hay una tasa vigente y válida de elTOQUE para '.$code.'.']);
+                    }
+                    return (float) $rate;
+                };
+                $sessionRate = $rateFor($currency);
+                $tenderRate = $rateFor($cashTenderCurrency);
+            }
             $cashDueInTenderCurrency = (int) round($total * $sessionRate / $tenderRate);
             $subtotal = 0;
             $netSubtotal = 0;
