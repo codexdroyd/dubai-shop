@@ -217,7 +217,7 @@ class PosCashSessionTest extends TestCase
         $this->assertSame(-50, $closed->difference_amount);
     }
 
-    public function test_close_reconciles_expected_counted_and_difference_separately_for_cup_usd_and_eur(): void
+    public function test_close_reconciles_expected_counted_and_difference_for_cup_and_usd(): void
     {
         $user = User::factory()->create();
         $this->grantWarehouseAccess($user);
@@ -235,12 +235,11 @@ class PosCashSessionTest extends TestCase
         $closed = $service->close($session, $user->id, 9800, 'Arqueo multimoneda', [
             'CUP' => 9800,
             'USD' => 600,
-            'EUR' => 0,
         ]);
 
-        $this->assertSame(['CUP' => 10000, 'USD' => 500, 'EUR' => 0], $closed->expected_cash_by_currency);
-        $this->assertSame(['CUP' => 9800, 'USD' => 600, 'EUR' => 0], $closed->counted_cash_by_currency);
-        $this->assertSame(['CUP' => -200, 'USD' => 100, 'EUR' => 0], $closed->difference_by_currency);
+        $this->assertSame(['CUP' => 10000, 'USD' => 500], $closed->expected_cash_by_currency);
+        $this->assertSame(['CUP' => 9800, 'USD' => 600], $closed->counted_cash_by_currency);
+        $this->assertSame(['CUP' => -200, 'USD' => 100], $closed->difference_by_currency);
         $this->assertSame(-200, $closed->difference_amount);
     }
 

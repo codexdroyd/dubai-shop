@@ -37,7 +37,7 @@ class PosSaleService
             throw ValidationException::withMessages(['items' => 'Agrega al menos un producto a la venta.']);
         }
 
-        return DB::transaction(function () use ($session, $cashierId, $lines, $paymentMethodId, $customer, $paymentDetails): Order {
+        return DB::transaction(function () use ($session, $cashierId, $lines, $paymentMethodId, $paymentDetails): Order {
             $lockedSession = PosCashSession::query()->lockForUpdate()->with('terminal.warehouse', 'terminal.location')->findOrFail($session->id);
 
             if (! $lockedSession->isOpen()) {
@@ -75,9 +75,9 @@ class PosSaleService
                 if ($lockedSession->currency !== 'USD') {
                     throw ValidationException::withMessages(['payment_method_id' => 'Zelle solo está disponible para ventas en USD.']);
                 }
-                if (! filled($paymentDetails['reference'] ?? null) || ! filled($paymentDetails['sender_name'] ?? null)
+                if (! filled($paymentDetails['reference'] ?? null)
                     || ! filled($paymentDetails['transfer_date'] ?? null) || ! is_object($proof) || ! method_exists($proof, 'getRealPath')) {
-                    throw ValidationException::withMessages(['paymentDetails' => 'Para registrar Zelle indica remitente, referencia, fecha y adjunta el comprobante.']);
+                    throw ValidationException::withMessages(['paymentDetails' => 'Para registrar Zelle indica referencia, fecha y adjunta el comprobante.']);
                 }
             }
 
@@ -86,20 +86,15 @@ class PosSaleService
                 $cashReceived = $cashReceived > 0 ? $cashReceived : 0;
             }
 
-            $customerUserId = filled($customer['user_id'] ?? null) ? (int) $customer['user_id'] : null;
-            $customerUser = $customerUserId
-                ? User::query()->whereKey($customerUserId)->where('is_admin', false)->where('admin_access_enabled', false)->lockForUpdate()->first()
-                : null;
-            if ($customerUserId !== null && ! $customerUser) {
-                throw ValidationException::withMessages(['customer.user_id' => 'El cliente seleccionado no existe o no es una cuenta de cliente válida.']);
-            }
+            // POS tickets intentionally do not capture or link customer identity.
+            $customerUser = null;
 
             $prepared = [];
             $requestedByInventory = [];
             $currency = $lockedSession->currency;
             $cashTenderCurrency = strtoupper(trim((string) ($paymentDetails['cash_tender_currency'] ?? $currency)));
-            if (! in_array($currency, ['CUP', 'USD', 'EUR'], true) || ! in_array($cashTenderCurrency, ['CUP', 'USD', 'EUR'], true)) {
-                throw ValidationException::withMessages(['cash_tender_currency' => 'Selecciona una moneda de cobro válida (CUP, USD o EUR).']);
+            if (! in_array($currency, ['CUP', 'USD'], true) || ! in_array($cashTenderCurrency, ['CUP', 'USD'], true)) {
+                throw ValidationException::withMessages(['cash_tender_currency' => 'Selecciona una moneda de cobro válida (CUP o USD).']);
             }
             if ($isMixed && $cashTenderCurrency !== 'USD') {
                 throw ValidationException::withMessages(['paymentDetails' => 'Los pagos mixtos con Zelle solo se permiten cobrando efectivo en USD.']);
@@ -201,27 +196,9 @@ class PosSaleService
             $orderPricing = app(PosPricingService::class)->priceOrderDiscount($netSubtotal, $prepared, $customerUser, $cashier, $warehouse->id, $currency);
             $orderDiscountAmount = $orderPricing['discount_amount'];
             $eligibleSubtotal = max(0, $netSubtotal - $orderDiscountAmount);
-            $redemption = null;
-            $requestedLoyaltyPoints = (int) ($paymentDetails['loyalty_points'] ?? 0);
-            $loyaltyDiscountAmount = 0;
-
-            if ($requestedLoyaltyPoints > 0) {
-                if (! $customerUser) {
-                    throw ValidationException::withMessages(['loyaltyPointsToRedeem' => 'Vincula una cuenta de cliente para canjear puntos.']);
-                }
-
-                $redemption = app(PosLoyaltyService::class)->prepareRedemption(
-                    $customerUser->id,
-                    $currency,
-                    $eligibleSubtotal,
-                    $requestedLoyaltyPoints,
-                );
-                $loyaltyDiscountAmount = (int) $redemption['discount_amount'];
-            }
-
-            $total = $eligibleSubtotal - $loyaltyDiscountAmount;
+            $total = $eligibleSubtotal;
             $cashDueInTenderCurrency = (int) round($total * $sessionRate / $tenderRate);
-            $discountTotal = $itemDiscountTotal + $orderDiscountAmount + $loyaltyDiscountAmount;
+            $discountTotal = $itemDiscountTotal + $orderDiscountAmount;
             if ($total <= 0) {
                 throw ValidationException::withMessages(['discounts' => 'El total de la venta debe ser mayor que cero.']);
             }
@@ -282,14 +259,14 @@ class PosSaleService
                 'pos_cash_session_id' => $lockedSession->id,
                 'cashier_id' => $cashierId,
                 'public_token_hash' => hash('sha256', Str::random(64)),
-                'user_id' => $customerUser?->id,
-                'customer_name' => $customerUser?->name ?: (trim((string) ($customer['name'] ?? '')) ?: 'Consumidor final'),
-                'customer_email' => $customerUser?->email ?: trim((string) ($customer['email'] ?? '')),
-                'customer_phone' => trim((string) ($customer['phone'] ?? '')) ?: 'N/A',
+                'user_id' => null,
+                'customer_name' => 'Consumidor final',
+                'customer_email' => '',
+                'customer_phone' => 'N/A',
                 'shipping_address' => 'Venta en establecimiento',
                 'shipping_city' => $terminal->location->name,
                 'shipping_country' => 'CU',
-                'customer_note' => $customer['note'] ?? null,
+                'customer_note' => null,
                 'currency' => $currency,
                 'subtotal_amount' => $subtotal,
                 'discount_amount' => $discountTotal,
@@ -302,10 +279,6 @@ class PosSaleService
                 'confirmed_at' => $requiresReview ? null : now(),
                 'inventory_processed_at' => $requiresReview ? null : now(),
             ]));
-
-            if ($redemption !== null) {
-                app(PosLoyaltyService::class)->recordRedemption($order, $redemption);
-            }
 
             if ($orderDiscountAmount > 0 && $orderPricing['rule']) {
                 PosDiscountEvent::query()->create([
@@ -442,7 +415,6 @@ class PosSaleService
                     'proof_path' => $proofPath,
                     'metadata' => [
                         'channel' => 'pos', 'terminal_id' => $terminal->id, 'cash_session_id' => $lockedSession->id,
-                        'sender_name' => trim((string) $paymentDetails['sender_name']),
                         'transfer_date' => $paymentDetails['transfer_date'], 'mixed_payment' => true,
                     ],
                 ]);
@@ -469,7 +441,6 @@ class PosSaleService
                     'review_note' => $requiresReview ? null : 'Cobro registrado en terminal POS.',
                     'metadata' => [
                         'channel' => 'pos', 'terminal_id' => $terminal->id, 'cash_session_id' => $lockedSession->id,
-                        'sender_name' => $requiresReview ? trim((string) $paymentDetails['sender_name']) : null,
                         'transfer_date' => $requiresReview ? $paymentDetails['transfer_date'] : null,
                         'cash_received_amount' => $requiresReview ? null : $cashReceived,
                         'change_amount' => $requiresReview ? null : max(0, $cashReceived - $cashDueInTenderCurrency),
@@ -496,7 +467,6 @@ class PosSaleService
             }
 
             if (! $requiresReview) {
-                app(PosLoyaltyService::class)->awardForPaidPosOrder($order);
             }
 
             return $order->load(['items', 'payments.method', 'posTerminal', 'posCashSession']);

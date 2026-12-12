@@ -77,7 +77,13 @@ class PosSalesInterfaceTest extends TestCase
             ->test(PosSales::class)
             ->assertSee('Terminal de ventas')
             ->assertSee('Producto interfaz POS')
-            ->assertSee('Caja POS');
+            ->assertSee('Caja POS')
+            ->assertDontSee('Buscar cliente por nombre o correo')
+            ->assertDontSee('Nombre del cliente ocasional')
+            ->assertDontSee('Teléfono para esta venta')
+            ->assertDontSee('Crear y vincular cliente')
+            ->assertDontSee('Puntos disponibles')
+            ->assertDontSee('Últimas compras');
     }
 
     public function test_user_with_only_view_permission_cannot_open_a_cash_session_from_the_sales_interface(): void
@@ -125,79 +131,6 @@ class PosSalesInterfaceTest extends TestCase
         ]);
     }
 
-    public function test_cashier_can_search_and_select_a_registered_customer(): void
-    {
-        $user = $this->cashier();
-        $customer = User::factory()->create([
-            'name' => 'Cliente Frecuente',
-            'email' => 'frecuente@example.com',
-            'is_admin' => false,
-            'admin_access_enabled' => false,
-        ]);
-        $terminal = $this->terminal();
-        app(PosCashSessionService::class)->open($terminal, $user->id, 'CUP', 5000);
-
-        Livewire::actingAs($user)
-            ->test(PosSales::class)
-            ->set('customerSearch', 'frecuente')
-            ->assertSee('Cliente Frecuente')
-            ->call('selectCustomer', $customer->id)
-            ->assertSet('customerUserId', $customer->id)
-            ->assertSet('customerName', 'Cliente Frecuente')
-            ->assertSet('customerEmail', 'frecuente@example.com');
-    }
-
-    public function test_cashier_can_find_a_customer_by_saved_phone_number(): void
-    {
-        $user = $this->cashier();
-        $customer = User::factory()->create([
-            'name' => 'Cliente por teléfono',
-            'email' => 'telefono@example.com',
-            'is_admin' => false,
-            'admin_access_enabled' => false,
-        ]);
-        $customer->customerAddresses()->create([
-            'recipient_name' => $customer->name,
-            'phone' => '555-7788',
-            'address' => 'Calle 1',
-            'city' => 'Guantánamo',
-            'region' => 'Guantánamo',
-        ]);
-        $terminal = $this->terminal();
-        app(PosCashSessionService::class)->open($terminal, $user->id, 'CUP', 5000);
-
-        Livewire::actingAs($user)
-            ->test(PosSales::class)
-            ->set('customerSearch', '555-7788')
-            ->assertSee('Cliente por teléfono')
-            ->call('selectCustomer', $customer->id)
-            ->assertSet('customerUserId', $customer->id);
-    }
-
-    public function test_cashier_can_register_a_customer_from_the_pos_interface(): void
-    {
-        $user = $this->cashier();
-        $terminal = $this->terminal();
-        app(PosCashSessionService::class)->open($terminal, $user->id, 'CUP', 5000);
-
-        Livewire::actingAs($user)
-            ->test(PosSales::class)
-            ->set('customerName', 'Nuevo cliente POS')
-            ->set('customerEmail', 'NUEVO@example.com')
-            ->set('customerPhone', '555-0123')
-            ->call('registerCustomer')
-            ->assertHasNoErrors()
-            ->assertSet('customerUserId', fn ($id) => $id !== null)
-            ->assertSet('customerEmail', 'nuevo@example.com');
-
-        $this->assertDatabaseHas('users', [
-            'name' => 'Nuevo cliente POS',
-            'email' => 'nuevo@example.com',
-            'is_admin' => false,
-            'admin_access_enabled' => false,
-        ]);
-    }
-
     public function test_cashier_can_scan_a_product_barcode_into_the_cart(): void
     {
         $user = $this->cashier();
@@ -238,6 +171,11 @@ class PosSalesInterfaceTest extends TestCase
             'pos_cash_session_id' => $session->id,
             'total_amount' => 1250,
             'payment_status' => 'paid',
+            'user_id' => null,
+            'customer_name' => 'Consumidor final',
+            'customer_email' => '',
+            'customer_phone' => 'N/A',
+            'customer_note' => null,
         ]);
     }
 
@@ -395,7 +333,7 @@ class PosSalesInterfaceTest extends TestCase
 
         $this->mock(\App\Services\ElToque\RatesService::class, function ($mock): void {
             $mock->shouldReceive('latest')->andReturn([
-                'available' => true, 'configured' => true, 'rates' => ['USD' => 400.00, 'EUR' => 430.00],
+                'available' => true, 'configured' => true, 'rates' => ['USD' => 400.00],
                 'updated_at' => '2026-12-11 12:00',
             ]);
         });
@@ -443,7 +381,7 @@ class PosSalesInterfaceTest extends TestCase
         $this->assertDatabaseHas('inventories', ['product_id' => $product->id, 'quantity_on_hand' => 3]);
     }
 
-    public function test_exchange_widget_displays_eur_rate_instead_of_mlc(): void
+    public function test_exchange_widget_displays_usd_rate_only(): void
     {
         Cache::forget('eltoque.rates.latest');
         Cache::forget('eltoque.rates.stale');
@@ -452,7 +390,7 @@ class PosSalesInterfaceTest extends TestCase
         config(['services.eltoque.token' => 'test-token', 'services.eltoque.base_url' => 'https://tasas.eltoque.com']);
         Http::fake(['tasas.eltoque.com/v1/trmi' => Http::response([
             'date' => '2026-12-12', 'hour' => 10, 'minutes' => 0,
-            'tasas' => ['USD' => 450.25, 'EUR' => 490.00, 'MLC' => 400.00],
+            'tasas' => ['USD' => 450.25, 'CUP' => 1.00, 'EUR' => 490.00, 'MLC' => 400.00],
         ])]);
 
         $user = $this->cashier();
@@ -462,8 +400,8 @@ class PosSalesInterfaceTest extends TestCase
         Livewire::actingAs($user)
             ->test(PosSales::class)
             ->assertSee('USD')
-            ->assertSee('EUR')
-            ->assertSee('490.00')
+            ->assertSee('450.25')
+            ->assertDontSee('EUR')
             ->assertDontSee('MLC');
     }
 

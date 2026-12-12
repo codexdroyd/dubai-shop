@@ -174,9 +174,9 @@ class CartInventoryTest extends TestCase
     {
         $this->withoutVite();
         $usd = $this->product();
-        $eur = $this->product([
-            'name' => 'Producto en euros',
-            'currency' => 'EUR',
+        $cup = $this->product([
+            'name' => 'Producto en CUP',
+            'currency' => 'CUP',
         ]);
 
         $this->post(route('cart.items.store'), [
@@ -185,7 +185,7 @@ class CartInventoryTest extends TestCase
         ])->assertRedirect(route('cart.index'));
 
         $this->post(route('cart.items.store'), [
-            'product_id' => $eur->id,
+            'product_id' => $cup->id,
             'quantity' => 1,
         ])->assertSessionHasErrors('product_id');
 

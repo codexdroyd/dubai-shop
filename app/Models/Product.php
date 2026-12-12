@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class Product extends Model
 {
@@ -27,6 +28,13 @@ class Product extends Model
 
     protected static function booted(): void
     {
+        static::saving(function (self $product): void {
+            $product->currency = strtoupper((string) $product->currency);
+            if (! in_array($product->currency, ['CUP', 'USD'], true)) {
+                throw ValidationException::withMessages(['currency' => 'Los productos solo pueden usar CUP o USD.']);
+            }
+        });
+
         static::creating(function (self $product): void {
             $product->external_id ??= (string) Str::uuid();
         });

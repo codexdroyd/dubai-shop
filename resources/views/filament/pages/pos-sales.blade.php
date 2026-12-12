@@ -46,7 +46,7 @@
                         <div class="grid gap-4 sm:grid-cols-2">
                             <label class="block text-sm font-medium">{{ __('Moneda') }}
                                 <select wire:model="openingCurrency" class="fi-input mt-1 w-full rounded-lg border-gray-300 dark:border-gray-700 dark:bg-gray-950">
-                                    <option value="CUP">CUP</option><option value="USD">USD</option><option value="EUR">EUR</option>
+                                    <option value="CUP">CUP</option><option value="USD">USD</option>
                                 </select>
                             </label>
                             <label class="block text-sm font-medium">{{ __('Fondo inicial') }}
@@ -87,7 +87,7 @@
                         </div>
                         @if ($elToqueRates['available'])
                             <div class="space-y-1.5">
-                                @foreach (['USD', 'EUR'] as $code)
+                                @foreach (['USD'] as $code)
                                     @if (isset($elToqueRates['rates'][$code]))
                                         <div class="flex w-full items-center justify-between gap-4 whitespace-nowrap">
                                             <span class="shrink-0 text-xs font-semibold tracking-wide text-gray-300">{{ $code }}</span>
@@ -253,84 +253,10 @@
                         @endif
                         <div class="space-y-3 border-t border-gray-200 p-4 dark:border-gray-800">
                             <div class="flex items-center justify-between text-sm text-gray-500"><span>{{ __('Subtotal') }}</span><span class="font-semibold text-gray-950 dark:text-white">{{ $this->formatMoney($this->cartSubtotal(), $session->currency) }}</span></div>
-                            @if (($this->cartOrderDiscount() + (int) $this->loyaltyRedemptionPreview()['discount_amount']) > 0)
-                                <div class="flex items-center justify-between text-sm text-emerald-700 dark:text-emerald-300"><span>{{ __('Descuento de pedido y puntos') }}</span><span class="font-semibold">−{{ $this->formatMoney($this->cartOrderDiscount() + (int) $this->loyaltyRedemptionPreview()['discount_amount'], $session->currency) }}</span></div>
+                            @if ($this->cartOrderDiscount() > 0)
+                                <div class="flex items-center justify-between text-sm text-emerald-700 dark:text-emerald-300"><span>{{ __('Descuento de pedido') }}</span><span class="font-semibold">−{{ $this->formatMoney($this->cartOrderDiscount(), $session->currency) }}</span></div>
                             @endif
                             <div class="flex items-center justify-between border-t border-dashed border-gray-200 pt-3 text-base font-bold dark:border-gray-700"><span>{{ __('Total a cobrar') }}</span><span class="text-xl text-amber-600 dark:text-amber-400">{{ $this->formatMoney($this->cartTotal(), $session->currency) }}</span></div>
-                            <div class="space-y-2 rounded-xl border border-gray-200 p-3 dark:border-gray-700">
-                                <label class="block text-xs font-semibold text-gray-600 dark:text-gray-300">{{ __('Cliente (opcional)') }}</label>
-                                <input wire:model.live.debounce.300ms="customerSearch" placeholder="{{ __('Buscar cliente por nombre o correo') }}" class="fi-input w-full rounded-lg border-gray-300 text-sm dark:border-gray-700 dark:bg-gray-950">
-                                @if (! $customerUserId && $this->customerMatches()->isNotEmpty())
-                                    <div class="max-h-40 space-y-1 overflow-y-auto">
-                                        @foreach ($this->customerMatches() as $customer)
-                                            <button type="button" wire:click="selectCustomer({{ $customer->id }})" class="flex w-full items-center justify-between rounded-lg px-2 py-2 text-left text-sm hover:bg-gray-100 dark:hover:bg-gray-800">
-                                                <span><span class="block font-medium">{{ $customer->name }}</span><span class="text-xs text-gray-500">{{ $customer->email }}</span></span>
-                                                <span class="text-xs text-amber-600">{{ __('Seleccionar') }}</span>
-                                            </button>
-                                        @endforeach
-                                    </div>
-                                @endif
-                                @if (! $customerUserId && $this->frequentCustomers()->isNotEmpty())
-                                    <div class="space-y-1 border-t border-gray-100 pt-2 dark:border-gray-700">
-                                        <p class="text-[11px] font-semibold uppercase tracking-wide text-gray-500">{{ __('Clientes frecuentes · últimos 90 días') }}</p>
-                                        @foreach ($this->frequentCustomers() as $frequentCustomer)
-                                            <button type="button" wire:click="selectCustomer({{ $frequentCustomer->id }})" class="flex w-full justify-between rounded-lg px-2 py-1.5 text-left text-xs hover:bg-gray-100 dark:hover:bg-gray-800">
-                                                <span>{{ $frequentCustomer->name }}</span><span class="text-gray-500">{{ $frequentCustomer->pos_orders_count }} {{ __('ventas') }}</span>
-                                            </button>
-                                        @endforeach
-                                    </div>
-                                @endif
-                                @if ($customerUserId)
-                                    <div class="flex items-center justify-between rounded-lg bg-amber-50 p-2 text-xs dark:bg-amber-500/10">
-                                        <span class="font-medium">{{ __('Cuenta vinculada') }} · {{ $customerEmail }}</span>
-                                        <button type="button" wire:click="clearCustomer" class="font-semibold text-amber-700 dark:text-amber-300">{{ __('Quitar') }}</button>
-                                    </div>
-                                    <div class="space-y-2 rounded-lg border border-amber-500/30 bg-amber-50/60 p-3 dark:bg-amber-500/5">
-                                        <div class="flex items-center justify-between text-xs">
-                                            <span class="font-semibold text-gray-700 dark:text-gray-200">{{ __('Puntos disponibles') }}</span>
-                                            <span class="font-bold text-amber-700 dark:text-amber-300">{{ number_format($this->loyaltyAvailablePoints()) }}</span>
-                                        </div>
-                                        @if ($this->loyaltyPointDebt() > 0)
-                                            <p class="text-[11px] text-amber-700 dark:text-amber-300">{{ __('Saldo por compensar: :points puntos. No se puede canjear hasta compensarlo.', ['points' => number_format($this->loyaltyPointDebt())]) }}</p>
-                                        @endif
-                                            @if ($this->loyaltyExpiringPoints() > 0)
-                                                <p class="text-[11px] font-medium text-amber-700 dark:text-amber-300">{{ __('Aviso: :points puntos de este cliente vencen en los próximos 30 días.', ['points' => number_format($this->loyaltyExpiringPoints())]) }}</p>
-                                            @endif
-                                        @if ($this->loyaltyAvailablePoints() >= 100)
-                                            <label class="block text-xs font-medium text-gray-600 dark:text-gray-300">{{ __('Puntos que deseas canjear (mínimo 100)') }}
-                                                <input type="number" min="0" step="1" wire:model.live.debounce.300ms="loyaltyPointsToRedeem" class="fi-input mt-1 w-full rounded-lg border-gray-300 text-sm dark:border-gray-700 dark:bg-gray-950">
-                                            </label>
-                                            @php($loyaltyPreview = $this->loyaltyRedemptionPreview())
-                                            @if ($loyaltyPreview['error'])
-                                                <p class="text-xs text-danger-600">{{ $loyaltyPreview['error'] }}</p>
-                                            @elseif ($loyaltyPreview['discount_amount'] > 0)
-                                                <p class="text-xs font-medium text-emerald-700 dark:text-emerald-300">{{ __('Descuento por puntos: :amount', ['amount' => $this->formatMoney($loyaltyPreview['discount_amount'], $session->currency)]) }}</p>
-                                            @endif
-                                            @error('loyaltyPointsToRedeem') <p class="text-xs text-danger-600">{{ $message }}</p> @enderror
-                                            <p class="text-[11px] text-gray-500">{{ __('El canje está limitado al 20 % del subtotal después de promociones.') }}</p>
-                                        @else
-                                            <p class="text-[11px] text-gray-500">{{ __('Se necesitan al menos 100 puntos para canjear.') }}</p>
-                                        @endif
-                                    </div>
-                                    <input wire:model="customerPhone" placeholder="{{ __('Teléfono para esta venta (opcional)') }}" class="fi-input w-full rounded-lg border-gray-300 text-sm dark:border-gray-700 dark:bg-gray-950">
-                                    @if ($this->customerHistory()->isNotEmpty())
-                                        <div class="space-y-1 border-t border-gray-100 pt-2 dark:border-gray-700">
-                                            <p class="text-[11px] font-semibold uppercase tracking-wide text-gray-500">{{ __('Últimas compras') }}</p>
-                                            @foreach ($this->customerHistory() as $historyOrder)
-                                                <div class="flex items-center justify-between gap-2 text-xs">
-                                                    <span class="truncate">{{ $historyOrder->number }} · {{ $historyOrder->placed_at?->format('d/m/Y') }}</span>
-                                                    <span class="font-medium">{{ $this->formatMoney((int) $historyOrder->total_amount, $historyOrder->currency) }}</span>
-                                                </div>
-                                            @endforeach
-                                        </div>
-                                    @endif
-                                @else
-                                    <input wire:model="customerName" placeholder="{{ __('Nombre del cliente ocasional') }}" class="fi-input w-full rounded-lg border-gray-300 text-sm dark:border-gray-700 dark:bg-gray-950">
-                                    <input wire:model="customerPhone" placeholder="{{ __('Teléfono') }}" class="fi-input w-full rounded-lg border-gray-300 text-sm dark:border-gray-700 dark:bg-gray-950">
-                                    <input wire:model="customerEmail" type="email" placeholder="{{ __('Correo electrónico') }}" class="fi-input w-full rounded-lg border-gray-300 text-sm dark:border-gray-700 dark:bg-gray-950">
-                                    <button type="button" wire:click="registerCustomer" class="w-full rounded-lg bg-gray-900 px-3 py-2 text-sm font-semibold text-white hover:bg-gray-800 dark:bg-amber-500 dark:text-gray-950 dark:hover:bg-amber-400">{{ __('Crear y vincular cliente') }}</button>
-                                @endif
-                            </div>
                             <label class="block text-xs font-medium text-gray-500">{{ __('Método de cobro') }}
                                 <select wire:model="paymentMethodId" class="fi-input mt-1 w-full rounded-lg border-gray-300 text-sm dark:border-gray-700 dark:bg-gray-950">
                                     @foreach ($this->paymentMethods() as $method)
@@ -351,11 +277,10 @@
                                     @elseif ($this->cashChangePreview() !== null)
                                         <p class="text-sm font-semibold text-emerald-700 dark:text-emerald-300">{{ __('Cambio a devolver') }}: {{ $this->formatMoney($this->cashChangePreview(), $session->currency) }}</p>
                                     @endif
-                                    <input wire:model="zelleSenderName" placeholder="{{ __('Nombre del remitente') }}" class="fi-input w-full">
                                     <input wire:model="zelleReference" placeholder="{{ __('Referencia Zelle') }}" class="fi-input w-full">
                                     <input type="date" wire:model="zelleTransferDate" class="fi-input w-full">
                                     <input type="file" wire:model="zelleProof" accept=".jpg,.jpeg,.png,.pdf" class="fi-input w-full">
-                                    @foreach (['mixedCashAmount','mixedZelleAmount','cashReceivedAmount','zelleSenderName','zelleReference','zelleTransferDate','zelleProof'] as $field)
+                                    @foreach (['mixedCashAmount','mixedZelleAmount','cashReceivedAmount','zelleReference','zelleTransferDate','zelleProof'] as $field)
                                         @error($field) <p class="text-sm text-danger-600">{{ $message }}</p> @enderror
                                     @endforeach
                                     <p class="text-xs text-gray-500">{{ __('La parte Zelle queda pendiente. La mercancía no se entrega hasta su aprobación.') }}</p>
@@ -363,7 +288,7 @@
                             @elseif ($this->selectedPaymentMethod()?->driver === 'cash_on_delivery')
                                 <label class="block text-xs font-medium text-gray-500">{{ __('Moneda en la que paga el cliente') }}
                                     <select wire:model.live="cashTenderCurrency" class="fi-input mt-1 w-full rounded-lg border-gray-300 text-sm dark:border-gray-700 dark:bg-gray-950">
-                                        @foreach (['CUP' => 'CUP', 'USD' => 'USD', 'EUR' => 'EUR'] as $currencyCode => $currencyName)
+                                        @foreach (['CUP' => 'CUP', 'USD' => 'USD'] as $currencyCode => $currencyName)
                                             <option value="{{ $currencyCode }}">{{ $currencyName }}</option>
                                         @endforeach
                                     </select>
@@ -381,11 +306,9 @@
                             @elseif ($this->selectedPaymentMethod()?->driver === 'zelle_manual')
                                 <div class="space-y-2 rounded-xl border border-amber-500/30 bg-amber-50/50 p-3 dark:bg-amber-500/5">
                                     <p class="text-xs font-semibold text-amber-700 dark:text-amber-300">{{ __('Pago Zelle · requiere validación antes de entregar') }}</p>
-                                    <input wire:model="zelleSenderName" placeholder="{{ __('Nombre del remitente') }}" class="fi-input w-full rounded-lg border-gray-300 text-sm dark:border-gray-700 dark:bg-gray-950">
                                     <input wire:model="zelleReference" placeholder="{{ __('Referencia de transferencia') }}" class="fi-input w-full rounded-lg border-gray-300 text-sm dark:border-gray-700 dark:bg-gray-950">
                                     <input type="date" wire:model="zelleTransferDate" class="fi-input w-full rounded-lg border-gray-300 text-sm dark:border-gray-700 dark:bg-gray-950">
                                     <input type="file" wire:model="zelleProof" accept=".jpg,.jpeg,.png,.pdf" class="fi-input w-full text-sm">
-                                    @error('zelleSenderName') <p class="text-sm text-danger-600">{{ $message }}</p> @enderror
                                     @error('zelleReference') <p class="text-sm text-danger-600">{{ $message }}</p> @enderror
                                     @error('zelleTransferDate') <p class="text-sm text-danger-600">{{ $message }}</p> @enderror
                                     @error('zelleProof') <p class="text-sm text-danger-600">{{ $message }}</p> @enderror

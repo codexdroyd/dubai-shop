@@ -94,3 +94,13 @@ El preflight valida configuración y conectividad básica; no sustituye la prueb
 - Añadir pruebas para reglas de negocio y regresiones.
 - Ejecutar pruebas, auditorías y build antes de abrir PR.
 - No integrar cambios en `main` sin aprobación explícita.
+
+
+## Monedas admitidas
+
+La moneda operativa del proyecto es exclusivamente CUP (peso cubano) y USD (dólar estadounidense). El catálogo, POS, cobros, arqueos, límites de efectivo, cambios y reportes deben validar y ofrecer solo estas dos monedas. Las tasas de elTOQUE se usan para conversión CUP/USD; otras monedas presentes en el payload externo no se habilitan en la aplicación.
+
+
+## POS sin datos de cliente
+
+Las ventas del punto de venta se registran como consumidor final y no capturan ni vinculan nombre, correo, teléfono, cuenta de usuario o notas personales del cliente. La pantalla POS no ofrece búsqueda, alta, historial ni canje de puntos de clientes. Los datos de clientes de la tienda online y los registros históricos previos se mantienen separados de esta política.

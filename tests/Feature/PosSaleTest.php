@@ -67,7 +67,7 @@ class PosSaleTest extends TestCase
         return PaymentMethod::query()->where('driver', 'cash_on_delivery')->where('is_enabled', true)->firstOrFail();
     }
 
-    public function test_pos_sale_can_be_linked_to_a_registered_customer_account(): void
+    public function test_pos_sale_ignores_customer_identity_payload_and_records_an_anonymous_ticket(): void
     {
         $cashier = User::factory()->create();
         $customer = User::factory()->create(['name' => 'Cliente Registrado', 'email' => 'cliente-pos@example.com', 'is_admin' => false, 'admin_access_enabled' => false]);
@@ -80,35 +80,15 @@ class PosSaleTest extends TestCase
             $cashier->id,
             [['product_id' => $product->id, 'quantity' => 1]],
             $this->cashMethod()->id,
-            ['user_id' => $customer->id, 'name' => 'Nombre que no debe sustituir la cuenta', 'phone' => '555-0100'],
+            ['user_id' => $customer->id, 'name' => 'Nombre privado', 'phone' => '555-0100', 'email' => 'privado@example.com', 'note' => 'Nota privada'],
         );
 
-        $this->assertSame($customer->id, $order->user_id);
-        $this->assertSame('Cliente Registrado', $order->customer_name);
-        $this->assertSame('cliente-pos@example.com', $order->customer_email);
-        $this->assertSame($customer->id, $order->fresh()->user->id);
-    }
-
-    public function test_pos_sale_rejects_linking_an_administrator_as_a_customer(): void
-    {
-        $cashier = User::factory()->create();
-        $admin = User::factory()->create(['is_admin' => true]);
-        $session = $this->openSession($cashier);
-        $product = $this->product();
-        app(InventoryService::class)->setOnHand($product, 5, reason: 'Carga inicial');
-
-        try {
-            app(PosSaleService::class)->sell(
-                $session,
-                $cashier->id,
-                [['product_id' => $product->id, 'quantity' => 1]],
-                $this->cashMethod()->id,
-                ['user_id' => $admin->id],
-            );
-            $this->fail('Expected invalid customer account validation.');
-        } catch (ValidationException) {
-            $this->assertDatabaseCount('orders', 0);
-        }
+        $this->assertNull($order->user_id);
+        $this->assertSame('Consumidor final', $order->customer_name);
+        $this->assertSame('', $order->customer_email);
+        $this->assertSame('N/A', $order->customer_phone);
+        $this->assertNull($order->customer_note);
+        $this->assertNull($order->fresh()->user);
     }
 
     public function test_pos_sale_creates_shared_order_payment_and_audited_stock_movement(): void
@@ -212,7 +192,7 @@ class PosSaleTest extends TestCase
         $method = PaymentMethod::query()->where('driver', 'zelle_manual')->firstOrFail();
         $method->update(['is_enabled' => true]);
         $order = app(PosSaleService::class)->sell($session, $user->id, [['product_id' => $product->id, 'quantity' => 2]], $method->id, [], [
-            'sender_name' => 'Cliente POS', 'reference' => 'ZELLE-POS-TEST',
+            'reference' => 'POS-TRANSFER-REF',
             'transfer_date' => now()->toDateString(),
             'proof' => UploadedFile::fake()->create('proof.pdf', 40, 'application/pdf'),
         ]);
@@ -240,7 +220,7 @@ class PosSaleTest extends TestCase
         $method = PaymentMethod::query()->where('driver', 'zelle_manual')->firstOrFail();
         $method->update(['is_enabled' => true]);
         $order = app(PosSaleService::class)->sell($session, $user->id, [['product_id' => $product->id, 'quantity' => 1]], $method->id, [], [
-            'sender_name' => 'Cliente POS', 'reference' => 'ZELLE-POS-REJECT',
+            'reference' => 'POS-TRANSFER-REF',
             'transfer_date' => now()->toDateString(),
             'proof' => UploadedFile::fake()->create('proof.pdf', 40, 'application/pdf'),
         ]);
@@ -265,7 +245,7 @@ class PosSaleTest extends TestCase
 
         $order = app(PosSaleService::class)->sell($session, $user->id, [['product_id' => $product->id, 'quantity' => 1]], $cash->id, [], [
             'mixed' => true, 'cash_amount' => 500, 'zelle_amount' => 750, 'cash_received_amount' => 600,
-            'sender_name' => 'Cliente mixto', 'reference' => 'ZELLE-MIX-001',
+            'reference' => 'POS-TRANSFER-REF',
             'transfer_date' => now()->toDateString(),
             'proof' => UploadedFile::fake()->create('proof.pdf', 20, 'application/pdf'),
         ]);
@@ -293,7 +273,7 @@ class PosSaleTest extends TestCase
 
         $order = app(PosSaleService::class)->sell($session, $user->id, [['product_id' => $product->id, 'quantity' => 1]], $cash->id, [], [
             'mixed' => true, 'cash_amount' => 500, 'zelle_amount' => 750, 'cash_received_amount' => 500,
-            'sender_name' => 'Cliente mixto', 'reference' => 'ZELLE-MIX-002',
+            'reference' => 'POS-TRANSFER-REF',
             'transfer_date' => now()->toDateString(),
             'proof' => UploadedFile::fake()->create('proof.pdf', 20, 'application/pdf'),
         ]);
@@ -317,7 +297,7 @@ class PosSaleTest extends TestCase
         $method = PaymentMethod::query()->where('driver', 'zelle_manual')->firstOrFail();
         $method->update(['is_enabled' => true]);
         $order = app(PosSaleService::class)->sell($session, $user->id, [['product_id' => $product->id, 'quantity' => 2]], $method->id, [], [
-            'sender_name' => 'Cliente POS', 'reference' => 'ZELLE-IDEMPOTENT',
+            'reference' => 'POS-TRANSFER-REF',
             'transfer_date' => now()->toDateString(),
             'proof' => UploadedFile::fake()->create('proof.pdf', 20, 'application/pdf'),
         ]);
@@ -442,27 +422,13 @@ class PosSaleTest extends TestCase
         );
     }
 
-    public function test_pos_sale_accepts_eur_cash_when_session_and_product_use_eur(): void
+    public function test_pos_cash_session_rejects_eur_currency(): void
     {
         $user = User::factory()->create();
-        $session = $this->openSession($user, 'EUR');
-        $product = $this->product('EUR');
-        app(InventoryService::class)->setOnHand($product, 5, reason: 'Carga inicial');
+        $session = $this->openSession($user);
 
-        $order = app(PosSaleService::class)->sell(
-            $session,
-            $user->id,
-            [['product_id' => $product->id, 'quantity' => 1]],
-            $this->cashMethod()->id,
-        );
-
-        $this->assertSame('EUR', $order->currency);
-        $this->assertSame(1250, $order->total_amount);
-        $this->assertDatabaseHas('pos_cash_movements', [
-            'pos_cash_session_id' => $session->id,
-            'type' => 'sale',
-            'amount' => 1250,
-        ]);
+        $this->expectException(ValidationException::class);
+        app(PosCashSessionService::class)->open($session->terminal, $user->id, 'EUR', 5000);
     }
 
     public function test_pos_sale_rejects_currency_mismatch_and_non_cash_methods(): void
@@ -546,7 +512,6 @@ class PosSaleTest extends TestCase
         $zelle->update(['is_enabled' => true]);
 
         $order = app(PosSaleService::class)->sell($session, $user->id, [['product_id' => $product->id, 'quantity' => 1]], $zelle->id, [], [
-            'sender_name' => 'Cliente Zelle',
             'reference' => 'ZELLE-NO-CASH-LIMIT',
             'transfer_date' => now()->toDateString(),
             'proof' => UploadedFile::fake()->create('proof.pdf', 20, 'application/pdf'),
