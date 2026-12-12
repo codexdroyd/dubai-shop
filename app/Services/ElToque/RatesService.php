@@ -103,7 +103,7 @@ class RatesService
         }
     }
 
-    /** Normalize elTOQUE currency labels so the POS can reliably resolve EUR. */
+    /** Normalize elTOQUE labels and expose only USD/CUP rates used by this project. */
     private function normalizeRates(array $rates): array
     {
         $normalized = [];
@@ -119,7 +119,7 @@ class RatesService
                 $code = 'EUR';
             }
 
-            if ($code !== '' && is_numeric($value) && (float) $value > 0) {
+            if (in_array($code, ['USD', 'CUP'], true) && is_numeric($value) && (float) $value > 0) {
                 $normalized[$code] = (float) $value;
             }
         }
