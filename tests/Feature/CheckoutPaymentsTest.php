@@ -378,7 +378,7 @@ class CheckoutPaymentsTest extends TestCase
 
     public function test_products_reject_eur_currency(): void
     {
-        $this->expectException(\\Illuminate\\Validation\\ValidationException::class);
+        $this->expectException(\Illuminate\Validation\ValidationException::class);
 
         Product::query()->create([
             'name' => 'Producto en euros',
