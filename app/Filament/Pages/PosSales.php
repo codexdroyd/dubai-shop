@@ -5,10 +5,7 @@ namespace App\Filament\Pages;
 use App\Models\Category;
 use App\Models\Inventory;
 use App\Models\PaymentMethod;
-use App\Models\Order;
-use App\Models\User;
 use App\Models\PosCashMovement;
-use App\Models\PosLoyaltyWallet;
 use App\Models\PosCashSession;
 use App\Models\PosTerminal;
 use App\Models\Product;
@@ -23,7 +20,6 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Livewire\WithFileUploads;
 
@@ -51,12 +47,6 @@ class PosSales extends Page
     public string $zelleReference = '';
     public string $zelleTransferDate = '';
     public $zelleProof = null;
-    public string $loyaltyPointsToRedeem = '0';
-    public string $customerSearch = '';
-    public ?int $customerUserId = null;
-    public string $customerName = '';
-    public string $customerPhone = '';
-    public string $customerEmail = '';
     public string $openingCurrency = 'CUP';
     public string $openingAmount = '0.00';
     public string $shiftLabel = '';
@@ -109,13 +99,11 @@ class PosSales extends Page
         if (! $session) {
             $this->cashSessionId = $this->openSessions()->first()?->id;
             $this->cart = [];
-            $this->loyaltyPointsToRedeem = '0';
 
             return;
         }
 
         $this->cart = [];
-        $this->loyaltyPointsToRedeem = '0';
         $this->paymentMethodId = $this->cashPaymentMethods()->first()?->id;
     }
 
@@ -405,121 +393,9 @@ class PosSales extends Page
         unset($this->cart[$key]);
     }
 
-    public function customerMatches(): Collection
-    {
-        $term = trim($this->customerSearch);
-        if (mb_strlen($term) < 2) return collect();
-
-        return User::query()
-            ->where('is_admin', false)
-            ->where('admin_access_enabled', false)
-            ->where(fn (Builder $query) => $query
-                ->where('name', 'like', '%'.$term.'%')
-                ->orWhere('email', 'like', '%'.$term.'%')
-                ->orWhereHas('customerAddresses', fn (Builder $addresses) => $addresses->where('phone', 'like', '%'.$term.'%')))
-            ->orderBy('name')->limit(8)->get(['id', 'name', 'email']);
-    }
-
-    public function frequentCustomers(): Collection
-    {
-        $session = $this->currentSession();
-        if (! $session) return collect();
-
-        $recentPosOrders = fn (Builder $query) => $query
-            ->where('channel', 'pos')
-            ->where('pos_warehouse_id', $session->terminal->warehouse_id)
-            ->where('placed_at', '>=', now()->subDays(90));
-
-        return User::query()
-            ->where('is_admin', false)
-            ->where('admin_access_enabled', false)
-            ->whereHas('orders', $recentPosOrders)
-            ->withCount(['orders as pos_orders_count' => $recentPosOrders])
-            ->orderByDesc('pos_orders_count')->orderBy('name')->limit(5)
-            ->get(['id', 'name', 'email']);
-    }
-
-    public function updatedCustomerSearch(string $value): void
-    {
-        if ($this->customerUserId && $value !== $this->customerName) {
-            $this->customerUserId = null;
-            $this->loyaltyPointsToRedeem = '0';
-            $this->customerName = '';
-            $this->customerPhone = '';
-            $this->customerEmail = '';
-        }
-    }
-
-    public function selectCustomer(int $userId): void
-    {
-        $customer = User::query()->whereKey($userId)
-            ->where('is_admin', false)->where('admin_access_enabled', false)
-            ->firstOrFail(['id', 'name', 'email']);
-
-        $this->customerUserId = $customer->id;
-        $this->loyaltyPointsToRedeem = '0';
-        $this->customerSearch = $customer->name;
-        $this->customerName = $customer->name;
-        $this->customerEmail = $customer->email;
-    }
-
-    public function registerCustomer(): void
-    {
-        $this->authorizeCashierPermission('pos_cash_sessions.update');
-
-        $this->customerEmail = mb_strtolower(trim($this->customerEmail));
-        $this->validate([
-            'customerName' => ['required', 'string', 'max:255'],
-            'customerEmail' => ['required', 'email', 'max:255', 'unique:users,email'],
-            'customerPhone' => ['nullable', 'string', 'max:40'],
-        ]);
-
-        $customer = User::query()->create([
-            'name' => trim($this->customerName),
-            'email' => $this->customerEmail,
-            'password' => Str::random(64),
-            'is_admin' => false,
-            'admin_access_enabled' => false,
-        ]);
-
-        $this->customerUserId = $customer->id;
-        $this->customerSearch = $customer->name;
-
-        Notification::make()
-            ->success()
-            ->title(__('Cliente registrado y vinculado'))
-            ->body(__('La venta quedará asociada a la cuenta de :name.', ['name' => $customer->name]))
-            ->send();
-    }
-
-    public function clearCustomer(): void
-    {
-        $this->customerUserId = null;
-        $this->loyaltyPointsToRedeem = '0';
-        $this->customerSearch = '';
-        $this->customerName = '';
-        $this->customerPhone = '';
-        $this->customerEmail = '';
-    }
-
-    public function customerHistory(): Collection
-    {
-        if (! $this->customerUserId || ! auth()->user()) return collect();
-
-        $warehouseIds = auth()->user()->warehouseIdsWithPermission('view');
-
-        return Order::query()
-            ->where('channel', 'pos')
-            ->whereIn('pos_warehouse_id', $warehouseIds)
-            ->where('user_id', $this->customerUserId)
-            ->latest('placed_at')->limit(5)
-            ->get(['id', 'number', 'channel', 'currency', 'total_amount', 'status', 'payment_status', 'placed_at']);
-    }
-
     public function clearCart(): void
     {
         $this->cart = [];
-        $this->clearCustomer();
     }
 
     public function cartItems(): array
@@ -540,7 +416,7 @@ class PosSales extends Page
             $warehouseId = $session?->terminal->warehouse_id;
             $inventory = $warehouseId ? Inventory::query()->where('warehouse_id', $warehouseId)->where('stock_key', $variant ? 'variant:'.$variant->id : 'product:'.$product->id)->first() : null;
             $pricing = $warehouseId && $session
-                ? app(PosPricingService::class)->previewLine($product, $variant, $inventory, $this->customerUserId, $warehouseId, $session->currency, auth()->user())
+                ? app(PosPricingService::class)->previewLine($product, $variant, $inventory, null, $warehouseId, $session->currency, auth()->user())
                 : ['original_unit_price_amount' => (int) ($variant?->price_amount ?? $product->price_amount), 'unit_price_amount' => (int) ($variant?->price_amount ?? $product->price_amount), 'discount_amount' => 0, 'rule' => null];
             $price = $pricing['unit_price_amount'];
             $items[] = [
@@ -576,12 +452,12 @@ class PosSales extends Page
         $session = $this->currentSession();
         if (! $session) return 0;
         $prepared = collect($this->cartItems())->map(fn (array $item): array => ['inventory' => $item['inventory'], 'quantity' => $item['quantity']])->all();
-        return app(PosPricingService::class)->previewOrderDiscount($this->cartSubtotal(), $this->customerUserId, $session->terminal->warehouse_id, $session->currency, $prepared, auth()->user())['discount_amount'];
+        return app(PosPricingService::class)->previewOrderDiscount($this->cartSubtotal(), null, $session->terminal->warehouse_id, $session->currency, $prepared, auth()->user())['discount_amount'];
     }
 
     public function cartDiscountTotal(): int
     {
-        return collect($this->cartItems())->sum('discount_amount') + $this->cartOrderDiscount() + (int) $this->loyaltyRedemptionPreview()['discount_amount'];
+        return collect($this->cartItems())->sum('discount_amount') + $this->cartOrderDiscount();
     }
 
     public function cartPricingWarnings(): array
@@ -655,7 +531,7 @@ class PosSales extends Page
 
     public function cartTotal(): int
     {
-        return max(0, $this->cartSubtotal() - $this->cartOrderDiscount() - (int) $this->loyaltyRedemptionPreview()['discount_amount']);
+        return max(0, $this->cartSubtotal() - $this->cartOrderDiscount());
     }
 
     public function formatMoney(int $amount, string $currency): string
@@ -806,13 +682,6 @@ class PosSales extends Page
             throw ValidationException::withMessages(['paymentMethodId' => __('Selecciona un método de pago habilitado.')]);
         }
 
-        $this->validate([
-            'loyaltyPointsToRedeem' => ['nullable', 'integer', 'min:0'],
-            'customerName' => ['nullable', 'string', 'max:255'],
-            'customerPhone' => ['nullable', 'string', 'max:40'],
-            'customerEmail' => ['nullable', 'email', 'max:255'],
-        ]);
-
         $paymentDetails = ['cash_tender_currency' => $this->cashTenderCurrency];
         if ($this->mixedPayment) {
             $this->validate([
@@ -854,7 +723,6 @@ class PosSales extends Page
             ];
         }
 
-        $paymentDetails['loyalty_points'] = max(0, (int) $this->loyaltyPointsToRedeem);
         $wasMixedPayment = $this->mixedPayment;
         $wasZellePayment = $method->driver === 'zelle_manual';
         $order = app(PosSaleService::class)->sell(
@@ -866,12 +734,7 @@ class PosSales extends Page
                 'quantity' => (int) $line['quantity'],
             ], $this->cart)),
             $this->paymentMethodId,
-            [
-                'user_id' => $this->customerUserId,
-                'name' => $this->customerName,
-                'phone' => $this->customerPhone,
-                'email' => $this->customerEmail,
-            ],
+            [],
             $paymentDetails,
         );
 
@@ -893,7 +756,6 @@ class PosSales extends Page
 
         $this->cashReceivedAmount = '';
         $this->cashTenderCurrency = $session->currency;
-        $this->loyaltyPointsToRedeem = '0';
         $this->mixedPayment = false;
         $this->mixedCashAmount = '';
         $this->mixedZelleAmount = '';
