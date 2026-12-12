@@ -77,7 +77,7 @@ class PosSaleService
                 }
                 if (! filled($paymentDetails['reference'] ?? null)
                     || ! filled($paymentDetails['transfer_date'] ?? null) || ! is_object($proof) || ! method_exists($proof, 'getRealPath')) {
-                    throw ValidationException::withMessages(['paymentDetails' => 'Para registrar Zelle indica remitente, referencia, fecha y adjunta el comprobante.']);
+                    throw ValidationException::withMessages(['paymentDetails' => 'Para registrar Zelle indica referencia, fecha y adjunta el comprobante.']);
                 }
             }
 
