@@ -306,11 +306,9 @@
                             @elseif ($this->selectedPaymentMethod()?->driver === 'zelle_manual')
                                 <div class="space-y-2 rounded-xl border border-amber-500/30 bg-amber-50/50 p-3 dark:bg-amber-500/5">
                                     <p class="text-xs font-semibold text-amber-700 dark:text-amber-300">{{ __('Pago Zelle · requiere validación antes de entregar') }}</p>
-                                    <input wire:model="zelleSenderName" placeholder="{{ __('Nombre del remitente') }}" class="fi-input w-full rounded-lg border-gray-300 text-sm dark:border-gray-700 dark:bg-gray-950">
                                     <input wire:model="zelleReference" placeholder="{{ __('Referencia de transferencia') }}" class="fi-input w-full rounded-lg border-gray-300 text-sm dark:border-gray-700 dark:bg-gray-950">
                                     <input type="date" wire:model="zelleTransferDate" class="fi-input w-full rounded-lg border-gray-300 text-sm dark:border-gray-700 dark:bg-gray-950">
                                     <input type="file" wire:model="zelleProof" accept=".jpg,.jpeg,.png,.pdf" class="fi-input w-full text-sm">
-                                    @error('zelleSenderName') <p class="text-sm text-danger-600">{{ $message }}</p> @enderror
                                     @error('zelleReference') <p class="text-sm text-danger-600">{{ $message }}</p> @enderror
                                     @error('zelleTransferDate') <p class="text-sm text-danger-600">{{ $message }}</p> @enderror
                                     @error('zelleProof') <p class="text-sm text-danger-600">{{ $message }}</p> @enderror
