@@ -108,7 +108,7 @@ class PosSaleService
             $sessionRate = 1.0;
             $tenderRate = 1.0;
             if ($method->driver === 'cash_on_delivery' || $isMixed) {
-                $ratesSnapshot = app(\\App\\Services\\ElToque\\RatesService::class)->latest();
+                $ratesSnapshot = app(\App\Services\ElToque\RatesService::class)->latest();
                 $rateFor = static function (string $code) use ($ratesSnapshot): float {
                     if ($code === 'CUP') {
                         return 1.0;
