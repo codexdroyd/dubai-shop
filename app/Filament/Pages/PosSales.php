@@ -43,7 +43,6 @@ class PosSales extends Page
     public bool $mixedPayment = false;
     public string $mixedCashAmount = '';
     public string $mixedZelleAmount = '';
-    public string $zelleSenderName = '';
     public string $zelleReference = '';
     public string $zelleTransferDate = '';
     public $zelleProof = null;
@@ -632,7 +631,6 @@ class PosSales extends Page
             $this->validate([
                 'mixedCashAmount' => ['required', 'numeric', 'gt:0'],
                 'mixedZelleAmount' => ['required', 'numeric', 'gt:0'],
-                'zelleSenderName' => ['required', 'string', 'max:255'],
                 'zelleReference' => ['required', 'string', 'max:120'],
                 'zelleTransferDate' => ['required', 'date'],
                 'zelleProof' => ['required', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
@@ -644,7 +642,6 @@ class PosSales extends Page
                 'cash_received_amount' => $this->cashReceivedAmount === ''
                     ? $this->parseAmount($this->mixedCashAmount, 'mixedCashAmount')
                     : $this->parseAmount($this->cashReceivedAmount, 'cashReceivedAmount'),
-                'sender_name' => $this->zelleSenderName,
                 'reference' => $this->zelleReference,
                 'transfer_date' => $this->zelleTransferDate,
                 'proof' => $this->zelleProof,
@@ -655,8 +652,7 @@ class PosSales extends Page
                 : $this->parseAmount($this->cashReceivedAmount, 'cashReceivedAmount');
         } else {
             $this->validate([
-                'zelleSenderName' => ['required', 'string', 'max:255'],
-                'zelleReference' => ['required', 'string', 'max:120'],
+                    'zelleReference' => ['required', 'string', 'max:120'],
                 'zelleTransferDate' => ['required', 'date'],
                 'zelleProof' => ['required', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
             ]);
@@ -704,7 +700,6 @@ class PosSales extends Page
         $this->mixedPayment = false;
         $this->mixedCashAmount = '';
         $this->mixedZelleAmount = '';
-        $this->zelleSenderName = '';
         $this->zelleReference = '';
         $this->zelleTransferDate = '';
         $this->zelleProof = null;
