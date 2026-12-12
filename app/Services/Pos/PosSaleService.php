@@ -86,7 +86,10 @@ class PosSaleService
                 $cashReceived = $cashReceived > 0 ? $cashReceived : 0;
             }
 
-            // POS tickets intentionally do not capture or link customer identity.\n            $customerUser = null;\n\n            $prepared = [];
+            // POS tickets intentionally do not capture or link customer identity.
+            $customerUser = null;
+
+            $prepared = [];
             $requestedByInventory = [];
             $currency = $lockedSession->currency;
             $cashTenderCurrency = strtoupper(trim((string) ($paymentDetails['cash_tender_currency'] ?? $currency)));
@@ -193,9 +196,9 @@ class PosSaleService
             $orderPricing = app(PosPricingService::class)->priceOrderDiscount($netSubtotal, $prepared, $customerUser, $cashier, $warehouse->id, $currency);
             $orderDiscountAmount = $orderPricing['discount_amount'];
             $eligibleSubtotal = max(0, $netSubtotal - $orderDiscountAmount);
-            $loyaltyDiscountAmount = 0;\n\n            $total = $eligibleSubtotal - $loyaltyDiscountAmount;
+            $total = $eligibleSubtotal;
             $cashDueInTenderCurrency = (int) round($total * $sessionRate / $tenderRate);
-            $discountTotal = $itemDiscountTotal + $orderDiscountAmount + $loyaltyDiscountAmount;
+            $discountTotal = $itemDiscountTotal + $orderDiscountAmount;
             if ($total <= 0) {
                 throw ValidationException::withMessages(['discounts' => 'El total de la venta debe ser mayor que cero.']);
             }
@@ -470,7 +473,6 @@ class PosSaleService
             }
 
             if (! $requiresReview) {
-                app(PosLoyaltyService::class)->awardForPaidPosOrder($order);
             }
 
             return $order->load(['items', 'payments.method', 'posTerminal', 'posCashSession']);
