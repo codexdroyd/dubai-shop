@@ -141,7 +141,7 @@ class PosCashSessionService
 
             $expectedByCurrency = $this->expectedCashByCurrency($locked);
             $countedByCurrency = $countedByCurrency === [] ? ['CUP' => 0, 'USD' => 0] : array_map('intval', $countedByCurrency);
-            if ($countedByCurrency === ['CUP' => 0, 'USD' => 0, 'EUR' => 0]) {
+            if ($countedByCurrency === ['CUP' => 0, 'USD' => 0]) {
                 $countedByCurrency[$locked->currency] = $countedAmount;
             }
             $countedByCurrency[$locked->currency] = $countedByCurrency[$locked->currency] ?? $countedAmount;
@@ -151,7 +151,7 @@ class PosCashSessionService
                 }
             }
             $differenceByCurrency = [];
-            foreach (['CUP', 'USD', 'EUR'] as $currencyCode) {
+            foreach (['CUP', 'USD'] as $currencyCode) {
                 $differenceByCurrency[$currencyCode] = $countedByCurrency[$currencyCode] - ($expectedByCurrency[$currencyCode] ?? 0);
             }
             $expected = $expectedByCurrency[$locked->currency] ?? 0;
@@ -266,7 +266,7 @@ class PosCashSessionService
 
     private function expectedCashByCurrency(PosCashSession $session): array
     {
-        $balances = ['CUP' => 0, 'USD' => 0, 'EUR' => 0];
+        $balances = ['CUP' => 0, 'USD' => 0];
         $balances[$session->currency] = (int) $session->opening_cash_amount;
         foreach ($session->movements()->get(['type', 'amount', 'currency']) as $movement) {
             $code = strtoupper((string) $movement->currency);
