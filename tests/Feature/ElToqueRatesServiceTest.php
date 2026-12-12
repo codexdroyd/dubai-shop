@@ -42,9 +42,11 @@ class ElToqueRatesServiceTest extends TestCase
         $result = app(RatesService::class)->latest();
 
         $this->assertTrue($result['available']);
-        $this->assertSame(490.0, $result['rates']['EUR']);
+        $this->assertSame(450.25, $result['rates']['USD']);
+        $this->assertSame(1.0, $result['rates']['CUP']);
+        $this->assertArrayNotHasKey('EUR', $result['rates']);
         $this->assertArrayNotHasKey('EURO', $result['rates']);
-        $this->assertSame(400.0, $result['rates']['MLC']);
+        $this->assertArrayNotHasKey('MLC', $result['rates']);
     }
 
     public function test_rates_are_requested_with_bearer_token_and_cached(): void
