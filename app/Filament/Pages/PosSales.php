@@ -221,9 +221,26 @@ class PosSales extends Page
 
     public function productImage(Product $product): ?string
     {
-        $path = $product->images->first()?->path;
+        $path = trim((string) ($product->images->first()?->path ?? ''));
 
-        return filled($path) ? Storage::disk('public')->url($path) : null;
+        if ($path === '') {
+            return null;
+        }
+
+        // Older/imported catalog records may already contain a full URL.
+        if (filter_var($path, FILTER_VALIDATE_URL)) {
+            return $path;
+        }
+
+        // FileUpload stores paths relative to the public disk. Normalize legacy
+        // values that were saved with the public storage prefix to avoid
+        // generating /storage/storage/products/... URLs.
+        $path = ltrim($path, '/');
+        if (str_starts_with($path, 'storage/')) {
+            $path = substr($path, strlen('storage/'));
+        }
+
+        return Storage::disk('public')->url($path);
     }
 
     public function availableStock(Product $product, ?ProductVariant $variant = null): ?int
