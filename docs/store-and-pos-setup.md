@@ -35,7 +35,7 @@ Realiza estos pasos desde el área de configuración de Filament. Los nombres ex
 ### 2.2 Idiomas y monedas
 
 - Idiomas iniciales: español e inglés. La estructura admite añadir locales posteriormente, pero las traducciones de contenido comercial deben prepararse.
-- Monedas habilitadas en el modelo comercial actual: **CUP, USD y EUR**.
+- Monedas habilitadas para la operación actual: **CUP y USD únicamente**. EUR, MLC y otras monedas externas no se aceptan en catálogo, caja, cobros ni informes.
 - No existe conversión automática entre monedas. Cada pedido/venta se procesa en una sola moneda; no sumar ni comparar importes de monedas distintas como si fueran equivalentes.
 - Zelle está limitado a USD.
 
@@ -62,6 +62,8 @@ Comprueba estos datos en el entorno antes de aceptar pagos reales. El comprobant
 Para las tarifas, verifica cada combinación de provincia, municipio/localidad, moneda y estado activo. Que exista una tarifa en la base de datos no garantiza que coincida con la dirección elegida en checkout. La tarifa plana de 500 CUP es temporal, no una regla permanente.
 
 ### 2.4 Clientes, pedidos y comunicación
+
+La política de venta anónima se aplica al POS. La tienda online conserva checkout de invitado y, si está habilitado, cuentas y datos de envío necesarios para cumplir pedidos.
 
 - Mantener habilitada la compra como invitado.
 - Si se usan cuentas, comprobar registro, inicio de sesión, recuperación, historial de pedidos y direcciones guardadas.
@@ -120,7 +122,7 @@ No compartas cuentas entre cajeros: la trazabilidad de ventas, movimientos y cie
 
 1. Buscar productos por nombre, SKU o código de barras; el lector compatible funciona como dispositivo de entrada tipo teclado.
 2. Seleccionar la variante correcta, cantidad y comprobar precio/disponibilidad.
-3. Asociar un cliente existente o utilizar el alta rápida cuando corresponda; la venta puede continuar sin cliente si las reglas lo permiten.
+3. Registrar como consumidor final: no introducir ni asociar nombre, correo, teléfono, cuenta o notas personales del comprador en el POS.
 4. Confirmar almacén, terminal, cajero, moneda y total antes de cobrar.
 5. Seleccionar el método de pago:
    - **Efectivo:** introducir importe recibido; comprobar cambio y movimiento neto en caja.
@@ -152,6 +154,8 @@ Política acordada: **el reembolso monetario se realiza por los mismos medios de
 No reembolsar por un medio distinto por conveniencia operativa, salvo que se cambie formalmente la política y se implemente/autorice ese comportamiento.
 
 ## 7. Fidelización y puntos
+
+**No es parte del flujo operativo actual del POS.** La terminal no captura identidad, no busca/crea clientes ni aplica puntos. Los recursos/modelos administrativos heredados requieren evaluación separada y no deben exponerse ni activarse en caja.
 
 La fidelización mantiene saldos separados por moneda; CUP, USD y EUR no se convierten entre sí.
 
@@ -254,3 +258,28 @@ Registrar fecha, versión desplegada, terminal, usuario de prueba, resultado y e
 - [Preparación para producción](production-readiness.md)
 - [Control de acceso administrativo](admin-access-control.md)
 - [Operación logística y seguimiento](logistics-and-tracking.md)
+
+
+## 13. Política actual del POS: CUP/USD y venta anónima
+
+- Sesión, catálogo, pagos, límites, arqueo, cambios y reportes deben aceptar solo CUP/USD.
+- No ofrecer EUR/MLC ni convertir silenciosamente tasas externas a monedas operativas.
+- El widget elTOQUE es informativo. La regla comercial de precio CUP calculado desde USD es tasa USD elTOQUE + 10 CUP por USD; no altera el precio base persistido. Si una conversión afecta un cobro, registrar tasa/importe snapshot para preservar conciliación histórica.
+- No capturar ni vincular identidad de comprador en venta POS. Referencia/comprobante Zelle son datos operativos de pago, deben ser mínimos, privados y accesibles solo a personal autorizado.
+- No extender la política anónima al checkout web sin decisión explícita; datos de cliente web y registros históricos se mantienen separados.
+- Confirmación de venta debe revalidar producto, variante, moneda, precio/descuento, stock, terminal, almacén, sesión, método, pago y límites dentro de una operación transaccional; proteger doble submit y concurrencia.
+
+## 14. Checklist actualizado de aceptación POS
+
+- [ ] Abrir caja CUP y USD; rechazar monedas no admitidas.
+- [ ] Buscar producto/SKU/barcode y variante; probar cantidad mayorista editable.
+- [ ] Rechazar stock insuficiente y revalidar al cobrar.
+- [ ] Validar precio, descuento y total de forma autoritativa en servidor.
+- [ ] Probar efectivo bajo/justo/superior, cambio y conciliación.
+- [ ] Probar conversión entre monedas admitidas, tasa guardada y API no disponible.
+- [ ] Zelle no disponible en CUP; en USD queda pendiente hasta aprobación.
+- [ ] Pago mixto concilia exactamente y solo efectivo mueve caja física.
+- [ ] Confirmar venta, recibo, movimiento de inventario y saldo de caja.
+- [ ] Doble submit/retry y venta concurrente de última unidad no duplican venta ni movimiento ni dejan stock negativo.
+- [ ] Devolución parcial requiere autorización, reembolsa por medio original y aplica disposición de stock una sola vez.
+- [ ] POS no muestra captura/búsqueda/asociación de cliente ni puntos; pedido POS no almacena identidad del comprador.
