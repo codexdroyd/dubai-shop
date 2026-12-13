@@ -1,39 +1,42 @@
 <?php
 
-namespace App\Filament\Resources\WarehouseTransfers;
+namespace App\\Filament\\Resources\\WarehouseTransfers;
 
-use App\Filament\Resources\WarehouseTransfers\Pages\CreateWarehouseTransfer;
-use App\Filament\Resources\WarehouseTransfers\Pages\ListWarehouseTransfers;
-use App\Filament\Resources\WarehouseTransfers\Pages\ViewWarehouseTransfer;
-use App\Models\Inventory;
-use App\Models\Warehouse;
-use App\Models\WarehouseLocation;
-use App\Models\WarehouseTransfer;
-use App\Services\Inventory\WarehouseTransferService;
-use Filament\Actions\Action;
-use Filament\Actions\ViewAction;
-use Filament\Forms\Components\Repeater;
-use Filament\Forms\Components\Select;
-use Filament\Forms\Components\Textarea;
-use Filament\Forms\Components\TextInput;
-use Filament\Resources\Resource;
-use Filament\Schemas\Schema;
-use Filament\Tables\Columns\TextColumn;
-use Filament\Tables\Filters\SelectFilter;
-use Filament\Tables\Table;
+use App\\Filament\\Resources\\WarehouseTransfers\\Pages\\CreateWarehouseTransfer;
+use App\\Filament\\Resources\\WarehouseTransfers\\Pages\\ListWarehouseTransfers;
+use App\\Filament\\Resources\\WarehouseTransfers\\Pages\\ViewWarehouseTransfer;
+use App\\Models\\Inventory;
+use App\\Models\\Warehouse;
+use App\\Models\\WarehouseLocation;
+use App\\Models\\WarehouseTransfer;
+use App\\Services\\Inventory\\WarehouseTransferService;
+use Filament\\Actions\\Action;
+use Filament\\Actions\\ViewAction;
+use Filament\\Forms\\Components\\Repeater;
+use Filament\\Forms\\Components\\Select;
+use Filament\\Forms\\Components\\Textarea;
+use Filament\\Forms\\Components\\TextInput;
+use Filament\\Notifications\\Notification;
+use Filament\\Resources\\Resource;
+use Filament\\Schemas\\Schema;
+use Filament\\Tables\\Columns\\TextColumn;
+use Filament\\Tables\\Filters\\SelectFilter;
+use Filament\\Tables\\Table;
+use Illuminate\\Validation\\ValidationException;
+use Throwable;
 
 class WarehouseTransferResource extends Resource
 {
     protected static ?string $model = WarehouseTransfer::class;
-    protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-arrows-right-left';
+    protected static string | \\BackedEnum | null $navigationIcon = 'heroicon-o-arrows-right-left';
     protected static ?int $navigationSort = 27;
 
-    public static function getNavigationGroup(): string | \UnitEnum | null { return __('Inventario'); }
+    public static function getNavigationGroup(): string | \\UnitEnum | null { return __('Inventario'); }
     public static function getNavigationLabel(): string { return __('Transferencias'); }
     public static function getModelLabel(): string { return __('transferencia'); }
     public static function getPluralModelLabel(): string { return __('transferencias'); }
 
-    public static function getEloquentQuery(): \Illuminate\Database\Eloquent\Builder
+    public static function getEloquentQuery(): \\Illuminate\\Database\\Eloquent\\Builder
     {
         $warehouseIds = auth()->user()?->warehouseIdsWithPermission('view') ?? [];
 
@@ -99,7 +102,31 @@ class WarehouseTransferResource extends Resource
             Action::make('approve')->label(__('Aprobar'))->color('success')
                 ->form([Textarea::make('comments')->label(__('Comentarios'))->rows(2)])
                 ->visible(fn (WarehouseTransfer $record): bool => $record->status === WarehouseTransfer::STATUS_PENDING_APPROVAL)
-                ->action(fn (WarehouseTransfer $record, array $data) => app(WarehouseTransferService::class)->approve($record, auth()->id(), $data['comments'] ?? null)),
+                ->action(function (WarehouseTransfer $record, array $data): void {
+                    try {
+                        app(WarehouseTransferService::class)->approve($record, (int) auth()->id(), $data['comments'] ?? null);
+
+                        Notification::make()
+                            ->title(__('Transferencia aprobada'))
+                            ->body(__('La aprobación se registró correctamente.'))
+                            ->success()
+                            ->send();
+                    } catch (ValidationException $exception) {
+                        Notification::make()
+                            ->title(__('No se pudo aprobar la transferencia'))
+                            ->body(collect($exception->errors())->flatten()->implode(' '))
+                            ->danger()
+                            ->send();
+                    } catch (Throwable $exception) {
+                        report($exception);
+
+                        Notification::make()
+                            ->title(__('No se pudo aprobar la transferencia'))
+                            ->body($exception->getMessage() ?: __('Ocurrió un error inesperado.'))
+                            ->danger()
+                            ->send();
+                    }
+                }),
             Action::make('reject')->label(__('Rechazar'))->color('danger')
                 ->form([Textarea::make('reason')->label(__('Motivo'))->required()->rows(2)])
                 ->visible(fn (WarehouseTransfer $record): bool => $record->status === WarehouseTransfer::STATUS_PENDING_APPROVAL)
