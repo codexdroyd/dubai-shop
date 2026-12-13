@@ -25,15 +25,15 @@ use Filament\Tables\Table;
 class PosTerminalResource extends Resource
 {
     protected static ?string $model = PosTerminal::class;
-    protected static string | \\BackedEnum | null $navigationIcon = 'heroicon-o-computer-desktop';
+    protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-computer-desktop';
     protected static ?int $navigationSort = 6;
 
-    public static function getNavigationGroup(): string | \\UnitEnum | null { return __('Punto de venta'); }
+    public static function getNavigationGroup(): string | \UnitEnum | null { return __('Punto de venta'); }
     public static function getNavigationLabel(): string { return __('Terminales'); }
     public static function getModelLabel(): string { return __('terminal'); }
     public static function getPluralModelLabel(): string { return __('terminales'); }
 
-    public static function getEloquentQuery(): \\Illuminate\\Database\\Eloquent\\Builder
+    public static function getEloquentQuery(): \Illuminate\Database\Eloquent\Builder
     {
         $warehouseIds = auth()->user()?->warehouseIdsWithPermission('view') ?? [];
 
