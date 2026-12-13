@@ -25,15 +25,15 @@ use Filament\Tables\Table;
 class PosTerminalResource extends Resource
 {
     protected static ?string $model = PosTerminal::class;
-    protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-computer-desktop';
+    protected static string | \\BackedEnum | null $navigationIcon = 'heroicon-o-computer-desktop';
     protected static ?int $navigationSort = 6;
 
-    public static function getNavigationGroup(): string | \UnitEnum | null { return __('Punto de venta'); }
+    public static function getNavigationGroup(): string | \\UnitEnum | null { return __('Punto de venta'); }
     public static function getNavigationLabel(): string { return __('Terminales'); }
     public static function getModelLabel(): string { return __('terminal'); }
     public static function getPluralModelLabel(): string { return __('terminales'); }
 
-    public static function getEloquentQuery(): \Illuminate\Database\Eloquent\Builder
+    public static function getEloquentQuery(): \\Illuminate\\Database\\Eloquent\\Builder
     {
         $warehouseIds = auth()->user()?->warehouseIdsWithPermission('view') ?? [];
 
@@ -47,13 +47,15 @@ class PosTerminalResource extends Resource
                 Select::make('pos_location_id')
                     ->label(__('Establecimiento'))
                     ->relationship('location', 'name', modifyQueryUsing: fn ($query) => $query->where('is_active', true))
-                    ->searchable()->preload()->required(),
+                    ->searchable()->preload()->required()
+                    ->helperText(__('Selecciona un establecimiento activo.')),
                 Select::make('warehouse_id')
                     ->label(__('Almacén asignado'))
                     ->relationship('warehouse', 'name', modifyQueryUsing: fn ($query) => $query->where('is_active', true))
                     ->searchable()->preload()->required()
-                    ->helperText(__('Las ventas de este terminal descontarán existencias de este almacén.')),
-                TextInput::make('code')->label(__('Código'))->required()->alphaDash()->maxLength(40),
+                    ->helperText(__('Selecciona un almacén activo; las ventas descontarán existencias de él.')),
+                TextInput::make('code')->label(__('Código'))->required()->alphaDash()->maxLength(40)
+                    ->helperText(__('Debe ser único dentro del establecimiento.')),
                 TextInput::make('name')->label(__('Nombre'))->required()->maxLength(255),
                 Select::make('receipt_width')->label(__('Ancho del recibo'))->options(['58' => '58 mm', '80' => '80 mm'])->default('80')->required(),
                 TextInput::make('receipt_copies')->label(__('Copias del recibo'))->numeric()->integer()->minValue(1)->maxValue(3)->default(1)->required(),
@@ -65,10 +67,8 @@ class PosTerminalResource extends Resource
                 TextInput::make('cash_limits.CUP')->label(__('Límite de efectivo CUP (centavos)'))
                     ->numeric()->integer()->minValue(0)->nullable(),
                 TextInput::make('cash_limits.USD')->label(__('Límite de efectivo USD (centavos)'))
-                    ->numeric()->integer()->minValue(0)->nullable(),
-                TextInput::make('cash_limits.EUR')->label(__('Límite de efectivo EUR (centavos)'))
                     ->numeric()->integer()->minValue(0)->nullable()
-                    ->helperText(__('Cada moneda tiene su propio límite. Deja vacío para no limitar esa moneda.')),
+                    ->helperText(__('Deja vacío para no limitar la moneda. Solo se admiten CUP y USD.')),
                 Toggle::make('supervised_closing')->label(__('Exigir aprobación de supervisor al cerrar'))->default(false)
                     ->helperText(__('El cajero solicita el cierre y un supervisor distinto debe aprobarlo.')),
                 TextInput::make('printer_name')->label(__('Impresora QZ Tray'))->maxLength(255)
