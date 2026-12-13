@@ -546,4 +546,82 @@ class PosSaleTest extends TestCase
         );
     }
 
+
+    public function test_pos_sale_rejects_product_without_warehouse_inventory_and_rolls_back(): void
+    {
+        $user = User::factory()->create();
+        $session = $this->openSession($user);
+        $product = $this->product();
+
+        try {
+            app(PosSaleService::class)->sell(
+                $session,
+                $user->id,
+                [['product_id' => $product->id, 'quantity' => 1]],
+                $this->cashMethod()->id,
+            );
+            $this->fail('A product without warehouse inventory must not be sold.');
+        } catch (ValidationException) {
+            $this->assertDatabaseCount('orders', 0);
+            $this->assertDatabaseCount('payments', 0);
+            $this->assertDatabaseCount('inventory_movements', 0);
+            $this->assertDatabaseCount('pos_cash_movements', 0);
+        }
+    }
+
+    public function test_repeated_product_lines_are_aggregated_before_stock_validation(): void
+    {
+        $user = User::factory()->create();
+        $session = $this->openSession($user);
+        $product = $this->product();
+        $inventory = app(InventoryService::class)->setOnHand($product, 3, reason: 'Carga inicial');
+
+        try {
+            app(PosSaleService::class)->sell(
+                $session,
+                $user->id,
+                [
+                    ['product_id' => $product->id, 'quantity' => 2],
+                    ['product_id' => $product->id, 'quantity' => 2],
+                ],
+                $this->cashMethod()->id,
+            );
+            $this->fail('Duplicate lines exceeding stock must be rejected.');
+        } catch (ValidationException) {
+            $this->assertDatabaseCount('orders', 0);
+            $this->assertDatabaseCount('payments', 0);
+            $this->assertSame(3, $inventory->fresh()->quantity_on_hand);
+            $this->assertDatabaseCount('inventory_movements', 1);
+            $this->assertDatabaseCount('pos_cash_movements', 0);
+        }
+    }
+
+    public function test_cash_overpayment_records_due_and_audits_change_without_overstating_register_sale(): void
+    {
+        $user = User::factory()->create();
+        $session = $this->openSession($user);
+        $product = $this->product();
+        app(InventoryService::class)->setOnHand($product, 3, reason: 'Carga inicial');
+
+        $order = app(PosSaleService::class)->sell(
+            $session,
+            $user->id,
+            [['product_id' => $product->id, 'quantity' => 1]],
+            $this->cashMethod()->id,
+            [],
+            ['cash_received_amount' => 1500],
+        );
+        $payment = $order->payments()->firstOrFail();
+
+        $this->assertSame(1250, $payment->amount);
+        $this->assertSame(1500, $payment->metadata['cash_received_amount']);
+        $this->assertSame(250, $payment->metadata['change_amount']);
+        $this->assertDatabaseHas('pos_cash_movements', [
+            'payment_id' => $payment->id,
+            'amount' => 1250,
+            'currency' => 'CUP',
+        ]);
+    }
+
+
 }

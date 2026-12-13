@@ -160,6 +160,10 @@ class PosSaleService
                     ->lockForUpdate()
                     ->first();
 
+                if (! $inventory) {
+                    throw ValidationException::withMessages(["items.{$index}.quantity" => 'No existe un registro de inventario para este producto en el almacén del terminal. No se puede vender sin control de existencias.']);
+                }
+
                 if ($inventory) {
                     $requestedByInventory[$inventory->id] = ($requestedByInventory[$inventory->id] ?? 0) + $quantity;
 
