@@ -7,7 +7,7 @@
     @php($methods = $this->cashPaymentMethods())
     @php($elToqueRates = $this->elToqueRates())
 
-    <div class="space-y-5">
+    <div class="pos-tablet space-y-3">
         @if ($lastOrderNumber)
             <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm">
                 <div class="flex items-center gap-2 text-emerald-700 dark:text-emerald-300">
@@ -64,20 +64,20 @@
                 @endif
             </section>
         @else
-            <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-500/30 bg-gradient-to-r from-gray-950 to-gray-900 px-4 py-4 text-white shadow-lg">
-                <div class="flex items-center gap-3">
-                    <div class="rounded-xl bg-amber-400/15 p-3 text-amber-300"><x-heroicon-o-shopping-bag class="h-6 w-6" /></div>
+            <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-500/30 bg-gradient-to-r from-gray-950 to-gray-900 px-3 py-2 text-white shadow-lg">
+                <div class="flex items-center gap-2">
+                    <div class="rounded-lg bg-amber-400/15 p-2 text-amber-300"><x-heroicon-o-shopping-bag class="h-5 w-5" /></div>
                     <div>
-                        <p class="text-xs font-semibold uppercase tracking-[0.18em] text-amber-300">{{ __('Clásico Dubai · Punto de venta') }}</p>
-                        <h2 class="text-lg font-semibold">{{ $session->terminal->name }}</h2>
-                        <p class="text-xs text-gray-300">{{ $session->terminal->location->name }} · {{ $session->terminal->warehouse->name }} · {{ $session->shift_label ?: __('Turno sin nombre') }}</p>
+                        <p class="text-[10px] font-semibold uppercase tracking-wide text-amber-300">{{ __('Clásico Dubai · Punto de venta') }}</p>
+                        <h2 class="text-sm font-semibold leading-tight">{{ $session->terminal->name }}</h2>
+                        <p class="text-[10px] text-gray-300">{{ $session->terminal->location->name }} · {{ $session->terminal->warehouse->name }} · {{ $session->shift_label ?: __('Turno sin nombre') }}</p>
                         @if (($cashLimit = $session->terminal->cashLimitFor($session->currency)) !== null)
                             <p class="mt-1 text-[11px] text-amber-200">{{ __('Límite de efectivo') }}: {{ number_format($cashLimit / 100, 2) }} {{ $session->currency }}</p>
                         @endif
                     </div>
                 </div>
-                <div class="flex flex-wrap items-center gap-3">
-                    <div class="w-[220px] min-w-[220px] shrink-0 rounded-xl border border-amber-400/25 bg-gray-950/80 px-4 py-3 shadow-sm">
+                <div class="flex flex-wrap items-center gap-2">
+                    <div class="w-[150px] min-w-[150px] shrink-0 rounded-lg border border-amber-400/25 bg-gray-950/80 px-2.5 py-2 shadow-sm">
                         <div class="mb-2 flex items-center justify-between gap-3 border-b border-white/10 pb-2">
                             <div class="flex items-center gap-2">
                                 <span class="inline-flex h-2 w-2 rounded-full {{ ($elToqueRates['stale'] ?? false) ? 'bg-amber-400' : 'bg-emerald-400' }}"></span>
@@ -121,14 +121,14 @@
                 </div>
             </div>
 
-            <div class="grid gap-5 xl:grid-cols-[minmax(0,1fr)_390px]">
-                <section class="min-w-0 space-y-4">
-                    <div class="flex flex-col gap-3 sm:flex-row">
+            <div class="pos-workspace grid items-start gap-3 md:grid-cols-[minmax(0,1fr)_300px] xl:grid-cols-[minmax(0,1fr)_340px]">
+                <section class="pos-catalog min-w-0 space-y-2">
+                    <div class="flex gap-2">
                         <label class="relative min-w-0 flex-1">
                             <x-heroicon-o-magnifying-glass class="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-400" />
-                            <input type="search" wire:model.live.debounce.300ms="search" wire:keydown.enter.prevent="scanBarcode" x-ref="posSearch" placeholder="{{ __('Buscar por nombre o SKU…') }}" class="fi-input w-full rounded-xl border-gray-300 py-3 pl-10 dark:border-gray-700 dark:bg-gray-900">
+                            <input type="search" wire:model.live.debounce.300ms="search" wire:keydown.enter.prevent="scanBarcode" x-ref="posSearch" placeholder="{{ __('Buscar por nombre o SKU…') }}" class="fi-input w-full rounded-lg border-gray-300 py-2 pl-9 text-sm dark:border-gray-700 dark:bg-gray-900">
                         </label>
-                        <select wire:model.live="categoryId" class="fi-input rounded-xl border-gray-300 dark:border-gray-700 dark:bg-gray-900 sm:w-56">
+                        <select wire:model.live="categoryId" class="fi-input w-36 shrink-0 rounded-lg border-gray-300 text-sm dark:border-gray-700 dark:bg-gray-900">
                             <option value="">{{ __('Todas las categorías') }}</option>
                             @foreach ($categories as $category)
                                 <option value="{{ $category->id }}">{{ $category->name }}</option>
@@ -156,13 +156,13 @@
                             <p class="mt-1 text-sm text-gray-500">{{ __('Prueba otra búsqueda o revisa los productos activos en esta moneda.') }}</p>
                         </div>
                     @else
-                        <div class="grid grid-cols-2 gap-3 md:grid-cols-3 2xl:grid-cols-4">
+                        <div class="pos-products grid grid-cols-2 gap-2 lg:grid-cols-3 2xl:grid-cols-4">
                             @foreach ($products as $product)
                                 @php($selectedVariant = $product->variants->firstWhere('id', $this->variantSelections[$product->id] ?? null))
                                 @php($stock = $this->availableStock($product, $selectedVariant))
                                 @php($price = (int) ($selectedVariant?->price_amount ?? $product->price_amount))
                                 <article wire:key="pos-product-{{ $product->id }}" class="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm transition hover:border-amber-400/60 hover:shadow-md dark:border-gray-800 dark:bg-gray-900">
-                                    <div class="relative aspect-[5/4] overflow-hidden bg-gray-100 dark:bg-gray-800">
+                                    <div class="relative aspect-[4/3] overflow-hidden bg-gray-100 dark:bg-gray-800">
                                         @if ($this->productImage($product))
                                             <img src="{{ $this->productImage($product) }}" alt="{{ $product->images->first()?->alt_text ?: $product->name }}" loading="lazy" class="h-full w-full object-cover">
                                         @else
@@ -174,10 +174,10 @@
                                             <span class="absolute left-2 top-2 rounded-full bg-gray-950/75 px-2 py-1 text-[11px] text-white">{{ __('Sin control de stock') }}</span>
                                         @endif
                                     </div>
-                                    <div class="flex flex-1 flex-col p-3">
+                                    <div class="flex flex-1 flex-col p-2">
                                         <p class="mb-1 truncate text-[11px] text-gray-500">{{ $product->category?->name ?: __('Sin categoría') }} · {{ $product->sku }}</p>
-                                        <h4 class="line-clamp-2 min-h-10 text-sm font-semibold">{{ $product->name }}</h4>
-                                        <div class="mt-2">
+                                        <h4 class="line-clamp-2 min-h-8 text-xs font-semibold leading-tight">{{ $product->name }}</h4>
+                                        <div class="mt-1">
                                             <p class="text-base font-bold text-amber-600 dark:text-amber-400">{{ $this->formatMoney($price, $product->currency) }}</p>
                                             @if ($product->currency === 'USD' && $this->usdPriceInCup($price) !== null)
                                                 <p class="text-xs font-semibold text-emerald-600 dark:text-emerald-400">≈ {{ $this->formatMoney($this->usdPriceInCup($price), 'CUP') }}</p>
@@ -193,7 +193,7 @@
                                                 @endforeach
                                             </select>
                                         @endif
-                                        <button type="button" wire:click="addProduct({{ $product->id }}, {{ $selectedVariant?->id ?? 'null' }}, {{ max(1, min(1000000, (int) $this->bulkQuantity)) }})" @disabled(($stock !== null && $stock < 1) || ($product->variants->isNotEmpty() && ! $selectedVariant)) wire:loading.attr="disabled" class="mt-3 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-lg bg-gray-950 px-3 py-2 text-xs font-semibold text-amber-300 transition hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-40 dark:bg-amber-500 dark:text-gray-950 dark:hover:bg-amber-400">
+                                        <button type="button" wire:click="addProduct({{ $product->id }}, {{ $selectedVariant?->id ?? 'null' }}, {{ max(1, min(1000000, (int) $this->bulkQuantity)) }})" @disabled(($stock !== null && $stock < 1) || ($product->variants->isNotEmpty() && ! $selectedVariant)) wire:loading.attr="disabled" class="mt-2 inline-flex min-h-9 w-full items-center justify-center gap-1 rounded-lg bg-gray-950 px-3 py-2 text-xs font-semibold text-amber-300 transition hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-40 dark:bg-amber-500 dark:text-gray-950 dark:hover:bg-amber-400">
                                             <x-heroicon-o-plus class="h-4 w-4" /> {{ __('Agregar :quantity', ['quantity' => max(1, min(1000000, (int) $this->bulkQuantity))]) }}
                                         </button>
                                     </div>
@@ -203,7 +203,7 @@
                     @endif
                 </section>
 
-                <aside class="h-fit space-y-4 xl:sticky xl:top-4">
+                <aside class="pos-cart h-fit space-y-2 md:sticky md:top-2">
                     <section class="rounded-2xl border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900">
                         <div class="flex items-center justify-between border-b border-gray-200 px-4 py-4 dark:border-gray-800">
                             <div>
@@ -212,7 +212,7 @@
                             </div>
                             <button type="button" wire:click="clearCart" class="text-xs font-medium text-danger-600 hover:underline" @disabled(empty($cartItems))>{{ __('Vaciar') }}</button>
                         </div>
-                        <div class="max-h-[360px] space-y-3 overflow-y-auto p-4">
+                        <div class="max-h-[30vh] space-y-2 overflow-y-auto p-3">
                             @forelse ($cartItems as $item)
                                 <div wire:key="pos-cart-{{ $item['key'] }}" class="flex gap-3">
                                     <div class="h-14 w-14 shrink-0 overflow-hidden rounded-lg bg-gray-100 dark:bg-gray-800">
@@ -251,7 +251,7 @@
                                 <p>{{ __('La venta continuará al precio normal cuando la promoción no pueda aplicarse.') }}</p>
                             </div>
                         @endif
-                        <div class="space-y-3 border-t border-gray-200 p-4 dark:border-gray-800">
+                        <div class="space-y-2 border-t border-gray-200 p-3 dark:border-gray-800">
                             <div class="flex items-center justify-between text-sm text-gray-500"><span>{{ __('Subtotal') }}</span><span class="font-semibold text-gray-950 dark:text-white">{{ $this->formatMoney($this->cartSubtotal(), $session->currency) }}</span></div>
                             @if ($this->cartOrderDiscount() > 0)
                                 <div class="flex items-center justify-between text-sm text-emerald-700 dark:text-emerald-300"><span>{{ __('Descuento de pedido') }}</span><span class="font-semibold">−{{ $this->formatMoney($this->cartOrderDiscount(), $session->currency) }}</span></div>
@@ -473,4 +473,26 @@
             }
         })();
     </script>
+<style>
+    /* Compacta la caja y reserva espacio para el catálogo y el cobro en tablets de 8 pulgadas en horizontal. */
+    .pos-tablet { --pos-gap: .5rem; }
+    @media (min-width: 700px) and (max-width: 1100px) {
+        .pos-tablet { font-size: 12px; }
+        .pos-tablet .pos-workspace { grid-template-columns: minmax(0, 1fr) 285px; gap: .5rem; }
+        .pos-tablet .pos-products { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .4rem; }
+        .pos-tablet .pos-cart { top: .5rem; }
+        .pos-tablet .pos-cart > section:first-child { max-height: calc(100dvh - 115px); display: flex; flex-direction: column; }
+        .pos-tablet .pos-cart > section:first-child > div:nth-child(2) { min-height: 0; max-height: 22dvh; overflow-y: auto; }
+        .pos-tablet .pos-cart > section:first-child > div:last-child { overflow-y: auto; }
+        .pos-tablet .pos-catalog { max-height: calc(100dvh - 115px); overflow-y: auto; }
+    }
+    @media (min-width: 1000px) and (max-width: 1100px) {
+        .pos-tablet .pos-workspace { grid-template-columns: minmax(0, 1fr) 315px; }
+        .pos-tablet .pos-products { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    @media (max-width: 699px) {
+        .pos-tablet .pos-workspace { grid-template-columns: minmax(0, 1fr); }
+        .pos-tablet .pos-cart { position: static; }
+    }
+</style>
 </x-filament-panels::page>
