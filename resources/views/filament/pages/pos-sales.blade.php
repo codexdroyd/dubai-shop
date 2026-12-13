@@ -77,35 +77,45 @@
                     </div>
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
-                    <div class="w-[150px] min-w-[150px] shrink-0 rounded-lg border border-amber-400/25 bg-gray-950/80 px-2.5 py-2 shadow-sm">
-                        <div class="mb-2 flex items-center justify-between gap-3 border-b border-white/10 pb-2">
+                    <section aria-label="{{ __('Tasa de cambio elTOQUE') }}" class="w-[190px] min-w-[190px] shrink-0 overflow-hidden rounded-xl border border-amber-400/25 bg-gray-950/90 shadow-sm">
+                        <div class="flex items-center justify-between gap-2 border-b border-white/10 px-3 py-2">
                             <div class="flex items-center gap-2">
-                                <span class="inline-flex h-2 w-2 rounded-full {{ ($elToqueRates['stale'] ?? false) ? 'bg-amber-400' : 'bg-emerald-400' }}"></span>
-                                <p class="text-[10px] font-bold uppercase tracking-[0.16em] text-amber-300">{{ __('elTOQUE · tasas') }}</p>
+                                <span class="inline-flex h-2 w-2 rounded-full {{ ($elToqueRates['stale'] ?? false) ? 'bg-amber-400' : (($elToqueRates['available'] ?? false) ? 'bg-emerald-400' : 'bg-red-400') }}"></span>
+                                <p class="text-[10px] font-bold uppercase tracking-[0.14em] text-amber-300">{{ __('elTOQUE') }}</p>
                             </div>
-                            <span class="text-[9px] font-medium uppercase tracking-wide text-gray-500">{{ __('Referencia') }}</span>
+                            <span class="rounded-full bg-white/5 px-1.5 py-0.5 text-[9px] font-medium text-gray-400">{{ __('TASA REF.') }}</span>
                         </div>
-                        @if ($elToqueRates['available'])
-                            <div class="space-y-1.5">
-                                @foreach (['USD'] as $code)
-                                    @if (isset($elToqueRates['rates'][$code]))
-                                        <div class="flex w-full items-center justify-between gap-4 whitespace-nowrap">
-                                            <span class="shrink-0 text-xs font-semibold tracking-wide text-gray-300">{{ $code }}</span>
-                                            <span class="shrink-0 text-right text-sm font-bold tabular-nums text-white">{{ number_format((float) $elToqueRates['rates'][$code], 2) }}</span>
-                                        </div>
-                                    @endif
-                                @endforeach
+                        @if ($elToqueRates['available'] && isset($elToqueRates['rates']['USD']))
+                            <div class="px-3 py-2.5">
+                                <div class="flex items-center justify-between gap-3">
+                                    <div>
+                                        <p class="text-[10px] font-medium uppercase tracking-wide text-gray-400">{{ __('USD → CUP') }}</p>
+                                        <p class="mt-0.5 text-[9px] text-gray-500">{{ __('Por cada dólar') }}</p>
+                                    </div>
+                                    <p class="whitespace-nowrap text-xl font-extrabold leading-none tracking-tight tabular-nums text-white">{{ number_format((float) $elToqueRates['rates']['USD'], 2) }} <span class="text-[10px] font-semibold text-amber-300">CUP</span></p>
+                                </div>
+                                <div class="mt-2 flex items-center justify-between gap-2 border-t border-white/10 pt-2">
+                                    <span class="text-[9px] text-gray-500">{{ __('Actualizada') }}</span>
+                                    <span class="text-[9px] font-medium tabular-nums text-gray-300">{{ $elToqueRates['updated_at'] }}</span>
+                                </div>
+                                @if ($elToqueRates['stale'] ?? false)
+                                    <p class="mt-1.5 text-[9px] font-semibold leading-snug text-amber-300">{{ __('Dato en caché · servicio temporalmente sin respuesta') }}</p>
+                                @else
+                                    <p class="mt-1.5 text-[9px] text-emerald-300">{{ __('Tasa disponible') }}</p>
+                                @endif
                             </div>
-                            <p class="mt-2 border-t border-white/10 pt-2 text-[9px] text-gray-500">{{ __('Actualizado') }} {{ $elToqueRates['updated_at'] }}</p>
-                            @if ($elToqueRates['stale'] ?? false)
-                                <p class="mt-1 text-[9px] font-semibold text-amber-300">{{ __('Tasa anterior · elTOQUE no responde; se conserva el último valor válido.') }}</p>
-                            @endif
                         @elseif (! $elToqueRates['configured'])
-                            <p class="text-[11px] text-amber-200">{{ __('Configura ELTOQUE_API_TOKEN') }}</p>
+                            <div class="px-3 py-3">
+                                <p class="text-xs font-semibold text-amber-200">{{ __('Tasa no configurada') }}</p>
+                                <p class="mt-1 text-[10px] leading-snug text-gray-400">{{ __('Añade ELTOQUE_API_TOKEN para consultar el cambio.') }}</p>
+                            </div>
                         @else
-                            <p class="text-[11px] text-gray-400">{{ __('Tasas no disponibles · reintentar en unos minutos') }}</p>
+                            <div class="px-3 py-3">
+                                <p class="text-xs font-semibold text-gray-300">{{ __('Tasa temporalmente no disponible') }}</p>
+                                <p class="mt-1 text-[10px] leading-snug text-gray-500">{{ __('Se volverá a consultar automáticamente.') }}</p>
+                            </div>
                         @endif
-                    </div>
+                    </section>
                     @if ($sessions->count() > 1)
                         <select wire:model.live="cashSessionId" class="rounded-lg border border-white/20 bg-gray-900 px-3 py-2 text-sm text-white">
                             @foreach ($sessions as $openSession)
