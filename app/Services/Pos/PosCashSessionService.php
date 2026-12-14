@@ -73,12 +73,18 @@ class PosCashSessionService
         int $amount,
         string $note,
         ?string $reference = null,
+        ?string $currency = null,
     ): PosCashMovement {
         if (! in_array($type, [PosCashMovement::TYPE_CASH_IN, PosCashMovement::TYPE_CASH_OUT], true) || $amount <= 0 || trim($note) === '') {
             throw ValidationException::withMessages(['amount' => 'Indica un importe positivo y un motivo válido para la entrada o salida de efectivo.']);
         }
 
-        return DB::transaction(function () use ($session, $userId, $type, $amount, $note, $reference): PosCashMovement {
+        $currency = strtoupper($currency ?: $session->currency);
+        if (! in_array($currency, ['CUP', 'USD'], true)) {
+            throw ValidationException::withMessages(['currency' => 'Selecciona CUP o USD para el movimiento de caja.']);
+        }
+
+        return DB::transaction(function () use ($session, $userId, $type, $amount, $note, $reference, $currency): PosCashMovement {
             $locked = PosCashSession::query()->with('terminal')->lockForUpdate()->findOrFail($session->id);
             $cashier = User::query()->findOrFail($userId);
 
@@ -91,15 +97,15 @@ class PosCashSessionService
                 throw ValidationException::withMessages(['session' => 'La caja está cerrada o pendiente de aprobación de cierre.']);
             }
 
-            $totals = $this->cashTotals($locked);
-            $availableCash = (int) $locked->opening_cash_amount + (int) $totals->cash_in - (int) $totals->cash_out;
+            $balances = $this->expectedCashByCurrency($locked);
+            $availableCash = $balances[$currency] ?? 0;
 
             if ($type === PosCashMovement::TYPE_CASH_OUT && $amount > $availableCash) {
                 throw ValidationException::withMessages(['amount' => 'La salida supera el efectivo disponible en la caja.']);
             }
 
             if ($type === PosCashMovement::TYPE_CASH_IN
-                && ($cashLimit = $locked->terminal->cashLimitFor($locked->currency)) !== null
+                && ($cashLimit = $locked->terminal->cashLimitFor($currency)) !== null
                 && $availableCash + $amount > $cashLimit) {
                 throw ValidationException::withMessages(['amount' => 'La entrada supera el límite de efectivo configurado para este terminal.']);
             }
@@ -108,7 +114,7 @@ class PosCashSessionService
                 'user_id' => $userId,
                 'type' => $type,
                 'amount' => $amount,
-                'currency' => $locked->currency,
+                'currency' => $currency,
                 'reference' => $reference,
                 'note' => trim($note),
             ]);
