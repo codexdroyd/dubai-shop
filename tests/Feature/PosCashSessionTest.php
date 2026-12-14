@@ -150,9 +150,10 @@ class PosCashSessionTest extends TestCase
         $terminal = $this->terminal();
         $terminal->update(['cash_limits' => ['CUP' => 6000]]);
 
-        $session = app(PosCashSessionService::class)->open($terminal, $user->id, 'USD', 10000);
+        $session = app(PosCashSessionService::class)->open($terminal, $user->id, 'CUP', 0, null, null, 10000);
 
-        $this->assertSame('USD', $session->currency);
+        $this->assertSame('CUP', $session->currency);
+        $this->assertSame(['CUP' => 0, 'USD' => 10000], $session->opening_cash_by_currency);
         $this->assertSame(6000, $terminal->fresh()->cashLimitFor('CUP'));
         $this->assertNull($terminal->fresh()->cashLimitFor('USD'));
     }

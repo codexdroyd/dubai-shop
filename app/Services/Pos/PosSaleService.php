@@ -72,7 +72,8 @@ class PosSaleService
                     throw ValidationException::withMessages(['payment_method_id' => 'Para un pago mixto selecciona efectivo como método base.']);
                 }
                 $proof = $paymentDetails['proof'] ?? null;
-                if ($lockedSession->currency !== 'USD') {
+                $firstSaleProduct = Product::query()->whereKey((int) ($lines[0]['product_id'] ?? 0))->first();
+                if ($firstSaleProduct?->currency !== 'USD') {
                     throw ValidationException::withMessages(['payment_method_id' => 'Zelle solo está disponible para ventas en USD.']);
                 }
                 if (! filled($paymentDetails['reference'] ?? null)
@@ -91,7 +92,11 @@ class PosSaleService
 
             $prepared = [];
             $requestedByInventory = [];
-            $currency = $lockedSession->currency;
+            $firstProduct = Product::query()->whereKey((int) ($lines[0]['product_id'] ?? 0))->first();
+            $currency = $firstProduct?->currency;
+            if (! in_array($currency, ['CUP', 'USD'], true)) {
+                throw ValidationException::withMessages(['items' => 'La venta debe corresponder a CUP o USD.']);
+            }
             $cashTenderCurrency = strtoupper(trim((string) ($paymentDetails['cash_tender_currency'] ?? $currency)));
             if (! in_array($currency, ['CUP', 'USD'], true) || ! in_array($cashTenderCurrency, ['CUP', 'USD'], true)) {
                 throw ValidationException::withMessages(['cash_tender_currency' => 'Selecciona una moneda de cobro válida (CUP o USD).']);

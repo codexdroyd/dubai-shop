@@ -24,7 +24,7 @@
                     <div class="rounded-xl bg-amber-500/10 p-3 text-amber-500"><x-heroicon-o-calculator class="h-7 w-7" /></div>
                     <div>
                         <h2 class="text-xl font-semibold">{{ __('Preparar caja para vender') }}</h2>
-                        <p class="text-sm text-gray-500">{{ __('Selecciona el terminal, la moneda y el fondo inicial.') }}</p>
+                        <p class="text-sm text-gray-500">{{ __('Selecciona el terminal y el fondo inicial en CUP. Puedes cobrar ventas en CUP o USD.') }}</p>
                     </div>
                 </div>
                 @if ($this->availableTerminals()->isEmpty())
@@ -44,19 +44,18 @@
                             @error('terminalId') <p class="mt-1 text-sm text-danger-600">{{ $message }}</p> @enderror
                         </div>
                         <div class="grid gap-4 sm:grid-cols-2">
-                            <label class="block text-sm font-medium">{{ __('Moneda') }}
-                                <select wire:model="openingCurrency" class="fi-input pos-select mt-1 w-full rounded-lg border-gray-300 dark:border-gray-700 dark:bg-gray-950">
-                                    <option value="CUP">CUP</option><option value="USD">USD</option>
-                                </select>
+                            <label class="block text-sm font-medium">{{ __('Fondo inicial CUP') }}
+                                <input type="number" min="0" step="0.01" wire:model="openingAmountCUP" class="fi-input mt-1 w-full rounded-lg border-gray-300 dark:border-gray-700 dark:bg-gray-950">
+                                @error('openingAmountCUP') <p class="mt-1 text-sm text-danger-600">{{ $message }}</p> @enderror
                             </label>
-                            <label class="block text-sm font-medium">{{ __('Fondo inicial') }}
-                                <input type="number" min="0" step="0.01" wire:model="openingAmount" class="fi-input mt-1 w-full rounded-lg border-gray-300 dark:border-gray-700 dark:bg-gray-950">
-                                @error('openingAmount') <p class="mt-1 text-sm text-danger-600">{{ $message }}</p> @enderror
-                            </label>
-                            <label class="block text-sm font-medium">{{ __('Turno / jornada') }}
-                                <input type="text" maxlength="120" wire:model="shiftLabel" placeholder="{{ __('Ej. Mañana · Turno 1') }}" class="fi-input mt-1 w-full rounded-lg border-gray-300 dark:border-gray-700 dark:bg-gray-950">
+                            <label class="block text-sm font-medium">{{ __('Fondo inicial USD') }}
+                                <input type="number" min="0" step="0.01" wire:model="openingAmountUSD" class="fi-input mt-1 w-full rounded-lg border-gray-300 dark:border-gray-700 dark:bg-gray-950">
+                                @error('openingAmountUSD') <p class="mt-1 text-sm text-danger-600">{{ $message }}</p> @enderror
                             </label>
                         </div>
+                        <label class="block text-sm font-medium">{{ __('Turno / jornada') }}
+                                <input type="text" maxlength="120" wire:model="shiftLabel" placeholder="{{ __('Ej. Mañana · Turno 1') }}" class="fi-input mt-1 w-full rounded-lg border-gray-300 dark:border-gray-700 dark:bg-gray-950">
+                            </label>
                         <button type="submit" class="fi-btn fi-btn-color-primary w-full justify-center" wire:loading.attr="disabled">
                             <x-heroicon-o-lock-open class="h-4 w-4" /> {{ __('Abrir caja y comenzar') }}
                         </button>
@@ -157,7 +156,7 @@
                     <div class="flex items-center justify-between">
                         <div>
                             <h3 class="text-base font-semibold">{{ __('Catálogo mayorista') }}</h3>
-                            <p class="text-xs text-gray-500">{{ __('Precios en :currency · Existencias del almacén de esta caja', ['currency' => $session->currency]) }}</p>
+                            <p class="text-xs text-gray-500">{{ __('Precios en CUP y USD · Existencias del almacén de esta caja') }}</p>
                         </div>
                         <div class="flex items-center gap-2">
                             <label class="text-xs font-medium text-gray-500">{{ __('Cantidad rápida') }}
@@ -171,7 +170,7 @@
                         <div class="rounded-2xl border border-dashed border-gray-300 px-6 py-12 text-center dark:border-gray-700">
                             <x-heroicon-o-cube class="mx-auto h-10 w-10 text-gray-400" />
                             <p class="mt-3 font-medium">{{ __('No hay productos para mostrar') }}</p>
-                            <p class="mt-1 text-sm text-gray-500">{{ __('Prueba otra búsqueda o revisa los productos activos en esta moneda.') }}</p>
+                            <p class="mt-1 text-sm text-gray-500">{{ __('Prueba otra búsqueda o revisa los productos activos.') }}</p>
                         </div>
                     @else
                         <div class="pos-products grid grid-cols-2 gap-2 lg:grid-cols-3 2xl:grid-cols-4">

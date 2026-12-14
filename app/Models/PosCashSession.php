@@ -13,7 +13,7 @@ class PosCashSession extends Model
 
     protected $fillable = [
         'pos_terminal_id', 'opened_by', 'closed_by', 'status', 'currency',
-        'opening_cash_amount', 'expected_cash_amount', 'counted_cash_amount',
+        'opening_cash_amount', 'opening_cash_by_currency', 'expected_cash_amount', 'counted_cash_amount',
         'difference_amount', 'opening_note', 'closing_note', 'shift_label', 'close_requested_by', 'close_requested_at',
         'close_counted_cash_amount', 'close_request_note', 'close_approved_by', 'close_approved_at', 'counted_cash_by_currency', 'expected_cash_by_currency', 'difference_by_currency', 'close_counted_cash_by_currency', 'opened_at', 'closed_at',
     ];
@@ -22,6 +22,7 @@ class PosCashSession extends Model
     {
         return [
             'opening_cash_amount' => 'integer',
+            'opening_cash_by_currency' => 'array',
             'expected_cash_amount' => 'integer',
             'counted_cash_amount' => 'integer',
             'difference_amount' => 'integer',

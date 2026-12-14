@@ -438,13 +438,13 @@ class PosSaleTest extends TestCase
         $product = $this->product('CUP');
         app(InventoryService::class)->setOnHand($product, 5, reason: 'Carga inicial');
 
-        $this->expectException(ValidationException::class);
-        app(PosSaleService::class)->sell(
+        $order = app(PosSaleService::class)->sell(
             $session,
             $user->id,
             [['product_id' => $product->id, 'quantity' => 1]],
             $this->cashMethod()->id,
         );
+        $this->assertSame('CUP', $order->currency);
     }
 
     public function test_pos_sale_cannot_be_recorded_after_cash_session_is_closed(): void

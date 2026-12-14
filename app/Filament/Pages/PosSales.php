@@ -46,8 +46,9 @@ class PosSales extends Page
     public string $zelleReference = '';
     public string $zelleTransferDate = '';
     public $zelleProof = null;
-    public string $openingCurrency = 'CUP';
     public string $openingAmount = '0.00';
+    public string $openingAmountCUP = '0.00';
+    public string $openingAmountUSD = '0.00';
     public string $shiftLabel = '';
     public string $cashMovementType = PosCashMovement::TYPE_CASH_IN;
     public string $cashMovementAmount = '';
@@ -159,7 +160,7 @@ class PosSales extends Page
 
     public function paymentMethods(): Collection
     {
-        $currency = $this->currentSession()?->currency;
+        $currency = $this->cartItems()[0]['product']->currency ?? $this->currentSession()?->currency;
         return PaymentMethod::query()->where('is_enabled', true)
             ->whereIn('driver', ['cash_on_delivery', 'zelle_manual'])
             ->when($currency !== 'USD', fn (Builder $query) => $query->where('driver', '!=', 'zelle_manual'))
@@ -193,7 +194,6 @@ class PosSales extends Page
 
         return Product::query()
             ->where('status', Product::STATUS_ACTIVE)
-            ->where('currency', $session->currency)
             ->when(trim($this->search) !== '', fn (Builder $query) => $query->where(fn (Builder $search) => $search
                 ->where('name', 'like', '%'.trim($this->search).'%')
                 ->orWhere('sku', 'like', '%'.trim($this->search).'%')
@@ -266,7 +266,6 @@ class PosSales extends Page
         $product = Product::query()
             ->whereKey($productId)
             ->where('status', Product::STATUS_ACTIVE)
-            ->where('currency', $session->currency)
             ->with(['variants' => fn (Relation $query) => $query->where('is_active', true)])
             ->firstOrFail();
 
@@ -282,6 +281,12 @@ class PosSales extends Page
             if (! $variant) {
                 throw ValidationException::withMessages(['cart' => __('La variante seleccionada no está disponible.')]);
             }
+        }
+
+        $cartCurrency = $this->cartItems()[0]['product']->currency ?? null;
+        if ($cartCurrency !== null && $cartCurrency !== $product->currency) {
+            Notification::make()->warning()->title(__('Una venta solo puede contener productos de una moneda.'))->body(__('Vacía el carrito antes de cambiar entre CUP y USD.'))->send();
+            return;
         }
 
         $key = $product->id.':'.($variant?->id ?? 0);
@@ -323,7 +328,8 @@ class PosSales extends Page
     public function cashDueInTenderCurrency(): int
     {
         $session = $this->currentSession();
-        $sessionRate = $session ? $this->cashTenderRate($session->currency) : null;
+        $saleCurrency = $this->cartItems()[0]['product']->currency ?? $session?->currency;
+        $sessionRate = $saleCurrency ? $this->cashTenderRate($saleCurrency) : null;
         $tenderRate = $this->cashTenderRate($this->cashTenderCurrency);
         if ($sessionRate === null || $tenderRate === null) return $this->cartTotal();
         return (int) round($this->cartTotal() * $sessionRate / $tenderRate);
@@ -362,7 +368,7 @@ class PosSales extends Page
         $variant = ProductVariant::query()
             ->where(fn (Builder $query) => $query->where('barcode', $code)->orWhere('sku', $code))
             ->where('is_active', true)
-            ->whereHas('product', fn (Builder $query) => $query->where('status', Product::STATUS_ACTIVE)->where('currency', $session->currency))
+            ->whereHas('product', fn (Builder $query) => $query->where('status', Product::STATUS_ACTIVE))
             ->first();
         if ($variant) {
             $this->addProduct($variant->product_id, $variant->id);
@@ -373,7 +379,6 @@ class PosSales extends Page
         $product = Product::query()
             ->where(fn (Builder $query) => $query->where('barcode', $code)->orWhere('sku', $code))
             ->where('status', Product::STATUS_ACTIVE)
-            ->where('currency', $session->currency)
             ->first();
         if (! $product) {
             Notification::make()->warning()->title(__('Código no encontrado'))->body(__('No hay un producto o variante activa con ese código en esta moneda.'))->send();
@@ -440,7 +445,7 @@ class PosSales extends Page
             $warehouseId = $session?->terminal->warehouse_id;
             $inventory = $warehouseId ? Inventory::query()->where('warehouse_id', $warehouseId)->where('stock_key', $variant ? 'variant:'.$variant->id : 'product:'.$product->id)->first() : null;
             $pricing = $warehouseId && $session
-                ? app(PosPricingService::class)->previewLine($product, $variant, $inventory, null, $warehouseId, $session->currency, auth()->user())
+                ? app(PosPricingService::class)->previewLine($product, $variant, $inventory, null, $warehouseId, $product->currency, auth()->user())
                 : ['original_unit_price_amount' => (int) ($variant?->price_amount ?? $product->price_amount), 'unit_price_amount' => (int) ($variant?->price_amount ?? $product->price_amount), 'discount_amount' => 0, 'rule' => null];
             $price = $pricing['unit_price_amount'];
             $items[] = [
@@ -476,7 +481,7 @@ class PosSales extends Page
         $session = $this->currentSession();
         if (! $session) return 0;
         $prepared = collect($this->cartItems())->map(fn (array $item): array => ['inventory' => $item['inventory'], 'quantity' => $item['quantity']])->all();
-        return app(PosPricingService::class)->previewOrderDiscount($this->cartSubtotal(), null, $session->terminal->warehouse_id, $session->currency, $prepared, auth()->user())['discount_amount'];
+        return app(PosPricingService::class)->previewOrderDiscount($this->cartSubtotal(), null, $session->terminal->warehouse_id, ($this->cartItems()[0]['product']->currency ?? $session->currency), $prepared, auth()->user())['discount_amount'];
     }
 
     public function cartDiscountTotal(): int
@@ -491,7 +496,7 @@ class PosSales extends Page
         if ($session) {
             $items = $this->cartItems();
             $prepared = collect($items)->map(fn (array $item): array => ['inventory' => $item['inventory'], 'quantity' => $item['quantity']])->all();
-            $orderPreview = app(PosPricingService::class)->previewOrderDiscount($this->cartSubtotal(), null, $session->terminal->warehouse_id, $session->currency, $prepared, auth()->user());
+            $orderPreview = app(PosPricingService::class)->previewOrderDiscount($this->cartSubtotal(), null, $session->terminal->warehouse_id, ($items[0]['product']->currency ?? $session->currency), $prepared, auth()->user());
             if ($orderPreview['blocked_reason'] ?? null) $warnings[] = $orderPreview['blocked_reason'];
         }
         return array_values(array_unique($warnings));
@@ -512,29 +517,29 @@ class PosSales extends Page
     {
         $this->authorizeCashierPermission('pos_cash_sessions.create');
 
-        if (! in_array($this->openingCurrency, ['CUP', 'USD'], true)) {
-            throw ValidationException::withMessages(['openingCurrency' => __('Selecciona una moneda admitida.')]);
-        }
-
         $terminal = $this->terminalId ? $this->availableTerminals()->firstWhere('id', $this->terminalId) : null;
 
         if (! $terminal) {
             throw ValidationException::withMessages(['terminalId' => __('Selecciona un terminal autorizado y activo.')]);
         }
 
-        $amount = $this->parseAmount($this->openingAmount, 'openingAmount', allowZero: true);
+        $amountCUP = $this->parseAmount($this->openingAmountCUP, 'openingAmountCUP', allowZero: true);
+        $amountUSD = $this->parseAmount($this->openingAmountUSD, 'openingAmountUSD', allowZero: true);
         $session = app(PosCashSessionService::class)->open(
             $terminal,
             auth()->id(),
-            $this->openingCurrency,
-            $amount,
+            'CUP',
+            $amountCUP,
             null,
             $this->shiftLabel,
+            $amountUSD,
         );
 
         $this->cashSessionId = $session->id;
         $this->cart = [];
         $this->shiftLabel = '';
+        $this->openingAmountCUP = '0.00';
+        $this->openingAmountUSD = '0.00';
         $this->paymentMethodId = $this->cashPaymentMethods()->first()?->id;
 
         Notification::make()->success()->title(__('Caja abierta'))->body(__('El terminal está listo para vender.'))->send();
