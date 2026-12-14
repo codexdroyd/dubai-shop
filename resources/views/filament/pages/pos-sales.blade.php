@@ -335,27 +335,33 @@
                     <section class="rounded-2xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900">
                         <h3 class="mb-3 text-sm font-semibold">{{ __('Operaciones de caja') }}</h3>
                         <div class="space-y-3">
-                            <section
+                            <details
                                 wire:ignore
                                 id="pos-hardware"
                                 data-printer="{{ $session->terminal->printer_name }}"
                                 data-drawer-enabled="{{ $session->terminal->cash_drawer_enabled ? '1' : '0' }}"
                                 data-drawer-pin="{{ $session->terminal->cash_drawer_pin }}"
-                                class="space-y-2 rounded-xl border border-gray-200 p-3 dark:border-gray-700"
+                                class="rounded-xl border border-gray-200 dark:border-gray-700"
                             >
-                                <div class="flex items-center justify-between gap-2">
-                                    <p class="text-xs font-semibold">{{ __('Periféricos · QZ Tray') }}</p>
-                                    <span id="pos-hardware-status" class="text-[11px] text-gray-500">{{ __('No conectado') }}</span>
+                                <summary class="flex cursor-pointer list-none items-center justify-between gap-2 rounded-xl px-3 py-3 text-sm font-semibold hover:bg-gray-50 dark:hover:bg-gray-800">
+                                    <span class="flex items-center gap-2"><x-heroicon-o-printer class="h-4 w-4 text-gray-500" />{{ __('Configuración de impresoras y periféricos') }}</span>
+                                    <span class="text-xs font-normal text-gray-500">{{ __('QZ Tray') }} <x-heroicon-o-chevron-down class="inline h-4 w-4" /></span>
+                                </summary>
+                                <div class="space-y-2 border-t border-gray-200 p-3 dark:border-gray-700">
+                                    <div class="flex items-center justify-between gap-2">
+                                        <p class="text-xs font-semibold">{{ __('Periféricos · QZ Tray') }}</p>
+                                        <span id="pos-hardware-status" class="text-[11px] text-gray-500">{{ __('No conectado') }}</span>
+                                    </div>
+                                    <p class="text-[11px] text-gray-500">{{ __('Impresora configurada: :printer', ['printer' => $session->terminal->printer_name ?: __('Sin configurar')]) }}</p>
+                                    <button type="button" id="pos-qz-connect" class="fi-btn fi-btn-color-gray w-full justify-center">{{ __('Conectar y probar impresora') }}</button>
+                                    @if ($session->terminal->cash_drawer_enabled && auth()->user()?->hasAdminPermission('pos_cash_sessions.update'))
+                                        <button type="button" id="pos-qz-drawer" class="fi-btn fi-btn-color-warning w-full justify-center">{{ __('Abrir gaveta (prueba autorizada)') }}</button>
+                                    @elseif ($session->terminal->cash_drawer_enabled)
+                                        <p class="text-xs text-warning-600">{{ __('Necesitas permiso de operaciones de caja para abrir la gaveta.') }}</p>
+                                    @endif
+                                    <p class="text-[10px] text-gray-500">{{ __('QZ Tray debe estar instalado y ejecutándose en esta computadora. La impresión no silenciosa puede solicitar confirmación.') }}</p>
                                 </div>
-                                <p class="text-[11px] text-gray-500">{{ __('Impresora configurada: :printer', ['printer' => $session->terminal->printer_name ?: __('Sin configurar')]) }}</p>
-                                <button type="button" id="pos-qz-connect" class="fi-btn fi-btn-color-gray w-full justify-center">{{ __('Conectar y probar impresora') }}</button>
-                                @if ($session->terminal->cash_drawer_enabled && auth()->user()?->hasAdminPermission('pos_cash_sessions.update'))
-                                    <button type="button" id="pos-qz-drawer" class="fi-btn fi-btn-color-warning w-full justify-center">{{ __('Abrir gaveta (prueba autorizada)') }}</button>
-                                @elseif ($session->terminal->cash_drawer_enabled)
-                                    <p class="text-xs text-warning-600">{{ __('Necesitas permiso de operaciones de caja para abrir la gaveta.') }}</p>
-                                @endif
-                                <p class="text-[10px] text-gray-500">{{ __('QZ Tray debe estar instalado y ejecutándose en esta computadora. La impresión no silenciosa puede solicitar confirmación.') }}</p>
-                            </section>
+                            </details>
                             <form wire:submit="recordCashMovement" class="space-y-2">
                                 <select wire:model="cashMovementType" class="fi-input w-full rounded-lg border-gray-300 text-sm dark:border-gray-700 dark:bg-gray-950">
                                     <option value="cash_in">{{ __('Entrada de efectivo') }}</option>
