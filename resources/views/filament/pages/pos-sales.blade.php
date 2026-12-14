@@ -88,6 +88,15 @@
                         </div>
                     </div>
 
+                    <div class="pos-header-actions flex flex-wrap items-center justify-end gap-1.5">
+                        <button type="button" data-pwa-install hidden class="rounded-lg border border-amber-300/30 bg-amber-300/10 px-2.5 py-2 text-[10px] font-semibold text-amber-100 transition hover:bg-amber-300/20" aria-label="{{ __('Instalar aplicación') }}">
+                            Instalar
+                        </button>
+                        <button type="button" data-pos-fullscreen class="rounded-lg border border-white/20 bg-white/10 px-2.5 py-2 text-[10px] font-semibold text-white transition hover:bg-white/20" aria-pressed="false">
+                            Pantalla completa
+                        </button>
+                    </div>
+
                     <div class="pos-header-metrics grid min-w-0 grid-cols-2 gap-2">
                         <section aria-label="{{ __('Tasa de cambio elTOQUE') }}" class="pos-header-rate flex min-w-0 flex-col justify-center rounded-lg border border-amber-400/25 bg-gray-950/80 px-3 py-2">
                             <div class="flex items-center gap-1.5">
