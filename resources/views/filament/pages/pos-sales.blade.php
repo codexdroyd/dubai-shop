@@ -50,11 +50,11 @@
                                 </select>
                             </label>
                             <label class="block text-sm font-medium">{{ __('Fondo inicial') }}
-                                <input type="number" min="0" step="0.01" wire:model="openingAmount" class="fi-input pos-select mt-1 w-full rounded-lg border-gray-300 dark:border-gray-700 dark:bg-gray-950">
+                                <input type="number" min="0" step="0.01" wire:model="openingAmount" class="fi-input mt-1 w-full rounded-lg border-gray-300 dark:border-gray-700 dark:bg-gray-950">
                                 @error('openingAmount') <p class="mt-1 text-sm text-danger-600">{{ $message }}</p> @enderror
                             </label>
                             <label class="block text-sm font-medium">{{ __('Turno / jornada') }}
-                                <input type="text" maxlength="120" wire:model="shiftLabel" placeholder="{{ __('Ej. Mañana · Turno 1') }}" class="fi-input pos-select mt-1 w-full rounded-lg border-gray-300 dark:border-gray-700 dark:bg-gray-950">
+                                <input type="text" maxlength="120" wire:model="shiftLabel" placeholder="{{ __('Ej. Mañana · Turno 1') }}" class="fi-input mt-1 w-full rounded-lg border-gray-300 dark:border-gray-700 dark:bg-gray-950">
                             </label>
                         </div>
                         <button type="submit" class="fi-btn fi-btn-color-primary w-full justify-center" wire:loading.attr="disabled">
@@ -316,8 +316,8 @@
                             @elseif ($this->selectedPaymentMethod()?->driver === 'zelle_manual')
                                 <div class="space-y-2 rounded-xl border border-amber-500/30 bg-amber-50/50 p-3 dark:bg-amber-500/5">
                                     <p class="text-xs font-semibold text-amber-700 dark:text-amber-300">{{ __('Pago Zelle · requiere validación antes de entregar') }}</p>
-                                    <input wire:model="zelleReference" placeholder="{{ __('Referencia de transferencia') }}" class="fi-input pos-select w-full rounded-lg border-gray-300 text-sm dark:border-gray-700 dark:bg-gray-950">
-                                    <input type="date" wire:model="zelleTransferDate" class="fi-input pos-select w-full rounded-lg border-gray-300 text-sm dark:border-gray-700 dark:bg-gray-950">
+                                    <input wire:model="zelleReference" placeholder="{{ __('Referencia de transferencia') }}" class="fi-input w-full rounded-lg border-gray-300 text-sm dark:border-gray-700 dark:bg-gray-950">
+                                    <input type="date" wire:model="zelleTransferDate" class="fi-input w-full rounded-lg border-gray-300 text-sm dark:border-gray-700 dark:bg-gray-950">
                                     <input type="file" wire:model="zelleProof" accept=".jpg,.jpeg,.png,.pdf" class="fi-input w-full text-sm">
                                     @error('zelleReference') <p class="text-sm text-danger-600">{{ $message }}</p> @enderror
                                     @error('zelleTransferDate') <p class="text-sm text-danger-600">{{ $message }}</p> @enderror
