@@ -508,9 +508,33 @@
     .pos-tablet .pos-info-header { min-width: 0; width: 100%; }
     .pos-tablet .pos-info-header > .flex:last-child { min-width: 0; }
     @media (min-width: 700px) and (max-width: 1050px) {
-        .pos-tablet .pos-info-header { align-items: stretch; }
-        .pos-tablet .pos-info-header > .flex:last-child { width: 100%; justify-content: flex-start; }
-        .pos-tablet .pos-info-header section[aria-label] { width: 100%; min-width: 0; }
+        .pos-tablet .pos-info-header { align-items: center; }
+        .pos-tablet .pos-info-header > .flex:last-child {
+            display: flex;
+            width: 100%;
+            min-width: 0;
+            flex-wrap: nowrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: .5rem;
+        }
+        .pos-tablet .pos-info-header section[aria-label] {
+            width: 170px;
+            min-width: 145px;
+            flex: 0 1 170px;
+        }
+        .pos-tablet .pos-info-header > .flex:last-child > select {
+            max-width: 150px;
+            flex: 0 1 150px;
+        }
+        .pos-tablet .pos-info-header > .flex:last-child > div {
+            flex: 0 1 auto;
+            white-space: nowrap;
+        }
+        .pos-tablet .pos-info-header > .flex:last-child > span {
+            flex: 0 0 auto;
+            white-space: nowrap;
+        }
     }
     @media (min-width: 700px) {
         .pos-tablet { height: calc(100dvh - 10rem); max-height: calc(100dvh - 10rem); display: flex; flex-direction: column; }
