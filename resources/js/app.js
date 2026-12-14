@@ -32,3 +32,95 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 });
+
+
+// POS PWA enhancements: install prompt, safe static-asset caching, and fullscreen controls.
+let deferredPwaInstallPrompt = null;
+
+const isStandalonePwa = () => window.matchMedia('(display-mode: standalone)').matches
+    || window.navigator.standalone === true;
+
+const updatePosFullscreenButton = () => {
+    const active = Boolean(document.fullscreenElement);
+    document.querySelectorAll('[data-pos-fullscreen]').forEach((button) => {
+        button.setAttribute('aria-pressed', active ? 'true' : 'false');
+        button.textContent = active ? 'Salir de pantalla completa' : 'Pantalla completa';
+    });
+};
+
+window.addEventListener('beforeinstallprompt', (event) => {
+    event.preventDefault();
+    deferredPwaInstallPrompt = event;
+    document.querySelectorAll('[data-pwa-install]').forEach((button) => {
+        button.hidden = false;
+        button.disabled = false;
+    });
+});
+
+window.addEventListener('appinstalled', () => {
+    deferredPwaInstallPrompt = null;
+    document.querySelectorAll('[data-pwa-install]').forEach((button) => {
+        button.hidden = true;
+    });
+});
+
+document.addEventListener('click', async (event) => {
+    const fullscreenButton = event.target.closest('[data-pos-fullscreen]');
+
+    if (fullscreenButton) {
+        try {
+            if (document.fullscreenElement) {
+                await document.exitFullscreen();
+            } else if (document.documentElement.requestFullscreen) {
+                await document.documentElement.requestFullscreen();
+            } else {
+                window.alert('La pantalla completa se controla desde el modo de visualización de la aplicación instalada o desde el navegador.');
+            }
+        } catch (error) {
+            console.warn('No se pudo cambiar el modo de pantalla completa.', error);
+        }
+
+        updatePosFullscreenButton();
+        return;
+    }
+
+    const installButton = event.target.closest('[data-pwa-install]');
+
+    if (!installButton) {
+        return;
+    }
+
+    if (deferredPwaInstallPrompt) {
+        deferredPwaInstallPrompt.prompt();
+        await deferredPwaInstallPrompt.userChoice;
+        deferredPwaInstallPrompt = null;
+        installButton.hidden = true;
+        return;
+    }
+
+    const isAppleMobile = /iphone|ipad|ipod/i.test(window.navigator.userAgent);
+
+    if (isAppleMobile && !isStandalonePwa()) {
+        window.alert('Para instalar Dubai Shop: pulsa Compartir en Safari y selecciona “Añadir a pantalla de inicio”.');
+    }
+});
+
+document.addEventListener('fullscreenchange', updatePosFullscreenButton);
+document.addEventListener('DOMContentLoaded', () => {
+    updatePosFullscreenButton();
+
+    if ('serviceWorker' in navigator && window.isSecureContext) {
+        navigator.serviceWorker.register('/sw.js', { scope: '/' })
+            .catch((error) => console.warn('No se pudo registrar el service worker de Dubai Shop.', error));
+    }
+
+    if (isStandalonePwa()) {
+        document.querySelectorAll('[data-pwa-install]').forEach((button) => {
+            button.hidden = true;
+        });
+    } else if (/iphone|ipad|ipod/i.test(window.navigator.userAgent)) {
+        document.querySelectorAll('[data-pwa-install]').forEach((button) => {
+            button.hidden = false;
+        });
+    }
+});
