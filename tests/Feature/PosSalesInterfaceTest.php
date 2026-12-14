@@ -373,15 +373,15 @@ class PosSalesInterfaceTest extends TestCase
 
         $order = app(\App\Services\Pos\PosSaleService::class)->sell(
             $session, $user->id, [['product_id' => $product->id, 'quantity' => 1]], $method->id, [],
-            ['cash_received_amount' => 17640, 'cash_tender_currency' => 'CUP'],
+            ['cash_received_amount' => 1764000, 'cash_tender_currency' => 'CUP'],
         );
 
         $this->assertSame(1800, $order->total_amount);
         $payment = $order->payments()->firstOrFail();
         $this->assertSame('CUP', $payment->metadata['cash_tender_currency']);
-        $this->assertSame(17640, $payment->metadata['cash_due_tender_amount']);
+        $this->assertSame(1764000, $payment->metadata['cash_due_tender_amount']);
         $this->assertDatabaseHas('pos_cash_movements', [
-            'pos_cash_session_id' => $session->id, 'currency' => 'CUP', 'amount' => 17640,
+            'pos_cash_session_id' => $session->id, 'currency' => 'CUP', 'amount' => 1764000,
         ]);
     }
 
