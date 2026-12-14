@@ -64,11 +64,11 @@
                 @endif
             </section>
         @else
-            <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-500/30 bg-gradient-to-r from-gray-950 to-gray-900 px-3 py-2 text-white shadow-lg">
+            <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-500/30 bg-gradient-to-r from-gray-950 to-gray-900 px-2 py-1.5 text-white shadow-lg">
                 <div class="flex items-center gap-2">
                     <div class="rounded-lg bg-amber-400/15 p-2 text-amber-300"><x-heroicon-o-shopping-bag class="h-5 w-5" /></div>
                     <div>
-                        <p class="text-[10px] font-semibold uppercase tracking-wide text-amber-300">{{ __('Clásico Dubai · Punto de venta') }}</p>
+                        <p class="text-[10px] font-semibold uppercase tracking-wide text-amber-300">{{ __('Clásico Dubai · POS') }}</p>
                         <h2 class="text-sm font-semibold leading-tight">{{ $session->terminal->name }}</h2>
                         <p class="text-[10px] text-gray-300">{{ $session->terminal->location->name }} · {{ $session->terminal->warehouse->name }} · {{ $session->shift_label ?: __('Turno sin nombre') }}</p>
                         @if (($cashLimit = $session->terminal->cashLimitFor($session->currency)) !== null)
@@ -77,7 +77,7 @@
                     </div>
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
-                    <section aria-label="{{ __('Tasa de cambio elTOQUE') }}" class="w-[190px] min-w-[190px] shrink-0 overflow-hidden rounded-xl border border-amber-400/25 bg-gray-950/90 shadow-sm">
+                    <section aria-label="{{ __('Tasa de cambio elTOQUE') }}" class="w-[170px] min-w-[170px] shrink-0 overflow-hidden rounded-xl border border-amber-400/25 bg-gray-950/90 shadow-sm">
                         <div class="flex items-center justify-between gap-2 border-b border-white/10 px-3 py-2">
                             <div class="flex items-center gap-2">
                                 <span class="inline-flex h-2 w-2 rounded-full {{ ($elToqueRates['stale'] ?? false) ? 'bg-amber-400' : (($elToqueRates['available'] ?? false) ? 'bg-emerald-400' : 'bg-red-400') }}"></span>
@@ -123,7 +123,7 @@
                             @endforeach
                         </select>
                     @endif
-                    <div class="rounded-lg border border-white/15 bg-white/5 px-3 py-2 text-right">
+                    <div class="rounded-lg border border-white/15 bg-white/5 px-2 py-1.5 text-right">
                         <p class="text-[11px] uppercase tracking-wide text-gray-400">{{ __('Efectivo esperado') }}</p>
                         <p class="font-semibold tabular-nums">{{ $this->formatMoney($this->cashBalance($session), $session->currency) }}</p>
                     </div>
@@ -224,8 +224,8 @@
                         </div>
                         <div class="pos-cart-items max-h-[30vh] space-y-2 overflow-y-auto p-3">
                             @forelse ($cartItems as $item)
-                                <div wire:key="pos-cart-{{ $item['key'] }}" class="flex gap-3">
-                                    <div class="h-14 w-14 shrink-0 overflow-hidden rounded-lg bg-gray-100 dark:bg-gray-800">
+                                <div wire:key="pos-cart-{{ $item['key'] }}" class="pos-cart-line flex gap-2 rounded-lg border border-gray-100 bg-gray-50/70 p-2 dark:border-gray-800 dark:bg-gray-950/40">
+                                    <div class="h-10 w-10 shrink-0 overflow-hidden rounded-lg bg-gray-100 dark:bg-gray-800">
                                         @if ($item['product']->images->first())
                                             <img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($item['product']->images->first()->path) }}" alt="" class="h-full w-full object-cover">
                                         @else
@@ -236,9 +236,9 @@
                                         <p class="line-clamp-2 text-sm font-medium">{{ $item['product']->name }}</p>
                                         @if ($item['variant']) <p class="text-xs text-gray-500">{{ $item['variant']->name }}</p> @endif
                                         <p class="mt-1 text-xs text-gray-500">{{ $this->formatMoney($item['price'], $session->currency) }}</p>
-                                        <div class="mt-2 flex items-center gap-2">
+                                        <div class="mt-1.5 flex items-center gap-1.5">
                                             <button type="button" wire:click="updateQuantity('{{ $item['key'] }}', {{ $item['quantity'] - 1 }})" class="rounded-md border border-gray-300 px-2 py-1 text-sm dark:border-gray-700" @disabled($item['quantity'] <= 1)>−</button>
-                                            <input type="number" min="1" max="1000000" step="1" value="{{ $item['quantity'] }}" wire:change="updateQuantity('{{ $item['key'] }}', $event.target.value)" class="fi-input w-24 rounded-md border-gray-300 px-2 py-1 text-center text-sm font-semibold tabular-nums dark:border-gray-700 dark:bg-gray-950" aria-label="{{ __('Cantidad') }}">
+                                            <input type="number" min="1" max="1000000" step="1" value="{{ $item['quantity'] }}" wire:change="updateQuantity('{{ $item['key'] }}', $event.target.value)" class="fi-input w-16 rounded-md border-gray-300 px-1 py-1 text-center text-xs font-semibold tabular-nums dark:border-gray-700 dark:bg-gray-950" aria-label="{{ __('Cantidad') }}">
                                             <button type="button" wire:click="updateQuantity('{{ $item['key'] }}', {{ $item['quantity'] + 1 }})" class="rounded-md border border-gray-300 px-2 py-1 text-sm dark:border-gray-700">+</button>
                                             <button type="button" wire:click="removeProduct('{{ $item['key'] }}')" class="ml-auto text-gray-400 hover:text-danger-600" aria-label="{{ __('Eliminar producto') }}"><x-heroicon-o-trash class="h-4 w-4" /></button>
                                         </div>
@@ -491,7 +491,7 @@
     </script>
 <style>
     /* POS: workspace adaptativo; evita scroll de página y mantiene scroll solo en paneles de datos extensos. */
-    .pos-tablet { min-width: 0; }
+    .pos-tablet { min-width: 0; }\n    .pos-tablet .pos-header { gap: .35rem; }\n    .pos-tablet .pos-cart-line { min-width: 0; }\n    .pos-tablet .pos-cart-line input { min-width: 0; }
     .pos-tablet select.pos-select { box-sizing: border-box; min-width: 0; max-width: 100%; min-height: 2.5rem; line-height: 1.25; font-weight: 500; padding-top: .55rem; padding-bottom: .55rem; text-overflow: ellipsis; }
     .pos-tablet select.pos-select option { max-width: 100%; white-space: normal; }
     .pos-tablet .pos-category-select { width: clamp(7.5rem, 24vw, 11rem); }
