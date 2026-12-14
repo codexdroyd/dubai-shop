@@ -97,7 +97,7 @@
                             @if ($elToqueRates['available'] && isset($elToqueRates['rates']['USD']))
                                 <p class="mt-1 whitespace-nowrap text-lg font-extrabold leading-none tabular-nums">{{ number_format((float) $elToqueRates['rates']['USD'], 2) }} <span class="text-[10px] font-semibold text-amber-300">CUP</span></p>
                                 <p class="mt-1 truncate text-[9px] text-gray-400">{{ __('Actualizada') }} · {{ $elToqueRates['updated_at'] }}</p>
-                                @if ($elToqueRates['stale'])
+                                @if ($elToqueRates['stale'] ?? false)
                                     <p class="text-[9px] font-medium text-amber-300">{{ __('Dato en caché') }}</p>
                                 @endif
                             @elseif (! $elToqueRates['configured'])
