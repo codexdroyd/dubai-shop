@@ -519,26 +519,34 @@
     .pos-tablet .pos-header-cash span:last-child { text-align: right; }
     @media (min-width: 700px) {
         .pos-tablet .pos-info-header {
-            grid-template-columns: minmax(190px, .9fr) minmax(0, 2fr);
-            align-items: stretch;
-            gap: .65rem;
+            grid-template-columns: minmax(0, 1fr) auto;
+            grid-template-areas: "identity actions" "metrics metrics";
+            align-items: center;
+            gap: .45rem .75rem;
             padding: .55rem .7rem;
         }
+        .pos-tablet .pos-header-identity { grid-area: identity; }
+        .pos-tablet .pos-header-actions { grid-area: actions; align-self: center; }
         .pos-tablet .pos-header-metrics {
-            grid-template-columns: minmax(145px, 1.1fr) minmax(130px, 1fr);
+            grid-area: metrics;
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(110px, .72fr);
             align-content: stretch;
+            gap: .5rem;
         }
-        .pos-tablet .pos-header-status { grid-column: 1 / -1; }
+        .pos-tablet .pos-header-status { grid-column: auto; min-height: 100%; }
     }
     @media (min-width: 700px) and (max-width: 1050px) {
-        .pos-tablet .pos-info-header { gap: .5rem; padding: .45rem .55rem; }
+        .pos-tablet .pos-info-header { gap: .4rem .55rem; padding: .45rem .55rem; }
         .pos-tablet .pos-header-identity { gap: .45rem; }
         .pos-tablet .pos-header-identity > div:first-child { padding: .4rem; }
+        .pos-tablet .pos-header-actions { gap: .35rem; }
+        .pos-tablet .pos-header-actions button { min-height: 2rem; padding: .4rem .6rem; white-space: nowrap; }
         .pos-tablet .pos-header-metrics { gap: .4rem; }
         .pos-tablet .pos-header-rate,
-        .pos-tablet .pos-header-cash { padding: .45rem .55rem; }
+        .pos-tablet .pos-header-cash { padding: .4rem .5rem; }
         .pos-tablet .pos-header-rate .text-lg { font-size: 1.05rem; }
         .pos-tablet .pos-header-cash .text-sm { font-size: .78rem; }
+        .pos-tablet .pos-header-status { flex-direction: column; align-items: flex-start; justify-content: center; gap: .15rem; padding: .4rem .5rem; }
     }
     @media (min-width: 700px) {
         .pos-tablet { height: calc(100dvh - 10rem); max-height: calc(100dvh - 10rem); display: flex; flex-direction: column; }
