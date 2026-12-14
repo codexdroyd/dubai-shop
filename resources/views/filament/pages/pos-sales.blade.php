@@ -222,7 +222,7 @@
                             </div>
                             <button type="button" wire:click="clearCart" class="text-xs font-medium text-danger-600 hover:underline" @disabled(empty($cartItems))>{{ __('Vaciar') }}</button>
                         </div>
-                        <div class="max-h-[30vh] space-y-2 overflow-y-auto p-3">
+                        <div class="pos-cart-items max-h-[30vh] space-y-2 overflow-y-auto p-3">
                             @forelse ($cartItems as $item)
                                 <div wire:key="pos-cart-{{ $item['key'] }}" class="flex gap-3">
                                     <div class="h-14 w-14 shrink-0 overflow-hidden rounded-lg bg-gray-100 dark:bg-gray-800">
@@ -484,25 +484,55 @@
         })();
     </script>
 <style>
-    /* Compacta la caja y reserva espacio para el catálogo y el cobro en tablets de 8 pulgadas en horizontal. */
-    .pos-tablet { --pos-gap: .5rem; }
-    @media (min-width: 700px) and (max-width: 1100px) {
-        .pos-tablet { font-size: 12px; }
-        .pos-tablet .pos-workspace { grid-template-columns: minmax(0, 1fr) 285px; gap: .5rem; }
-        .pos-tablet .pos-products { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .4rem; }
-        .pos-tablet .pos-cart { top: .5rem; }
-        .pos-tablet .pos-cart > section:first-child { max-height: calc(100dvh - 115px); display: flex; flex-direction: column; }
-        .pos-tablet .pos-cart > section:first-child > div:nth-child(2) { min-height: 0; max-height: 22dvh; overflow-y: auto; }
-        .pos-tablet .pos-cart > section:first-child > div:last-child { overflow-y: auto; }
-        .pos-tablet .pos-catalog { max-height: calc(100dvh - 115px); overflow-y: auto; }
+    /* POS: workspace adaptativo; evita scroll de página y mantiene scroll solo en paneles de datos extensos. */
+    .pos-tablet { min-width: 0; }
+    .pos-tablet .pos-workspace { min-height: 0; }
+    .pos-tablet .pos-products { align-content: start; }
+    .pos-tablet .pos-cart { min-width: 0; }
+    .pos-tablet .pos-cart > section:first-child { min-height: 0; }
+    .pos-tablet .pos-cart .pos-cart-items { min-height: 0; overflow: auto; }
+    @media (min-width: 700px) {
+        .pos-tablet { height: calc(100dvh - 10rem); max-height: calc(100dvh - 10rem); display: flex; flex-direction: column; }
+        .pos-tablet .pos-workspace { flex: 1; min-height: 0; grid-template-columns: minmax(0, 1fr) clamp(290px, 27vw, 360px); overflow: hidden; }
+        .pos-tablet .pos-catalog { min-height: 0; max-height: 100%; overflow-y: auto; overscroll-behavior: contain; }
+        .pos-tablet .pos-cart { min-height: 0; max-height: 100%; overflow-y: auto; overscroll-behavior: contain; }
+        .pos-tablet .pos-products { grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); }
     }
-    @media (min-width: 1000px) and (max-width: 1100px) {
-        .pos-tablet .pos-workspace { grid-template-columns: minmax(0, 1fr) 315px; }
-        .pos-tablet .pos-products { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    @media (min-width: 700px) and (max-width: 1050px) {
+        .pos-tablet { font-size: 12px; height: calc(100dvh - 8.5rem); max-height: calc(100dvh - 8.5rem); }
+        .pos-tablet .pos-workspace { grid-template-columns: minmax(0, 1fr) 280px; gap: .5rem; }
+        .pos-tablet .pos-products { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .4rem; }
+        .pos-tablet .pos-cart > section:first-child { max-height: none; display: flex; flex-direction: column; }
+        .pos-tablet .pos-cart > section:first-child > div:nth-child(2) { min-height: 0; max-height: 24dvh; overflow-y: auto; }
+        .pos-tablet .pos-cart > section:first-child > div:last-child { min-height: 0; overflow-y: auto; }
+    }
+    @media (min-width: 1051px) {
+        .pos-tablet .pos-products { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
     }
     @media (max-width: 699px) {
-        .pos-tablet .pos-workspace { grid-template-columns: minmax(0, 1fr); }
-        .pos-tablet .pos-cart { position: static; }
+        .pos-tablet { display: flex; flex-direction: column; gap: .4rem; }
+        .pos-tablet > .pos-workspace { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; gap: .4rem; }
+        .pos-tablet .pos-catalog { min-height: 0; max-height: 55dvh; overflow-y: auto; overscroll-behavior: contain; }
+        .pos-tablet .pos-cart { position: sticky; bottom: 0; z-index: 20; max-height: 42dvh; overflow-y: auto; background: var(--fi-color-body, white); box-shadow: 0 -8px 20px rgb(0 0 0 / .08); }
+        .pos-tablet .pos-cart > section:first-child { max-height: 42dvh; display: flex; flex-direction: column; }
+        .pos-tablet .pos-cart > section:first-child > div:nth-child(2) { min-height: 0; max-height: 13dvh; overflow-y: auto; }
+        .pos-tablet .pos-cart > section:first-child > div:last-child { min-height: 0; overflow-y: auto; }
+        .pos-tablet .pos-products { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .4rem; }
+        .pos-tablet .pos-products article { border-radius: .65rem; }
+        .pos-tablet .pos-products article > div:first-child { aspect-ratio: 1 / 1; }
+        .pos-tablet .pos-products article > div:last-child { padding: .45rem; }
+        .pos-tablet .pos-products article h4 { min-height: 0; font-size: .7rem; }
+        .pos-tablet .pos-products article button { min-height: 2rem; padding: .35rem; }
+        .pos-tablet .pos-products article .text-base { font-size: .9rem; }
+        .pos-tablet .pos-products article .text-xs { font-size: .65rem; }
+        .pos-tablet .pos-products article .text-\[11px\] { font-size: .6rem; }
+        .pos-tablet .pos-workspace { overflow: visible; }
+        .pos-tablet .pos-cart .text-xl { font-size: 1.15rem; }
+    }
+    @media (max-height: 650px) {
+        .pos-tablet { gap: .35rem; }
+        .pos-tablet .pos-products article > div:first-child { aspect-ratio: 5 / 3; }
+        .pos-tablet .pos-cart > section:first-child > div:nth-child(2) { max-height: 18dvh; }
     }
 </style>
 </x-filament-panels::page>
