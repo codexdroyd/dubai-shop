@@ -65,10 +65,19 @@ class InventoryService
                 throw new InvalidArgumentException('La existencia no puede ser inferior a las unidades reservadas o bloqueadas.');
             }
 
-            $unassigned = WarehouseLocation::query()
-                ->where('warehouse_id', $warehouse->id)
-                ->where('type', WarehouseLocation::TYPE_UNASSIGNED)
-                ->firstOrFail();
+            // Older or manually repaired warehouses may lack the default location.
+            // Recreate it instead of throwing ModelNotFoundException (HTTP 404)
+            // when a cashier/admin tries to adjust a product's stock.
+            $unassigned = $warehouse->locations()->firstOrCreate(
+                ['code' => 'UNASSIGNED'],
+                [
+                    'parent_id' => null,
+                    'name' => 'Sin ubicación asignada',
+                    'type' => WarehouseLocation::TYPE_UNASSIGNED,
+                    'sort_order' => 0,
+                    'is_active' => true,
+                ],
+            );
 
             $locationBalance = InventoryLocationBalance::query()->firstOrCreate(
                 [
@@ -81,7 +90,6 @@ class InventoryService
             $delta = $quantity - $inventory->quantity_on_hand;
 
             if ($delta !== 0) {
-
                 if (($locationBalance->quantity_on_hand + $delta) < 0) {
                     throw new InvalidArgumentException(
                         'No hay suficientes unidades sin ubicación para aplicar este ajuste. Ajusta el stock desde su ubicación física.'
