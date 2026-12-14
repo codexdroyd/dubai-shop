@@ -1,11 +1,11 @@
 <?php
 
-namespace Tests\\Feature;
+namespace Tests\Feature;
 
-use App\\Models\\GmailZelleInboxCandidate;
-use App\\Services\\Payments\\GmailZelleNotificationMonitor;
-use App\\Services\\Payments\\GmailZelleInboxSyncService;
-use Tests\\TestCase;
+use App\Models\GmailZelleInboxCandidate;
+use App\Services\Payments\GmailZelleNotificationMonitor;
+use App\Services\Payments\GmailZelleInboxSyncService;
+use Tests\TestCase;
 
 class GmailZelleInboxSyncTest extends TestCase
 {
@@ -47,7 +47,7 @@ class GmailZelleInboxSyncTest extends TestCase
     public function test_sync_command_reports_failure_when_gmail_is_not_configured(): void
     {
         $this->mock(GmailZelleInboxSyncService::class, function ($mock): void {
-            $mock->shouldReceive('sync')->once()->andThrow(new \\RuntimeException('OAuth unavailable'));
+            $mock->shouldReceive('sync')->once()->andThrow(new \RuntimeException('OAuth unavailable'));
         });
 
         $this->artisan('zelle:gmail-sync')->assertExitCode(1);
