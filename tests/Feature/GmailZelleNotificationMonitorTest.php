@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Services\Payments\GmailZelleNotificationMonitor;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Cache;
 use RuntimeException;
 use Tests\TestCase;
 
