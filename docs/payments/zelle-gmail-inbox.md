@@ -17,4 +17,4 @@
 
 ## Configuración
 
-Mantener las variables OAuth ya documentadas en `.env`: `GMAIL_ZELLE_REFRESH_TOKEN`, `GMAIL_ZELLE_CLIENT_ID`, `GMAIL_ZELLE_CLIENT_SECRET` y `GMAIL_ZELLE_QUERY`. Usar scope Gmail readonly y una cuenta dedicada autorizada para recibir alertas de Zelle.
+Sigue el paso a paso en [Configuración Gmail OAuth para Zelle](zelle-gmail-setup.md). Usa scope Gmail readonly y una cuenta dedicada autorizada para recibir alertas de Zelle.
