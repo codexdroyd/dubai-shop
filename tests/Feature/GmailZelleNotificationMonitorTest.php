@@ -66,7 +66,7 @@ class GmailZelleNotificationMonitorTest extends TestCase
 
         app(GmailZelleNotificationMonitor::class)->candidates(1000);
 
-        Http::assertSent(fn ($request) => $request->url() === 'https://gmail.googleapis.com/gmail/v1/users/me/messages'
-            && $request['maxResults'] === 100);
+        Http::assertSent(fn ($request) => (parse_url($request->url(), PHP_URL_PATH) ?: '') === '/gmail/v1/users/me/messages'
+            && (int) $request['maxResults'] === 100);
     }
 }
