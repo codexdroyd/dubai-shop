@@ -447,7 +447,7 @@ class PosSaleTest extends TestCase
         $this->assertSame('CUP', $order->currency);
     }
 
-    public function test_pos_sale_cannot_be_recorded_after_cash_session_is_closed() void
+    public function test_pos_sale_cannot_be_recorded_after_cash_session_is_closed(): void
     {
         $user = User::factory()->create();
         $session = $this->openSession($user);
