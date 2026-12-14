@@ -158,7 +158,7 @@ class PosSales extends Page
 
     public function paymentMethods(): Collection
     {
-        $currency = $this->currentSession()?->currency;
+        $currency = $this->cartItems()[0]['product']->currency ?? $this->currentSession()?->currency;
         return PaymentMethod::query()->where('is_enabled', true)
             ->whereIn('driver', ['cash_on_delivery', 'zelle_manual'])
             ->when($currency !== 'USD', fn (Builder $query) => $query->where('driver', '!=', 'zelle_manual'))
@@ -326,7 +326,8 @@ class PosSales extends Page
     public function cashDueInTenderCurrency(): int
     {
         $session = $this->currentSession();
-        $sessionRate = $session ? $this->cashTenderRate($session->currency) : null;
+        $saleCurrency = $this->cartItems()[0]['product']->currency ?? $session?->currency;
+        $sessionRate = $saleCurrency ? $this->cashTenderRate($saleCurrency) : null;
         $tenderRate = $this->cashTenderRate($this->cashTenderCurrency);
         if ($sessionRate === null || $tenderRate === null) return $this->cartTotal();
         return (int) round($this->cartTotal() * $sessionRate / $tenderRate);
@@ -442,7 +443,7 @@ class PosSales extends Page
             $warehouseId = $session?->terminal->warehouse_id;
             $inventory = $warehouseId ? Inventory::query()->where('warehouse_id', $warehouseId)->where('stock_key', $variant ? 'variant:'.$variant->id : 'product:'.$product->id)->first() : null;
             $pricing = $warehouseId && $session
-                ? app(PosPricingService::class)->previewLine($product, $variant, $inventory, null, $warehouseId, $session->currency, auth()->user())
+                ? app(PosPricingService::class)->previewLine($product, $variant, $inventory, null, $warehouseId, $product->currency, auth()->user())
                 : ['original_unit_price_amount' => (int) ($variant?->price_amount ?? $product->price_amount), 'unit_price_amount' => (int) ($variant?->price_amount ?? $product->price_amount), 'discount_amount' => 0, 'rule' => null];
             $price = $pricing['unit_price_amount'];
             $items[] = [
@@ -478,7 +479,7 @@ class PosSales extends Page
         $session = $this->currentSession();
         if (! $session) return 0;
         $prepared = collect($this->cartItems())->map(fn (array $item): array => ['inventory' => $item['inventory'], 'quantity' => $item['quantity']])->all();
-        return app(PosPricingService::class)->previewOrderDiscount($this->cartSubtotal(), null, $session->terminal->warehouse_id, $session->currency, $prepared, auth()->user())['discount_amount'];
+        return app(PosPricingService::class)->previewOrderDiscount($this->cartSubtotal(), null, $session->terminal->warehouse_id, ($this->cartItems()[0]['product']->currency ?? $session->currency), $prepared, auth()->user())['discount_amount'];
     }
 
     public function cartDiscountTotal(): int
@@ -493,7 +494,7 @@ class PosSales extends Page
         if ($session) {
             $items = $this->cartItems();
             $prepared = collect($items)->map(fn (array $item): array => ['inventory' => $item['inventory'], 'quantity' => $item['quantity']])->all();
-            $orderPreview = app(PosPricingService::class)->previewOrderDiscount($this->cartSubtotal(), null, $session->terminal->warehouse_id, $session->currency, $prepared, auth()->user());
+            $orderPreview = app(PosPricingService::class)->previewOrderDiscount($this->cartSubtotal(), null, $session->terminal->warehouse_id, ($items[0]['product']->currency ?? $session->currency), $prepared, auth()->user());
             if ($orderPreview['blocked_reason'] ?? null) $warnings[] = $orderPreview['blocked_reason'];
         }
         return array_values(array_unique($warnings));
