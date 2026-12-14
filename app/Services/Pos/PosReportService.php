@@ -145,13 +145,16 @@ class PosReportService
             ->with(['terminal.warehouse:id,name', 'opener:id,name', 'closer:id,name', 'closeRequester:id,name', 'closeApprover:id,name'])
             ->orderByDesc('opened_at')->get();
 
-        $cashDiscrepancies = $sessions->filter(fn ($session) => $session->closed_at !== null && $session->difference_amount !== null)
-            ->groupBy('currency')->map(fn ($rows, $code) => (object) [
+        $cashDiscrepancies = collect(['CUP', 'USD'])->map(function (string $code) use ($sessions) {
+            $rows = $sessions->filter(fn ($session) => $session->closed_at !== null
+                && array_key_exists($code, $session->difference_by_currency ?? []));
+            return (object) [
                 'currency' => $code,
                 'sessions_count' => $rows->count(),
-                'difference_amount' => $rows->sum('difference_amount'),
-                'absolute_difference_amount' => $rows->sum(fn ($session) => abs((int) $session->difference_amount)),
-            ])->values();
+                'difference_amount' => $rows->sum(fn ($session) => (int) ($session->difference_by_currency[$code] ?? 0)),
+                'absolute_difference_amount' => $rows->sum(fn ($session) => abs((int) ($session->difference_by_currency[$code] ?? 0))),
+            ];
+        })->filter(fn ($row) => $row->sessions_count > 0)->values();
 
         $itemDiscounts = DB::table('order_items')
             ->selectRaw('order_id, SUM(discount_amount) as item_discounts')
