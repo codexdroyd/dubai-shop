@@ -19,12 +19,13 @@ class PosCashSessionService
         int $openingAmount,
         ?string $note = null,
         ?string $shiftLabel = null,
+        int $openingAmountUSD = 0,
     ): PosCashSession {
-        if ($openingAmount < 0 || ! in_array($currency, ['CUP', 'USD'], true)) {
+        if ($openingAmount < 0 || $openingAmountUSD < 0 || ! in_array($currency, ['CUP', 'USD'], true)) {
             throw ValidationException::withMessages(['opening_cash_amount' => 'El importe inicial o la moneda no son válidos.']);
         }
 
-        return DB::transaction(function () use ($terminal, $userId, $currency, $openingAmount, $note, $shiftLabel): PosCashSession {
+        return DB::transaction(function () use ($terminal, $userId, $currency, $openingAmount, $openingAmountUSD, $note, $shiftLabel): PosCashSession {
             $lockedTerminal = PosTerminal::query()->lockForUpdate()->with(['location', 'warehouse'])->findOrFail($terminal->id);
             $cashier = User::query()->findOrFail($userId);
 
@@ -37,9 +38,11 @@ class PosCashSessionService
                 throw ValidationException::withMessages(['pos_terminal_id' => 'El terminal, establecimiento y almacén deben estar activos.']);
             }
 
-            $cashLimit = $lockedTerminal->cashLimitFor($currency);
-            if ($cashLimit !== null && $openingAmount > $cashLimit) {
-                throw ValidationException::withMessages(['opening_cash_amount' => 'El fondo inicial supera el límite de efectivo configurado para este terminal.']);
+            foreach (['CUP' => $openingAmount, 'USD' => $openingAmountUSD] as $code => $initialAmount) {
+                $cashLimit = $lockedTerminal->cashLimitFor($code);
+                if ($cashLimit !== null && $initialAmount > $cashLimit) {
+                    throw ValidationException::withMessages(['opening_cash_amount' => 'El fondo inicial en '.$code.' supera el límite de efectivo configurado para este terminal.']);
+                }
             }
 
             $alreadyOpen = PosCashSession::query()
@@ -59,6 +62,7 @@ class PosCashSessionService
                 'status' => PosCashSession::STATUS_OPEN,
                 'currency' => $currency,
                 'opening_cash_amount' => $openingAmount,
+                'opening_cash_by_currency' => ['CUP' => $openingAmount, 'USD' => $openingAmountUSD],
                 'opening_note' => $note,
                 'shift_label' => filled($shiftLabel) ? trim($shiftLabel) : null,
                 'opened_at' => now(),
@@ -276,7 +280,8 @@ class PosCashSessionService
     private function expectedCashByCurrency(PosCashSession $session): array
     {
         $balances = ['CUP' => 0, 'USD' => 0];
-        $balances[$session->currency] = (int) $session->opening_cash_amount;
+        $openingByCurrency = $session->opening_cash_by_currency ?? [$session->currency => (int) $session->opening_cash_amount];
+        foreach (['CUP', 'USD'] as $code) $balances[$code] = (int) ($openingByCurrency[$code] ?? 0);
         foreach ($session->movements()->get(['type', 'amount', 'currency']) as $movement) {
             $code = strtoupper((string) $movement->currency);
             if (! array_key_exists($code, $balances)) continue;
