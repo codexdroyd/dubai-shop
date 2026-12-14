@@ -47,12 +47,48 @@ class GmailZelleNotificationMonitorTest extends TestCase
         Http::assertSent(fn ($request) => $request->hasHeader('Authorization', 'Bearer test-oauth-token'));
     }
 
-    public function test_missing_oauth_token_fails_closed(): void
+    public function test_missing_oauth_credentials_fail_closed(): void
     {
-        config(['services.gmail_zelle.access_token' => '']);
+        Cache::forget('gmail_zelle.oauth_access_token');
+        config(['services.gmail_zelle.access_token' => '', 'services.gmail_zelle.refresh_token' => '']);
 
         $this->expectException(RuntimeException::class);
         app(GmailZelleNotificationMonitor::class)->candidates();
+    }
+
+
+    public function test_refreshes_access_token_when_gmail_returns_unauthorized(): void
+    {
+        Cache::forget('gmail_zelle.oauth_access_token');
+        config([
+            'services.gmail_zelle.access_token' => 'expired-token',
+            'services.gmail_zelle.refresh_token' => 'test-refresh-token',
+            'services.gmail_zelle.client_id' => 'test-client-id',
+            'services.gmail_zelle.client_secret' => 'test-client-secret',
+        ]);
+
+        $gmailCalls = 0;
+        Http::fake(function (Request $request) use (&$gmailCalls) {
+            if (str_contains($request->url(), 'oauth2.googleapis.com/token')) {
+                return Http::response(['access_token' => 'fresh-token', 'expires_in' => 3600]);
+            }
+
+            if (str_ends_with(parse_url($request->url(), PHP_URL_PATH) ?: '', '/messages')) {
+                $gmailCalls++;
+                return $gmailCalls === 1
+                    ? Http::response(['error' => ['message' => 'expired token']], 401)
+                    : Http::response(['messages' => []]);
+            }
+
+            return Http::response(['error' => 'Unexpected Gmail API request'], 500);
+        });
+
+        $this->assertSame([], app(GmailZelleNotificationMonitor::class)->candidates());
+        Http::assertSent(fn (Request $request) => str_contains($request->url(), 'oauth2.googleapis.com/token')
+            && $request['grant_type'] === 'refresh_token'
+            && $request['refresh_token'] === 'test-refresh-token');
+        Http::assertSent(fn (Request $request) => $request->hasHeader('Authorization', 'Bearer fresh-token'));
+        $this->assertSame('fresh-token', Cache::get('gmail_zelle.oauth_access_token'));
     }
 
     public function test_requested_message_limit_is_clamped(): void
