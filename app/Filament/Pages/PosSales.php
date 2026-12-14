@@ -573,11 +573,11 @@ class PosSales extends Page
             throw ValidationException::withMessages(['cashSessionId' => __('No hay una caja abierta seleccionada.')]);
         }
 
-        $amount = $this->parseAmount($this->countedCashAmount, 'countedCashAmount', allowZero: true);
         $countedByCurrency = [
             'CUP' => $this->parseAmount($this->countedCashCUP, 'countedCashCUP', allowZero: true),
             'USD' => $this->parseAmount($this->countedCashUSD, 'countedCashUSD', allowZero: true),
         ];
+        $amount = $countedByCurrency[$session->currency];
         $closed = app(PosCashSessionService::class)->close($session, auth()->id(), $amount, $this->closingNote, $countedByCurrency);
 
         $this->cashSessionId = $this->openSessions()->first()?->id;
