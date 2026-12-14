@@ -52,7 +52,10 @@ class PosSales extends Page
     public string $cashMovementType = PosCashMovement::TYPE_CASH_IN;
     public string $cashMovementAmount = '';
     public string $cashMovementNote = '';
+    public string $cashMovementCurrency = 'CUP';
     public string $countedCashAmount = '';
+    public string $countedCashCUP = '0.00';
+    public string $countedCashUSD = '0.00';
     public string $closingNote = '';
     public ?string $lastOrderNumber = null;
 
@@ -550,6 +553,8 @@ class PosSales extends Page
             $this->cashMovementType,
             $amount,
             $this->cashMovementNote,
+            null,
+            $this->cashMovementCurrency,
         );
 
         $this->cashMovementAmount = '';
@@ -569,11 +574,17 @@ class PosSales extends Page
         }
 
         $amount = $this->parseAmount($this->countedCashAmount, 'countedCashAmount', allowZero: true);
-        $closed = app(PosCashSessionService::class)->close($session, auth()->id(), $amount, $this->closingNote);
+        $countedByCurrency = [
+            'CUP' => $this->parseAmount($this->countedCashCUP, 'countedCashCUP', allowZero: true),
+            'USD' => $this->parseAmount($this->countedCashUSD, 'countedCashUSD', allowZero: true),
+        ];
+        $closed = app(PosCashSessionService::class)->close($session, auth()->id(), $amount, $this->closingNote, $countedByCurrency);
 
         $this->cashSessionId = $this->openSessions()->first()?->id;
         $this->cart = [];
         $this->countedCashAmount = '';
+        $this->countedCashCUP = '0.00';
+        $this->countedCashUSD = '0.00';
         $this->closingNote = '';
 
         if ($closed->close_requested_at !== null && $closed->closed_at === null) {
