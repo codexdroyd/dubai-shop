@@ -381,6 +381,31 @@ class PosSalesInterfaceTest extends TestCase
         $this->assertDatabaseHas('inventories', ['product_id' => $product->id, 'quantity_on_hand' => 3]);
     }
 
+    public function test_cashier_sees_shortfall_in_selected_tender_currency(): void
+    {
+        $user = $this->cashier();
+        $terminal = $this->terminal();
+        app(PosCashSessionService::class)->open($terminal, $user->id, 'CUP', 5000);
+        $product = $this->product();
+        app(InventoryService::class)->setOnHand($product, 3, reason: 'Carga inicial');
+
+        $this->mock(\App\Services\ElToque\RatesService::class, function ($mock): void {
+            $mock->shouldReceive('latest')->andReturn([
+                'available' => true, 'configured' => true, 'rates' => ['USD' => 400.00],
+                'updated_at' => '2026-12-11 12:00',
+            ]);
+        });
+
+        Livewire::actingAs($user)
+            ->test(PosSales::class)
+            ->call('addProduct', $product->id)
+            ->set('cashTenderCurrency', 'USD')
+            ->set('cashReceivedAmount', '0.02')
+            ->assertSee('Efectivo insuficiente')
+            ->assertSee('0.01')
+            ->assertDontSee('12.48');
+    }
+
     public function test_exchange_widget_displays_usd_rate_only(): void
     {
         Cache::forget('eltoque.rates.latest');
