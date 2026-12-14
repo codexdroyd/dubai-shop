@@ -354,6 +354,37 @@ class PosSalesInterfaceTest extends TestCase
         ]);
     }
 
+    public function test_cup_tender_conversion_uses_eltoque_usd_rate_plus_ten_like_pos_retail_pricing(): void
+    {
+        $user = $this->cashier();
+        $terminal = $this->terminal();
+        $session = app(PosCashSessionService::class)->open($terminal, $user->id, 'USD', 5000);
+        $product = $this->product();
+        $product->update(['currency' => 'USD', 'price_amount' => 1800]);
+        app(InventoryService::class)->setOnHand($product, 3, reason: 'Carga inicial');
+        $method = PaymentMethod::query()->where('driver', 'cash_on_delivery')->where('is_enabled', true)->firstOrFail();
+
+        $this->mock(\\App\\Services\\ElToque\\RatesService::class, function ($mock): void {
+            $mock->shouldReceive('latest')->andReturn([
+                'available' => true, 'configured' => true, 'rates' => ['USD' => 970.00],
+                'updated_at' => '2026-12-14 12:00',
+            ]);
+        });
+
+        $order = app(\\App\\Services\\Pos\\PosSaleService::class)->sell(
+            $session, $user->id, [['product_id' => $product->id, 'quantity' => 1]], $method->id, [],
+            ['cash_received_amount' => 17640, 'cash_tender_currency' => 'CUP'],
+        );
+
+        $this->assertSame(1800, $order->total_amount);
+        $payment = $order->payments()->firstOrFail();
+        $this->assertSame('CUP', $payment->metadata['cash_tender_currency']);
+        $this->assertSame(17640, $payment->metadata['cash_due_tender_amount']);
+        $this->assertDatabaseHas('pos_cash_movements', [
+            'pos_cash_session_id' => $session->id, 'currency' => 'CUP', 'amount' => 17640,
+        ]);
+    }
+
     public function test_sale_service_rejects_unknown_cash_tender_currency(): void
     {
         $user = $this->cashier();
