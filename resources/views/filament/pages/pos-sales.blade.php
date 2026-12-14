@@ -517,7 +517,6 @@
         .pos-tablet .pos-cart > section:first-child { max-height: 42dvh; display: flex; flex-direction: column; }
         .pos-tablet .pos-cart > section:first-child > div:nth-child(2) { min-height: 0; max-height: 13dvh; overflow-y: auto; }
         .pos-tablet .pos-cart > section:first-child > div:last-child { min-height: 0; overflow-y: auto; }
-        .pos-tablet .pos-cart > section:not(:first-child) { display: none; }
         .pos-tablet .pos-products { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .4rem; }
         .pos-tablet .pos-products article { border-radius: .65rem; }
         .pos-tablet .pos-products article > div:first-child { aspect-ratio: 1 / 1; }
