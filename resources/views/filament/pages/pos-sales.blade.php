@@ -64,7 +64,9 @@
                 @endif
             </section>
         @else
-            <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-500/30 bg-gradient-to-r from-gray-950 to-gray-900 px-2 py-1.5 text-white shadow-lg">
+            <div class="pos-workspace grid items-start gap-3 md:grid-cols-[minmax(0,1fr)_300px] xl:grid-cols-[minmax(0,1fr)_340px]">
+                <section class="pos-catalog min-w-0 space-y-2">
+                                <div class="pos-info-header flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-500/30 bg-gradient-to-r from-gray-950 to-gray-900 px-2 py-1.5 text-white shadow-lg">
                 <div class="flex items-center gap-2">
                     <div class="rounded-lg bg-amber-400/15 p-2 text-amber-300"><x-heroicon-o-shopping-bag class="h-5 w-5" /></div>
                     <div>
@@ -131,8 +133,6 @@
                 </div>
             </div>
 
-            <div class="pos-workspace grid items-start gap-3 md:grid-cols-[minmax(0,1fr)_300px] xl:grid-cols-[minmax(0,1fr)_340px]">
-                <section class="pos-catalog min-w-0 space-y-2">
                     <div class="flex gap-2">
                         <label class="relative min-w-0 flex-1">
                             <x-heroicon-o-magnifying-glass class="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-400" />
@@ -501,6 +501,13 @@
     .pos-tablet .pos-cart { min-width: 0; }
     .pos-tablet .pos-cart > section:first-child { min-height: 0; }
     .pos-tablet .pos-cart .pos-cart-items { min-height: 0; overflow: auto; }
+    .pos-tablet .pos-info-header { min-width: 0; width: 100%; }
+    .pos-tablet .pos-info-header > .flex:last-child { min-width: 0; }
+    @media (min-width: 700px) and (max-width: 1050px) {
+        .pos-tablet .pos-info-header { align-items: stretch; }
+        .pos-tablet .pos-info-header > .flex:last-child { width: 100%; justify-content: flex-start; }
+        .pos-tablet .pos-info-header section[aria-label] { width: 100%; min-width: 0; }
+    }
     @media (min-width: 700px) {
         .pos-tablet { height: calc(100dvh - 10rem); max-height: calc(100dvh - 10rem); display: flex; flex-direction: column; }
         .pos-tablet .pos-workspace { flex: 1; min-height: 0; grid-template-columns: minmax(0, 1fr) clamp(290px, 27vw, 360px); overflow: hidden; }
