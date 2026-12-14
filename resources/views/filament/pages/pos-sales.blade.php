@@ -56,7 +56,6 @@
                         <label class="block text-sm font-medium">{{ __('Turno / jornada') }}
                                 <input type="text" maxlength="120" wire:model="shiftLabel" placeholder="{{ __('Ej. Mañana · Turno 1') }}" class="fi-input mt-1 w-full rounded-lg border-gray-300 dark:border-gray-700 dark:bg-gray-950">
                             </label>
-                        </div>
                         <button type="submit" class="fi-btn fi-btn-color-primary w-full justify-center" wire:loading.attr="disabled">
                             <x-heroicon-o-lock-open class="h-4 w-4" /> {{ __('Abrir caja y comenzar') }}
                         </button>
