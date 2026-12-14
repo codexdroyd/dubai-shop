@@ -17,9 +17,6 @@ class GmailZelleNotificationMonitorTest extends TestCase
         ]);
 
         Http::fake([
-            'gmail.googleapis.com/gmail/v1/users/me/messages*' => Http::response([
-                'messages' => [['id' => 'msg-123', 'threadId' => 'thread-123']],
-            ]),
             'gmail.googleapis.com/gmail/v1/users/me/messages/msg-123*' => Http::response([
                 'id' => 'msg-123',
                 'threadId' => 'thread-123',
@@ -29,6 +26,9 @@ class GmailZelleNotificationMonitorTest extends TestCase
                     ['name' => 'Subject', 'value' => 'Payment received'],
                     ['name' => 'Date', 'value' => 'Mon, 14 Dec 2026 12:00:00 +0000'],
                 ]],
+            ]),
+            'gmail.googleapis.com/gmail/v1/users/me/messages' => Http::response([
+                'messages' => [['id' => 'msg-123', 'threadId' => 'thread-123']],
             ]),
         ]);
 
@@ -53,7 +53,7 @@ class GmailZelleNotificationMonitorTest extends TestCase
     {
         config(['services.gmail_zelle.access_token' => 'test-oauth-token']);
         Http::fake([
-            'gmail.googleapis.com/gmail/v1/users/me/messages*' => Http::response(['messages' => []]),
+            'gmail.googleapis.com/gmail/v1/users/me/messages' => Http::response(['messages' => []]),
         ]);
 
         app(GmailZelleNotificationMonitor::class)->candidates(1000);
