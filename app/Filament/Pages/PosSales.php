@@ -47,6 +47,8 @@ class PosSales extends Page
     public string $zelleTransferDate = '';
     public $zelleProof = null;
     public string $openingAmount = '0.00';
+    public string $openingAmountCUP = '0.00';
+    public string $openingAmountUSD = '0.00';
     public string $shiftLabel = '';
     public string $cashMovementType = PosCashMovement::TYPE_CASH_IN;
     public string $cashMovementAmount = '';
@@ -521,19 +523,23 @@ class PosSales extends Page
             throw ValidationException::withMessages(['terminalId' => __('Selecciona un terminal autorizado y activo.')]);
         }
 
-        $amount = $this->parseAmount($this->openingAmount, 'openingAmount', allowZero: true);
+        $amountCUP = $this->parseAmount($this->openingAmountCUP, 'openingAmountCUP', allowZero: true);
+        $amountUSD = $this->parseAmount($this->openingAmountUSD, 'openingAmountUSD', allowZero: true);
         $session = app(PosCashSessionService::class)->open(
             $terminal,
             auth()->id(),
             'CUP',
-            $amount,
+            $amountCUP,
             null,
             $this->shiftLabel,
+            $amountUSD,
         );
 
         $this->cashSessionId = $session->id;
         $this->cart = [];
         $this->shiftLabel = '';
+        $this->openingAmountCUP = '0.00';
+        $this->openingAmountUSD = '0.00';
         $this->paymentMethodId = $this->cashPaymentMethods()->first()?->id;
 
         Notification::make()->success()->title(__('Caja abierta'))->body(__('El terminal está listo para vender.'))->send();
