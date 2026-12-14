@@ -32,7 +32,8 @@ class GmailZelleNotificationMonitor
                 continue;
             }
 
-            $detail = $client->get('messages/'.rawurlencode((string) $message['id']), [
+            $messageId = (string) $message['id'];
+            $detail = $client->get('messages/'.rawurlencode($messageId), [
                 'format' => 'metadata',
                 'metadataHeaders' => ['From', 'Subject', 'Date'],
             ])->throw()->json();
@@ -41,8 +42,8 @@ class GmailZelleNotificationMonitor
                 ->mapWithKeys(fn (array $header): array => [strtolower((string) ($header['name'] ?? '')) => (string) ($header['value'] ?? '')]);
 
             $candidates[] = [
-                'id' => (string) $detail['id'],
-                'thread_id' => (string) ($detail['threadId'] ?? ''),
+                'id' => (string) ($detail['id'] ?? $messageId),
+                'thread_id' => (string) ($detail['threadId'] ?? $message['threadId'] ?? ''),
                 'date' => $headers->get('date'),
                 'from' => $headers->get('from'),
                 'subject' => $headers->get('subject'),
