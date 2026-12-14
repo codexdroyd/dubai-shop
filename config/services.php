@@ -41,6 +41,11 @@ return [
         'base_url' => env('ELTOQUE_API_BASE_URL', 'https://tasas.eltoque.com'),
     ],
 
+    'gmail_zelle' => [
+        'access_token' => env('GMAIL_ZELLE_ACCESS_TOKEN'),
+        'query' => env('GMAIL_ZELLE_QUERY', 'from:(zelle OR notifications@zelle.com) newer_than:14d'),
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),
