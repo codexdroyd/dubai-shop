@@ -46,7 +46,6 @@ class PosSales extends Page
     public string $zelleReference = '';
     public string $zelleTransferDate = '';
     public $zelleProof = null;
-    public string $openingCurrency = 'CUP';
     public string $openingAmount = '0.00';
     public string $shiftLabel = '';
     public string $cashMovementType = PosCashMovement::TYPE_CASH_IN;
@@ -193,7 +192,6 @@ class PosSales extends Page
 
         return Product::query()
             ->where('status', Product::STATUS_ACTIVE)
-            ->where('currency', $session->currency)
             ->when(trim($this->search) !== '', fn (Builder $query) => $query->where(fn (Builder $search) => $search
                 ->where('name', 'like', '%'.trim($this->search).'%')
                 ->orWhere('sku', 'like', '%'.trim($this->search).'%')
@@ -266,7 +264,6 @@ class PosSales extends Page
         $product = Product::query()
             ->whereKey($productId)
             ->where('status', Product::STATUS_ACTIVE)
-            ->where('currency', $session->currency)
             ->with(['variants' => fn (Relation $query) => $query->where('is_active', true)])
             ->firstOrFail();
 
@@ -282,6 +279,12 @@ class PosSales extends Page
             if (! $variant) {
                 throw ValidationException::withMessages(['cart' => __('La variante seleccionada no está disponible.')]);
             }
+        }
+
+        $cartCurrency = $this->cartItems()[0]['product']->currency ?? null;
+        if ($cartCurrency !== null && $cartCurrency !== $product->currency) {
+            Notification::make()->warning()->title(__('Una venta solo puede contener productos de una moneda.'))->body(__('Vacía el carrito antes de cambiar entre CUP y USD.'))->send();
+            return;
         }
 
         $key = $product->id.':'.($variant?->id ?? 0);
@@ -362,7 +365,7 @@ class PosSales extends Page
         $variant = ProductVariant::query()
             ->where(fn (Builder $query) => $query->where('barcode', $code)->orWhere('sku', $code))
             ->where('is_active', true)
-            ->whereHas('product', fn (Builder $query) => $query->where('status', Product::STATUS_ACTIVE)->where('currency', $session->currency))
+            ->whereHas('product', fn (Builder $query) => $query->where('status', Product::STATUS_ACTIVE))
             ->first();
         if ($variant) {
             $this->addProduct($variant->product_id, $variant->id);
@@ -373,7 +376,6 @@ class PosSales extends Page
         $product = Product::query()
             ->where(fn (Builder $query) => $query->where('barcode', $code)->orWhere('sku', $code))
             ->where('status', Product::STATUS_ACTIVE)
-            ->where('currency', $session->currency)
             ->first();
         if (! $product) {
             Notification::make()->warning()->title(__('Código no encontrado'))->body(__('No hay un producto o variante activa con ese código en esta moneda.'))->send();
@@ -512,10 +514,6 @@ class PosSales extends Page
     {
         $this->authorizeCashierPermission('pos_cash_sessions.create');
 
-        if (! in_array($this->openingCurrency, ['CUP', 'USD'], true)) {
-            throw ValidationException::withMessages(['openingCurrency' => __('Selecciona una moneda admitida.')]);
-        }
-
         $terminal = $this->terminalId ? $this->availableTerminals()->firstWhere('id', $this->terminalId) : null;
 
         if (! $terminal) {
@@ -526,7 +524,7 @@ class PosSales extends Page
         $session = app(PosCashSessionService::class)->open(
             $terminal,
             auth()->id(),
-            $this->openingCurrency,
+            'CUP',
             $amount,
             null,
             $this->shiftLabel,
