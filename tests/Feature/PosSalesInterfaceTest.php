@@ -116,8 +116,8 @@ class PosSalesInterfaceTest extends TestCase
         Livewire::actingAs($user)
             ->test(PosSales::class)
             ->set('terminalId', $terminal->id)
-            ->set('openingCurrency', 'CUP')
-            ->set('openingAmount', '500.00')
+            ->set('openingAmountCUP', '500.00')
+            ->set('openingAmountUSD', '20.00')
             ->call('openCashSession')
             ->assertSet('cashSessionId', fn ($id) => $id !== null)
             ->assertHasNoErrors();
@@ -128,6 +128,7 @@ class PosSalesInterfaceTest extends TestCase
             'status' => 'open',
             'currency' => 'CUP',
             'opening_cash_amount' => 50000,
+            'opening_cash_by_currency' => json_encode(['CUP' => 50000, 'USD' => 2000]),
         ]);
     }
 
