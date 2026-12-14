@@ -16,3 +16,10 @@ Schedule::command('social-publicator:dispatch-outbox')
         && filled(config('services.social_publicator.webhook_url'))
         && filled(config('services.social_publicator.webhook_key_id'))
         && filled(config('services.social_publicator.webhook_secret')));
+
+Schedule::command('zelle:gmail-sync --limit=50')
+    ->everyMinute()
+    ->withoutOverlapping()
+    ->when(fn (): bool => filled(config('services.gmail_zelle.refresh_token'))
+        && filled(config('services.gmail_zelle.client_id'))
+        && filled(config('services.gmail_zelle.client_secret')));
