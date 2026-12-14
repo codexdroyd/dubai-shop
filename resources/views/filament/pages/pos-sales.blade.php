@@ -35,7 +35,7 @@
                     <form wire:submit="openCashSession" class="space-y-4">
                         <div>
                             <label class="mb-1 block text-sm font-medium">{{ __('Terminal') }}</label>
-                            <select id="pos-terminal" wire:model="terminalId" class="fi-input w-full rounded-lg border-gray-300 dark:border-gray-700 dark:bg-gray-950" required>
+                            <select id="pos-terminal" wire:model="terminalId" class="fi-input pos-select w-full rounded-lg border-gray-300 dark:border-gray-700 dark:bg-gray-950" required>
                                 <option value="">{{ __('Selecciona un terminal') }}</option>
                                 @foreach ($this->availableTerminals() as $terminal)
                                     <option value="{{ $terminal->id }}">{{ $terminal->name }} · {{ $terminal->location->name }} · {{ $terminal->warehouse->name }}</option>
@@ -45,16 +45,16 @@
                         </div>
                         <div class="grid gap-4 sm:grid-cols-2">
                             <label class="block text-sm font-medium">{{ __('Moneda') }}
-                                <select wire:model="openingCurrency" class="fi-input mt-1 w-full rounded-lg border-gray-300 dark:border-gray-700 dark:bg-gray-950">
+                                <select wire:model="openingCurrency" class="fi-input pos-select mt-1 w-full rounded-lg border-gray-300 dark:border-gray-700 dark:bg-gray-950">
                                     <option value="CUP">CUP</option><option value="USD">USD</option>
                                 </select>
                             </label>
                             <label class="block text-sm font-medium">{{ __('Fondo inicial') }}
-                                <input type="number" min="0" step="0.01" wire:model="openingAmount" class="fi-input mt-1 w-full rounded-lg border-gray-300 dark:border-gray-700 dark:bg-gray-950">
+                                <input type="number" min="0" step="0.01" wire:model="openingAmount" class="fi-input pos-select mt-1 w-full rounded-lg border-gray-300 dark:border-gray-700 dark:bg-gray-950">
                                 @error('openingAmount') <p class="mt-1 text-sm text-danger-600">{{ $message }}</p> @enderror
                             </label>
                             <label class="block text-sm font-medium">{{ __('Turno / jornada') }}
-                                <input type="text" maxlength="120" wire:model="shiftLabel" placeholder="{{ __('Ej. Mañana · Turno 1') }}" class="fi-input mt-1 w-full rounded-lg border-gray-300 dark:border-gray-700 dark:bg-gray-950">
+                                <input type="text" maxlength="120" wire:model="shiftLabel" placeholder="{{ __('Ej. Mañana · Turno 1') }}" class="fi-input pos-select mt-1 w-full rounded-lg border-gray-300 dark:border-gray-700 dark:bg-gray-950">
                             </label>
                         </div>
                         <button type="submit" class="fi-btn fi-btn-color-primary w-full justify-center" wire:loading.attr="disabled">
@@ -117,7 +117,7 @@
                         @endif
                     </section>
                     @if ($sessions->count() > 1)
-                        <select wire:model.live="cashSessionId" class="rounded-lg border border-white/20 bg-gray-900 px-3 py-2 text-sm text-white">
+                        <select wire:model.live="cashSessionId" class="pos-select min-w-0 max-w-full rounded-lg border border-white/20 bg-gray-900 px-3 py-2 text-sm text-white">
                             @foreach ($sessions as $openSession)
                                 <option value="{{ $openSession->id }}">{{ $openSession->terminal->name }} · {{ $openSession->currency }}</option>
                             @endforeach
@@ -138,7 +138,7 @@
                             <x-heroicon-o-magnifying-glass class="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-400" />
                             <input type="search" wire:model.live.debounce.300ms="search" wire:keydown.enter.prevent="scanBarcode" x-ref="posSearch" placeholder="{{ __('Buscar por nombre o SKU…') }}" class="fi-input w-full rounded-lg border-gray-300 py-2 pl-9 text-sm dark:border-gray-700 dark:bg-gray-900">
                         </label>
-                        <select wire:model.live="categoryId" class="fi-input w-36 shrink-0 rounded-lg border-gray-300 text-sm dark:border-gray-700 dark:bg-gray-900">
+                        <select wire:model.live="categoryId" class="fi-input pos-select pos-category-select w-36 shrink-0 rounded-lg border-gray-300 text-sm dark:border-gray-700 dark:bg-gray-900">
                             <option value="">{{ __('Todas las categorías') }}</option>
                             @foreach ($categories as $category)
                                 <option value="{{ $category->id }}">{{ $category->name }}</option>
@@ -196,7 +196,7 @@
                                             @endif
                                         </div>
                                         @if ($product->variants->isNotEmpty())
-                                            <select wire:model.live="variantSelections.{{ $product->id }}" class="fi-input mt-2 w-full rounded-lg border-gray-300 text-xs dark:border-gray-700 dark:bg-gray-950">
+                                            <select wire:model.live="variantSelections.{{ $product->id }}" class="fi-input pos-select mt-2 w-full rounded-lg border-gray-300 text-xs dark:border-gray-700 dark:bg-gray-950">
                                                 <option value="">{{ __('Seleccionar variante') }}</option>
                                                 @foreach ($product->variants as $variant)
                                                     <option value="{{ $variant->id }}">{{ $variant->name }} · {{ $this->formatMoney((int) ($variant->price_amount ?? $product->price_amount), $product->currency) }}</option>
@@ -268,7 +268,7 @@
                             @endif
                             <div class="flex items-center justify-between border-t border-dashed border-gray-200 pt-3 text-base font-bold dark:border-gray-700"><span>{{ __('Total a cobrar') }}</span><span class="text-xl text-amber-600 dark:text-amber-400">{{ $this->formatMoney($this->cartTotal(), $session->currency) }}</span></div>
                             <label class="block text-xs font-medium text-gray-500">{{ __('Método de cobro') }}
-                                <select wire:model="paymentMethodId" class="fi-input mt-1 w-full rounded-lg border-gray-300 text-sm dark:border-gray-700 dark:bg-gray-950">
+                                <select wire:model="paymentMethodId" class="fi-input pos-select mt-1 w-full rounded-lg border-gray-300 text-sm dark:border-gray-700 dark:bg-gray-950">
                                     @foreach ($this->paymentMethods() as $method)
                                         <option value="{{ $method->id }}">{{ $method->name }}</option>
                                     @endforeach
@@ -316,8 +316,8 @@
                             @elseif ($this->selectedPaymentMethod()?->driver === 'zelle_manual')
                                 <div class="space-y-2 rounded-xl border border-amber-500/30 bg-amber-50/50 p-3 dark:bg-amber-500/5">
                                     <p class="text-xs font-semibold text-amber-700 dark:text-amber-300">{{ __('Pago Zelle · requiere validación antes de entregar') }}</p>
-                                    <input wire:model="zelleReference" placeholder="{{ __('Referencia de transferencia') }}" class="fi-input w-full rounded-lg border-gray-300 text-sm dark:border-gray-700 dark:bg-gray-950">
-                                    <input type="date" wire:model="zelleTransferDate" class="fi-input w-full rounded-lg border-gray-300 text-sm dark:border-gray-700 dark:bg-gray-950">
+                                    <input wire:model="zelleReference" placeholder="{{ __('Referencia de transferencia') }}" class="fi-input pos-select w-full rounded-lg border-gray-300 text-sm dark:border-gray-700 dark:bg-gray-950">
+                                    <input type="date" wire:model="zelleTransferDate" class="fi-input pos-select w-full rounded-lg border-gray-300 text-sm dark:border-gray-700 dark:bg-gray-950">
                                     <input type="file" wire:model="zelleProof" accept=".jpg,.jpeg,.png,.pdf" class="fi-input w-full text-sm">
                                     @error('zelleReference') <p class="text-sm text-danger-600">{{ $message }}</p> @enderror
                                     @error('zelleTransferDate') <p class="text-sm text-danger-600">{{ $message }}</p> @enderror
@@ -486,6 +486,10 @@
 <style>
     /* POS: workspace adaptativo; evita scroll de página y mantiene scroll solo en paneles de datos extensos. */
     .pos-tablet { min-width: 0; }
+    .pos-tablet select.pos-select { box-sizing: border-box; min-width: 0; max-width: 100%; min-height: 2.5rem; line-height: 1.25; font-weight: 500; padding-top: .55rem; padding-bottom: .55rem; text-overflow: ellipsis; }
+    .pos-tablet select.pos-select option { max-width: 100%; white-space: normal; }
+    .pos-tablet .pos-category-select { width: clamp(7.5rem, 24vw, 11rem); }
+    @media (max-width: 420px) { .pos-tablet .pos-category-select { width: 8rem; font-size: .75rem; padding-left: .5rem; padding-right: 1.75rem; } }
     .pos-tablet .pos-workspace { min-height: 0; }
     .pos-tablet .pos-products { align-content: start; }
     .pos-tablet .pos-cart { min-width: 0; }
