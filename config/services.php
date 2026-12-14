@@ -43,6 +43,10 @@ return [
 
     'gmail_zelle' => [
         'access_token' => env('GMAIL_ZELLE_ACCESS_TOKEN'),
+        'refresh_token' => env('GMAIL_ZELLE_REFRESH_TOKEN'),
+        'client_id' => env('GMAIL_ZELLE_CLIENT_ID'),
+        'client_secret' => env('GMAIL_ZELLE_CLIENT_SECRET'),
+        'token_url' => env('GMAIL_ZELLE_TOKEN_URL', 'https://oauth2.googleapis.com/token'),
         'query' => env('GMAIL_ZELLE_QUERY', 'from:(zelle OR notifications@zelle.com) newer_than:14d'),
     ],
 
