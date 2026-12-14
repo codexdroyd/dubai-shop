@@ -112,7 +112,11 @@ class PosSaleService
                     if (! ($ratesSnapshot['available'] ?? false) || ! is_numeric($rate) || (float) $rate <= 0) {
                         throw ValidationException::withMessages(['cash_tender_currency' => 'No hay una tasa vigente y válida de elTOQUE para '.$code.'.']);
                     }
-                    return (float) $rate;
+
+                    // POS retail pricing uses the elTOQUE USD rate + 10 CUP per USD.
+                    // Tender conversion must use the same effective rate, or a sale
+                    // priced in CUP can reconcile short when a USD session is paid in CUP.
+                    return $code === 'USD' ? (float) $rate + 10.0 : (float) $rate;
                 };
                 $sessionRate = $rateFor($currency);
                 $tenderRate = $rateFor($cashTenderCurrency);
