@@ -66,74 +66,71 @@
         @else
             <div class="pos-workspace grid items-start gap-3 md:grid-cols-[minmax(0,1fr)_300px] xl:grid-cols-[minmax(0,1fr)_340px]">
                 <section class="pos-catalog min-w-0 space-y-2">
-                                <div class="pos-info-header flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-500/30 bg-gradient-to-r from-gray-950 to-gray-900 px-2 py-1.5 text-white shadow-lg">
-                <div class="flex items-center gap-2">
-                    <div class="rounded-lg bg-amber-400/15 p-2 text-amber-300"><x-heroicon-o-shopping-bag class="h-5 w-5" /></div>
-                    <div>
-                        <p class="text-[10px] font-semibold uppercase tracking-wide text-amber-300">{{ __('Clásico Dubai · POS') }}</p>
-                        <h2 class="text-sm font-semibold leading-tight">{{ $session->terminal->name }}</h2>
-                        <p class="text-[10px] text-gray-300">{{ $session->terminal->location->name }} · {{ $session->terminal->warehouse->name }} · {{ $session->shift_label ?: __('Turno sin nombre') }}</p>
-                        @if (($cashLimit = $session->terminal->cashLimitFor($session->currency)) !== null)
-                            <p class="mt-1 text-[11px] text-amber-200">{{ __('Límite de efectivo') }}: {{ number_format($cashLimit / 100, 2) }} {{ $session->currency }}</p>
-                        @endif
-                    </div>
-                </div>
-                <div class="flex flex-wrap items-center gap-2">
-                    <section aria-label="{{ __('Tasa de cambio elTOQUE') }}" class="w-[170px] min-w-[170px] shrink-0 overflow-hidden rounded-xl border border-amber-400/25 bg-gray-950/90 shadow-sm">
-                        <div class="flex items-center justify-between gap-2 border-b border-white/10 px-3 py-2">
-                            <div class="flex items-center gap-2">
-                                <span class="inline-flex h-2 w-2 rounded-full {{ ($elToqueRates['stale'] ?? false) ? 'bg-amber-400' : (($elToqueRates['available'] ?? false) ? 'bg-emerald-400' : 'bg-red-400') }}"></span>
-                                <p class="text-[10px] font-bold uppercase tracking-[0.14em] text-amber-300">{{ __('elTOQUE') }}</p>
-                            </div>
-                            <span class="rounded-full bg-white/5 px-1.5 py-0.5 text-[9px] font-medium text-gray-400">{{ __('TASA REF.') }}</span>
-                        </div>
-                        @if ($elToqueRates['available'] && isset($elToqueRates['rates']['USD']))
-                            <div class="px-3 py-2.5">
-                                <div class="flex items-center justify-between gap-3">
-                                    <div>
-                                        <p class="text-[10px] font-medium uppercase tracking-wide text-gray-400">{{ __('USD → CUP') }}</p>
-                                        <p class="mt-0.5 text-[9px] text-gray-500">{{ __('Por cada dólar') }}</p>
-                                    </div>
-                                    <p class="whitespace-nowrap text-xl font-extrabold leading-none tracking-tight tabular-nums text-white">{{ number_format((float) $elToqueRates['rates']['USD'], 2) }} <span class="text-[10px] font-semibold text-amber-300">CUP</span></p>
-                                </div>
-                                <div class="mt-2 flex items-center justify-between gap-2 border-t border-white/10 pt-2">
-                                    <span class="text-[9px] text-gray-500">{{ __('Actualizada') }}</span>
-                                    <span class="text-[9px] font-medium tabular-nums text-gray-300">{{ $elToqueRates['updated_at'] }}</span>
-                                </div>
-                                @if ($elToqueRates['stale'] ?? false)
-                                    <p class="mt-1.5 text-[9px] font-semibold leading-snug text-amber-300">{{ __('Dato en caché · servicio temporalmente sin respuesta') }}</p>
-                                @else
-                                    <p class="mt-1.5 text-[9px] text-emerald-300">{{ __('Tasa disponible') }}</p>
+                                <header class="pos-info-header grid min-w-0 grid-cols-1 gap-2 rounded-xl border border-amber-500/30 bg-gradient-to-r from-gray-950 to-gray-900 p-2 text-white shadow-lg">
+                    <div class="pos-header-identity flex min-w-0 items-center gap-2">
+                        <div class="shrink-0 rounded-lg bg-amber-400/15 p-2 text-amber-300"><x-heroicon-o-shopping-bag class="h-5 w-5" /></div>
+                        <div class="min-w-0 flex-1">
+                            <p class="text-[10px] font-semibold uppercase tracking-wide text-amber-300">{{ __('Clásico Dubai · POS') }}</p>
+                            <h2 class="truncate text-sm font-semibold leading-tight">{{ $session->terminal->name }}</h2>
+                            <p class="truncate text-[10px] text-gray-300">{{ $session->terminal->location->name }} · {{ $session->terminal->warehouse->name }}</p>
+                            <p class="truncate text-[10px] text-gray-400">{{ $session->shift_label ?: __('Turno sin nombre') }}
+                                @if (($cashLimit = $session->terminal->cashLimitFor($session->currency)) !== null)
+                                    <span class="text-amber-200"> · {{ __('Límite') }}: {{ number_format($cashLimit / 100, 2) }} {{ $session->currency }}</span>
                                 @endif
-                            </div>
-                        @elseif (! $elToqueRates['configured'])
-                            <div class="px-3 py-3">
-                                <p class="text-xs font-semibold text-amber-200">{{ __('Tasa no configurada') }}</p>
-                                <p class="mt-1 text-[10px] leading-snug text-gray-400">{{ __('Añade ELTOQUE_API_TOKEN para consultar el cambio.') }}</p>
-                            </div>
-                        @else
-                            <div class="px-3 py-3">
-                                <p class="text-xs font-semibold text-gray-300">{{ __('Tasa temporalmente no disponible') }}</p>
-                                <p class="mt-1 text-[10px] leading-snug text-gray-500">{{ __('Se volverá a consultar automáticamente.') }}</p>
-                            </div>
-                        @endif
-                    </section>
-                    @if ($sessions->count() > 1)
-                        <select wire:model.live="cashSessionId" class="pos-select min-w-0 max-w-full rounded-lg border border-white/20 bg-gray-900 px-3 py-2 text-sm text-white">
-                            @foreach ($sessions as $openSession)
-                                <option value="{{ $openSession->id }}">{{ $openSession->terminal->name }} · {{ $openSession->currency }}</option>
-                            @endforeach
-                        </select>
-                    @endif
-                    <div class="rounded-lg border border-white/15 bg-white/5 px-2 py-1.5 text-right">
-                        <p class="text-[11px] uppercase tracking-wide text-gray-400">{{ __('Efectivo esperado') }}</p>
-                        @php($expectedCashByCurrency = $this->cashBalanceByCurrency($session))
-                        <p class="font-semibold tabular-nums">{{ $this->formatMoney($expectedCashByCurrency['USD'] ?? 0, 'USD') }}</p>
-                        <p class="font-semibold tabular-nums">{{ $this->formatMoney($expectedCashByCurrency['CUP'] ?? 0, 'CUP') }}</p>
+                            </p>
+                            @if ($sessions->count() > 1)
+                                <select wire:model.live="cashSessionId" aria-label="{{ __('Seleccionar caja') }}" class="pos-select mt-1 max-w-full rounded-md border border-white/20 bg-gray-900 px-2 py-1 text-[10px] text-white">
+                                    @foreach ($sessions as $openSession)
+                                        <option value="{{ $openSession->id }}">{{ $openSession->terminal->name }} · {{ $openSession->currency }}</option>
+                                    @endforeach
+                                </select>
+                            @endif
+                        </div>
                     </div>
-                    <span class="rounded-full bg-emerald-400/15 px-3 py-1 text-xs font-semibold text-emerald-300">{{ __('Caja abierta') }}</span>
-                </div>
-            </div>
+
+                    <div class="pos-header-metrics grid min-w-0 grid-cols-2 gap-2">
+                        <section aria-label="{{ __('Tasa de cambio elTOQUE') }}" class="pos-header-rate flex min-w-0 flex-col justify-center rounded-lg border border-amber-400/25 bg-gray-950/80 px-3 py-2">
+                            <div class="flex items-center gap-1.5">
+                                <span class="inline-flex h-2 w-2 shrink-0 rounded-full {{ ($elToqueRates['stale'] ?? false) ? 'bg-amber-400' : (($elToqueRates['available'] ?? false) ? 'bg-emerald-400' : 'bg-red-400') }}"></span>
+                                <p class="text-[10px] font-bold uppercase tracking-wider text-amber-300">{{ __('elTOQUE · USD/CUP') }}</p>
+                            </div>
+                            @if ($elToqueRates['available'] && isset($elToqueRates['rates']['USD']))
+                                <p class="mt-1 whitespace-nowrap text-lg font-extrabold leading-none tabular-nums">{{ number_format((float) $elToqueRates['rates']['USD'], 2) }} <span class="text-[10px] font-semibold text-amber-300">CUP</span></p>
+                                <p class="mt-1 truncate text-[9px] text-gray-400">{{ __('Actualizada') }} · {{ $elToqueRates['updated_at'] }}</p>
+                                @if ($elToqueRates['stale'])
+                                    <p class="text-[9px] font-medium text-amber-300">{{ __('Dato en caché') }}</p>
+                                @endif
+                            @elseif (! $elToqueRates['configured'])
+                                <p class="mt-1 text-xs font-semibold text-amber-200">{{ __('Tasa no configurada') }}</p>
+                                <p class="text-[9px] text-gray-400">{{ __('Configura ELTOQUE_API_TOKEN') }}</p>
+                            @else
+                                <p class="mt-1 text-xs font-semibold text-gray-300">{{ __('Tasa no disponible') }}</p>
+                                <p class="text-[9px] text-gray-500">{{ __('Se reintentará automáticamente') }}</p>
+                            @endif
+                        </section>
+
+                        <section aria-label="{{ __('Efectivo esperado por moneda') }}" class="pos-header-cash flex min-w-0 flex-col justify-center rounded-lg border border-white/15 bg-white/5 px-3 py-2">
+                            <p class="text-[10px] font-semibold uppercase tracking-wider text-gray-400">{{ __('Efectivo esperado') }}</p>
+                            @php($expectedCashByCurrency = $this->cashBalanceByCurrency($session))
+                            <div class="mt-1 flex items-baseline justify-between gap-2">
+                                <span class="text-[10px] font-bold text-emerald-300">USD</span>
+                                <span class="truncate text-sm font-bold tabular-nums">{{ $this->formatMoney($expectedCashByCurrency['USD'] ?? 0, 'USD') }}</span>
+                            </div>
+                            <div class="flex items-baseline justify-between gap-2">
+                                <span class="text-[10px] font-bold text-amber-300">CUP</span>
+                                <span class="truncate text-sm font-bold tabular-nums">{{ $this->formatMoney($expectedCashByCurrency['CUP'] ?? 0, 'CUP') }}</span>
+                            </div>
+                        </section>
+
+                        <div class="pos-header-status col-span-2 flex items-center justify-between gap-2 rounded-lg border border-emerald-400/20 bg-emerald-400/10 px-3 py-1.5">
+                            <span class="flex items-center gap-2 text-[10px] font-semibold text-emerald-300">
+                                <span class="inline-flex h-2 w-2 rounded-full bg-emerald-400"></span>
+                                {{ __('Caja abierta') }}
+                            </span>
+                            <span class="text-[9px] font-medium uppercase tracking-wider text-emerald-200/70">{{ __('Operativa') }}</span>
+                        </div>
+                    </div>
+                </header>
 
                     <div class="flex gap-2">
                         <label class="relative min-w-0 flex-1">
@@ -506,35 +503,33 @@
     .pos-tablet .pos-cart > section:first-child { min-height: 0; }
     .pos-tablet .pos-cart .pos-cart-items { min-height: 0; overflow: auto; }
     .pos-tablet .pos-info-header { min-width: 0; width: 100%; }
-    .pos-tablet .pos-info-header > .flex:last-child { min-width: 0; }
+    .pos-tablet .pos-header-identity { min-width: 0; }
+    .pos-tablet .pos-header-metrics { min-width: 0; }
+    .pos-tablet .pos-header-rate,
+    .pos-tablet .pos-header-cash { min-width: 0; }
+    .pos-tablet .pos-header-cash span:last-child { text-align: right; }
+    @media (min-width: 700px) {
+        .pos-tablet .pos-info-header {
+            grid-template-columns: minmax(190px, .9fr) minmax(0, 2fr);
+            align-items: stretch;
+            gap: .65rem;
+            padding: .55rem .7rem;
+        }
+        .pos-tablet .pos-header-metrics {
+            grid-template-columns: minmax(145px, 1.1fr) minmax(130px, 1fr);
+            align-content: stretch;
+        }
+        .pos-tablet .pos-header-status { grid-column: 1 / -1; }
+    }
     @media (min-width: 700px) and (max-width: 1050px) {
-        .pos-tablet .pos-info-header { align-items: center; }
-        .pos-tablet .pos-info-header > .flex:last-child {
-            display: flex;
-            width: 100%;
-            min-width: 0;
-            flex-wrap: nowrap;
-            align-items: center;
-            justify-content: space-between;
-            gap: .5rem;
-        }
-        .pos-tablet .pos-info-header section[aria-label] {
-            width: 170px;
-            min-width: 145px;
-            flex: 0 1 170px;
-        }
-        .pos-tablet .pos-info-header > .flex:last-child > select {
-            max-width: 150px;
-            flex: 0 1 150px;
-        }
-        .pos-tablet .pos-info-header > .flex:last-child > div {
-            flex: 0 1 auto;
-            white-space: nowrap;
-        }
-        .pos-tablet .pos-info-header > .flex:last-child > span {
-            flex: 0 0 auto;
-            white-space: nowrap;
-        }
+        .pos-tablet .pos-info-header { gap: .5rem; padding: .45rem .55rem; }
+        .pos-tablet .pos-header-identity { gap: .45rem; }
+        .pos-tablet .pos-header-identity > div:first-child { padding: .4rem; }
+        .pos-tablet .pos-header-metrics { gap: .4rem; }
+        .pos-tablet .pos-header-rate,
+        .pos-tablet .pos-header-cash { padding: .45rem .55rem; }
+        .pos-tablet .pos-header-rate .text-lg { font-size: 1.05rem; }
+        .pos-tablet .pos-header-cash .text-sm { font-size: .78rem; }
     }
     @media (min-width: 700px) {
         .pos-tablet { height: calc(100dvh - 10rem); max-height: calc(100dvh - 10rem); display: flex; flex-direction: column; }
