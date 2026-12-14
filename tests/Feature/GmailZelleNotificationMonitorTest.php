@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Services\Payments\GmailZelleNotificationMonitor;
+use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
 use Tests\TestCase;
@@ -16,21 +17,26 @@ class GmailZelleNotificationMonitorTest extends TestCase
             'services.gmail_zelle.query' => 'from:zelle newer_than:14d',
         ]);
 
-        Http::fake([
-            'gmail.googleapis.com/gmail/v1/users/me/messages/msg-123*' => Http::response([
-                'id' => 'msg-123',
-                'threadId' => 'thread-123',
-                'snippet' => 'Zelle payment notification candidate',
-                'payload' => ['headers' => [
-                    ['name' => 'From', 'value' => 'alerts@example.test'],
-                    ['name' => 'Subject', 'value' => 'Payment received'],
-                    ['name' => 'Date', 'value' => 'Mon, 14 Dec 2026 12:00:00 +0000'],
-                ]],
-            ]),
-            'gmail.googleapis.com/gmail/v1/users/me/messages' => Http::response([
-                'messages' => [['id' => 'msg-123', 'threadId' => 'thread-123']],
-            ]),
-        ]);
+        Http::fake(function (Request $request) {
+            if (str_ends_with($request->url(), '/messages/msg-123')) {
+                return Http::response([
+                    'id' => 'msg-123',
+                    'threadId' => 'thread-123',
+                    'snippet' => 'Zelle payment notification candidate',
+                    'payload' => ['headers' => [
+                        ['name' => 'From', 'value' => 'alerts@example.test'],
+                        ['name' => 'Subject', 'value' => 'Payment received'],
+                        ['name' => 'Date', 'value' => 'Mon, 14 Dec 2026 12:00:00 +0000'],
+                    ]],
+                ]);
+            }
+
+            if (str_ends_with($request->url(), '/messages')) {
+                return Http::response(['messages' => [['id' => 'msg-123', 'threadId' => 'thread-123']]]);
+            }
+
+            return Http::response(['error' => 'Unexpected Gmail API request'], 500);
+        });
 
         $candidates = app(GmailZelleNotificationMonitor::class)->candidates();
 
@@ -52,9 +58,11 @@ class GmailZelleNotificationMonitorTest extends TestCase
     public function test_requested_message_limit_is_clamped(): void
     {
         config(['services.gmail_zelle.access_token' => 'test-oauth-token']);
-        Http::fake([
-            'gmail.googleapis.com/gmail/v1/users/me/messages' => Http::response(['messages' => []]),
-        ]);
+        Http::fake(function (Request $request) {
+            return str_ends_with($request->url(), '/messages')
+                ? Http::response(['messages' => []])
+                : Http::response(['error' => 'Unexpected Gmail API request'], 500);
+        });
 
         app(GmailZelleNotificationMonitor::class)->candidates(1000);
 
