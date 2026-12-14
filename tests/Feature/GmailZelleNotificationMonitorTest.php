@@ -18,7 +18,7 @@ class GmailZelleNotificationMonitorTest extends TestCase
         ]);
 
         Http::fake(function (Request $request) {
-            if (str_ends_with($request->url(), '/messages/msg-123')) {
+            if (str_contains(parse_url($request->url(), PHP_URL_PATH) ?: '', '/messages/msg-123')) {
                 return Http::response([
                     'id' => 'msg-123',
                     'threadId' => 'thread-123',
@@ -31,7 +31,7 @@ class GmailZelleNotificationMonitorTest extends TestCase
                 ]);
             }
 
-            if (str_ends_with($request->url(), '/messages')) {
+            if (str_ends_with(parse_url($request->url(), PHP_URL_PATH) ?: '', '/messages')) {
                 return Http::response(['messages' => [['id' => 'msg-123', 'threadId' => 'thread-123']]]);
             }
 
@@ -59,7 +59,7 @@ class GmailZelleNotificationMonitorTest extends TestCase
     {
         config(['services.gmail_zelle.access_token' => 'test-oauth-token']);
         Http::fake(function (Request $request) {
-            return str_ends_with($request->url(), '/messages')
+            return str_ends_with(parse_url($request->url(), PHP_URL_PATH) ?: '', '/messages')
                 ? Http::response(['messages' => []])
                 : Http::response(['error' => 'Unexpected Gmail API request'], 500);
         });
