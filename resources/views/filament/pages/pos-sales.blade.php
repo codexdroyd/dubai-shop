@@ -44,11 +44,16 @@
                             @error('terminalId') <p class="mt-1 text-sm text-danger-600">{{ $message }}</p> @enderror
                         </div>
                         <div class="grid gap-4 sm:grid-cols-2">
-                            <label class="block text-sm font-medium">{{ __('Fondo inicial (CUP)') }}
-                                <input type="number" min="0" step="0.01" wire:model="openingAmount" class="fi-input mt-1 w-full rounded-lg border-gray-300 dark:border-gray-700 dark:bg-gray-950">
-                                @error('openingAmount') <p class="mt-1 text-sm text-danger-600">{{ $message }}</p> @enderror
+                            <label class="block text-sm font-medium">{{ __('Fondo inicial CUP') }}
+                                <input type="number" min="0" step="0.01" wire:model="openingAmountCUP" class="fi-input mt-1 w-full rounded-lg border-gray-300 dark:border-gray-700 dark:bg-gray-950">
+                                @error('openingAmountCUP') <p class="mt-1 text-sm text-danger-600">{{ $message }}</p> @enderror
                             </label>
-                            <label class="block text-sm font-medium">{{ __('Turno / jornada') }}
+                            <label class="block text-sm font-medium">{{ __('Fondo inicial USD') }}
+                                <input type="number" min="0" step="0.01" wire:model="openingAmountUSD" class="fi-input mt-1 w-full rounded-lg border-gray-300 dark:border-gray-700 dark:bg-gray-950">
+                                @error('openingAmountUSD') <p class="mt-1 text-sm text-danger-600">{{ $message }}</p> @enderror
+                            </label>
+                        </div>
+                        <label class="block text-sm font-medium">{{ __('Turno / jornada') }}
                                 <input type="text" maxlength="120" wire:model="shiftLabel" placeholder="{{ __('Ej. Mañana · Turno 1') }}" class="fi-input mt-1 w-full rounded-lg border-gray-300 dark:border-gray-700 dark:bg-gray-950">
                             </label>
                         </div>
