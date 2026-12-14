@@ -1,8 +1,8 @@
 <?php
 
-namespace App\\Services\\Payments;
+namespace App\Services\Payments;
 
-use App\\Models\\GmailZelleInboxCandidate;
+use App\Models\GmailZelleInboxCandidate;
 
 class GmailZelleInboxSyncService
 {
