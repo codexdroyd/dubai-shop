@@ -127,7 +127,9 @@
                     @endif
                     <div class="rounded-lg border border-white/15 bg-white/5 px-2 py-1.5 text-right">
                         <p class="text-[11px] uppercase tracking-wide text-gray-400">{{ __('Efectivo esperado') }}</p>
-                        <p class="font-semibold tabular-nums">{{ $this->formatMoney($this->cashBalance($session), $session->currency) }}</p>
+                        @php($expectedCashByCurrency = $this->cashBalanceByCurrency($session))
+                        <p class="font-semibold tabular-nums">{{ $this->formatMoney($expectedCashByCurrency['USD'] ?? 0, 'USD') }}</p>
+                        <p class="font-semibold tabular-nums">{{ $this->formatMoney($expectedCashByCurrency['CUP'] ?? 0, 'CUP') }}</p>
                     </div>
                     <span class="rounded-full bg-emerald-400/15 px-3 py-1 text-xs font-semibold text-emerald-300">{{ __('Caja abierta') }}</span>
                 </div>
