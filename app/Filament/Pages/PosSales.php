@@ -731,7 +731,7 @@ class PosSales extends Page
             ->send();
     }
 
-    public function cashBalance(PosCashSession $session): int
+    public function cashBalanceByCurrency(PosCashSession $session): array
     {
         $authorizedSession = $this->openSessions()->firstWhere('id', $session->id);
 
@@ -739,16 +739,28 @@ class PosSales extends Page
             abort(403);
         }
 
-        $totals = $authorizedSession->movements()
-            ->selectRaw('COALESCE(SUM(CASE WHEN type IN (?, ?) THEN amount ELSE 0 END), 0) as cash_in', [
-                PosCashMovement::TYPE_CASH_IN, PosCashMovement::TYPE_SALE,
-            ])
-            ->selectRaw('COALESCE(SUM(CASE WHEN type IN (?, ?) THEN amount ELSE 0 END), 0) as cash_out', [
-                PosCashMovement::TYPE_CASH_OUT, PosCashMovement::TYPE_REFUND,
-            ])
-            ->first();
+        $balances = ['CUP' => 0, 'USD' => 0];
+        $balances[$session->currency] = (int) $session->opening_cash_amount;
 
-        return (int) $session->opening_cash_amount + (int) $totals->cash_in - (int) $totals->cash_out;
+        foreach ($authorizedSession->movements()->get(['type', 'amount', 'currency']) as $movement) {
+            $currency = strtoupper((string) $movement->currency);
+            if (! array_key_exists($currency, $balances)) {
+                continue;
+            }
+
+            if (in_array($movement->type, [PosCashMovement::TYPE_CASH_IN, PosCashMovement::TYPE_SALE], true)) {
+                $balances[$currency] += (int) $movement->amount;
+            } elseif (in_array($movement->type, [PosCashMovement::TYPE_CASH_OUT, PosCashMovement::TYPE_REFUND], true)) {
+                $balances[$currency] -= (int) $movement->amount;
+            }
+        }
+
+        return $balances;
+    }
+
+    public function cashBalance(PosCashSession $session): int
+    {
+        return $this->cashBalanceByCurrency($session)[$session->currency] ?? 0;
     }
 
     private function authorizeCashierPermission(string $permission): void
