@@ -369,14 +369,16 @@
                                     <option value="cash_in">{{ __('Entrada de efectivo') }}</option>
                                     <option value="cash_out">{{ __('Salida de efectivo') }}</option>
                                 </select>
+                                <select wire:model="cashMovementCurrency" class="fi-input w-full rounded-lg border-gray-300 text-sm dark:border-gray-700 dark:bg-gray-950"><option value="CUP">CUP</option><option value="USD">USD</option></select>
                                 <input type="number" min="0.01" step="0.01" wire:model="cashMovementAmount" placeholder="{{ __('Importe') }}" class="fi-input w-full rounded-lg border-gray-300 text-sm dark:border-gray-700 dark:bg-gray-950" required>
                                 <input wire:model="cashMovementNote" placeholder="{{ __('Motivo del movimiento') }}" class="fi-input w-full rounded-lg border-gray-300 text-sm dark:border-gray-700 dark:bg-gray-950" required>
                                 <button type="submit" class="fi-btn fi-btn-color-gray w-full justify-center">{{ __('Registrar movimiento') }}</button>
                             </form>
                             <div class="border-t border-gray-200 pt-3 dark:border-gray-800">
                                 <form wire:submit="closeCashSession" class="space-y-2">
-                                    <label class="block text-xs font-medium text-gray-500">{{ __('Efectivo contado al cierre') }}</label>
-                                    <input type="number" min="0" step="0.01" wire:model="countedCashAmount" placeholder="0.00" class="fi-input w-full rounded-lg border-gray-300 text-sm dark:border-gray-700 dark:bg-gray-950" required>
+                                    <label class="block text-xs font-medium text-gray-500">{{ __('Arqueo por moneda') }}</label>
+                                    <label class="block text-xs">CUP contado<input type="number" min="0" step="0.01" wire:model="countedCashCUP" placeholder="0.00" class="fi-input mt-1 w-full rounded-lg border-gray-300 text-sm dark:border-gray-700 dark:bg-gray-950" required></label>
+                                    <label class="block text-xs">USD contado<input type="number" min="0" step="0.01" wire:model="countedCashUSD" placeholder="0.00" class="fi-input mt-1 w-full rounded-lg border-gray-300 text-sm dark:border-gray-700 dark:bg-gray-950" required></label>
                                     <input wire:model="closingNote" placeholder="{{ __('Observaciones del cierre') }}" class="fi-input w-full rounded-lg border-gray-300 text-sm dark:border-gray-700 dark:bg-gray-950">
                                     @if ($session->terminal->supervised_closing)
                                         <p class="text-xs text-amber-600 dark:text-amber-300">{{ __('El efectivo contado se enviará a un supervisor. La caja permanecerá bloqueada hasta su aprobación.') }}</p>
