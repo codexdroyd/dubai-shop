@@ -723,7 +723,7 @@ class PosSales extends Page
         }
 
         $this->cashReceivedAmount = '';
-        $this->cashTenderCurrency = $session->currency;
+        $this->cashTenderCurrency = 'CUP';
         $this->mixedPayment = false;
         $this->mixedCashAmount = '';
         $this->mixedZelleAmount = '';
