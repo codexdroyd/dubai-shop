@@ -54,6 +54,14 @@ class AdminPanelProvider extends PanelProvider
                 fn () => view('filament.components.locale-switcher'),
             )
             ->renderHook(
+                PanelsRenderHook::HEAD_END,
+                fn () => view('filament.components.pwa-head'),
+            )
+            ->renderHook(
+                PanelsRenderHook::BODY_END,
+                fn () => view('filament.components.pwa-scripts'),
+            )
+            ->renderHook(
                 PanelsRenderHook::SIDEBAR_START,
                 fn () => view('filament.components.sidebar-collapsed-logo'),
             )
