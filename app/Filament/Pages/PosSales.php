@@ -312,7 +312,12 @@ class PosSales extends Page
         if ($currency === 'CUP') return 1.0;
         $rates = $this->elToqueRates();
         $rate = $rates['rates'][$currency] ?? null;
-        return ($rates['available'] ?? false) && is_numeric($rate) && (float) $rate > 0 ? (float) $rate : null;
+        if (! ($rates['available'] ?? false) || ! is_numeric($rate) || (float) $rate <= 0) {
+            return null;
+        }
+
+        // Keep tender preview aligned with the retail CUP price rule (USD rate + 10).
+        return $currency === 'USD' ? (float) $rate + 10.0 : (float) $rate;
     }
 
     public function cashDueInTenderCurrency(): int
