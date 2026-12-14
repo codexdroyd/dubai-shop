@@ -334,3 +334,51 @@
         transition: width .2s ease, margin-inline-start .2s ease;
     }
 }
+
+
+/* POS PWA and kiosk-style fullscreen presentation. */
+.pos-header-actions button[hidden] { display: none; }
+
+.pos-fullscreen-mode .fi-sidebar,
+.pos-fullscreen-mode .fi-topbar,
+.pos-fullscreen-mode .fi-header {
+    display: none !important;
+}
+
+.pos-fullscreen-mode .fi-main-ctn {
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+}
+
+.pos-fullscreen-mode .fi-main {
+    min-height: 100dvh;
+    padding: .5rem !important;
+}
+
+.pos-fullscreen-mode .fi-page,
+.pos-fullscreen-mode .fi-page-content {
+    gap: .5rem !important;
+}
+
+.pos-fullscreen-mode .fi-page-header {
+    display: none !important;
+}
+
+.pos-fullscreen-mode .pos-tablet {
+    min-height: calc(100dvh - 1rem);
+}
+
+@media (display-mode: standalone) {
+    .fi-topbar { min-height: 3.25rem; }
+    .fi-main { min-height: calc(100dvh - 3.25rem); }
+}
+
+@media (max-width: 767px) {
+    .pos-header-actions { grid-column: 1 / -1; justify-content: flex-end; }
+    .pos-header-actions button { min-height: 2.25rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .pos-fullscreen-mode * { transition: none !important; }
+}
