@@ -339,7 +339,7 @@
                         </div>
                     </section>
 
-                    <section class="rounded-2xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900">
+                    <section x-data="{ closeModalOpen: false }" class="rounded-2xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900">
                         <h3 class="mb-3 text-sm font-semibold">{{ __('Operaciones de caja') }}</h3>
                         <div class="space-y-3">
                             <details
@@ -380,41 +380,81 @@
                                 <button type="submit" class="fi-btn fi-btn-color-gray w-full justify-center">{{ __('Registrar movimiento') }}</button>
                             </form>
                             <div class="border-t border-gray-200 pt-3 dark:border-gray-800">
-                                <form wire:submit="closeCashSession" class="space-y-2">
-                                    <div class="space-y-3">
-                                        <div>
-                                            <p class="text-sm font-semibold">{{ __('Arqueo físico obligatorio por denominación') }}</p>
-                                            <p class="text-xs text-gray-500">{{ __('Introduce la cantidad de billetes y monedas. Los totales se calculan automáticamente.') }}</p>
+                                <button type="button" @click="closeModalOpen = true" class="fi-btn fi-btn-color-danger w-full justify-center">
+                                    <x-heroicon-o-calculator class="h-4 w-4" />
+                                    {{ __('Realizar arqueo y cerrar caja') }}
+                                </button>
+                            </div>
+
+                            <div
+                                x-cloak
+                                x-show="closeModalOpen"
+                                x-transition.opacity
+                                @keydown.escape.window="closeModalOpen = false"
+                                @click.self="closeModalOpen = false"
+                                class="fixed inset-0 z-[100] flex items-end justify-center bg-gray-950/60 p-0 backdrop-blur-sm sm:items-center sm:p-4"
+                                role="dialog"
+                                aria-modal="true"
+                                aria-labelledby="pos-cash-close-title"
+                            >
+                                <div x-show="closeModalOpen" x-transition class="flex max-h-[95dvh] w-full max-w-3xl flex-col overflow-hidden rounded-t-2xl bg-white shadow-2xl dark:bg-gray-900 sm:rounded-2xl">
+                                    <div class="flex shrink-0 items-center justify-between gap-3 border-b border-gray-200 px-4 py-3 dark:border-gray-700 sm:px-5">
+                                        <div class="min-w-0">
+                                            <h3 id="pos-cash-close-title" class="text-base font-bold">{{ __('Arqueo y cierre de caja') }}</h3>
+                                            <p class="text-xs text-gray-500">{{ $session->terminal->name }} · {{ $session->shift_label ?: __('Turno sin nombre') }}</p>
                                         </div>
-                                        @foreach ($this->cashDenominations() as $currency => $groups)
-                                            <details open class="rounded-lg border border-gray-200 p-2 dark:border-gray-700">
-                                                <summary class="flex cursor-pointer items-center justify-between text-sm font-semibold">
-                                                    <span>{{ $currency }}</span>
-                                                    <span class="text-primary-600">{{ $this->formatMoney($this->countedCashTotal($currency), $currency) }}</span>
-                                                </summary>
-                                                @foreach ($groups as $type => $denominations)
-                                                    <p class="mt-2 text-xs font-semibold text-gray-500">{{ $type === 'bills' ? __('Billetes') : __('Monedas') }}</p>
-                                                    <div class="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                                                        @foreach ($denominations as $value => $label)
-                                                            <label class="text-xs">
-                                                                <span class="mb-1 block">{{ $label }} {{ $currency }}</span>
-                                                                <input type="number" min="0" step="1" inputmode="numeric"
-                                                                    wire:model.live.debounce.150ms="cashDenominationCounts.{{ $currency }}.{{ $type }}.{{ $value }}"
-                                                                    class="fi-input w-full rounded-lg border-gray-300 text-sm dark:border-gray-700 dark:bg-gray-950"
-                                                                    required aria-label="{{ __('Cantidad de :type de :value :currency', ['type' => $type === 'bills' ? __('billetes') : __('monedas'), 'value' => $label, 'currency' => $currency]) }}">
-                                                            </label>
-                                                        @endforeach
-                                                    </div>
-                                                @endforeach
-                                            </details>
-                                        @endforeach
+                                        <button type="button" @click="closeModalOpen = false" aria-label="{{ __('Cerrar ventana') }}" class="rounded-lg p-2 text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-800">
+                                            <x-heroicon-o-x-mark class="h-5 w-5" />
+                                        </button>
                                     </div>
-                                    <input wire:model="closingNote" placeholder="{{ __('Observaciones del cierre') }}" class="fi-input w-full rounded-lg border-gray-300 text-sm dark:border-gray-700 dark:bg-gray-950">
-                                    @if ($session->terminal->supervised_closing)
-                                        <p class="text-xs text-amber-600 dark:text-amber-300">{{ __('El efectivo contado se enviará a un supervisor. La caja permanecerá bloqueada hasta su aprobación.') }}</p>
-                                    @endif
-                                    <button type="submit" wire:confirm="{{ $session->terminal->supervised_closing ? __('¿Enviar el cierre a aprobación de un supervisor?') : __('¿Cerrar la caja y registrar el arqueo?') }}" class="fi-btn fi-btn-color-danger w-full justify-center">{{ $session->terminal->supervised_closing ? __('Solicitar cierre supervisado') : __('Cerrar caja y arquear') }}</button>
-                                </form>
+
+                                    <form wire:submit="closeCashSession" class="flex min-h-0 flex-1 flex-col">
+                                        <div class="min-h-0 flex-1 space-y-3 overflow-y-auto p-4 sm:p-5">
+                                            <div class="rounded-xl bg-gray-50 p-3 text-xs text-gray-600 dark:bg-gray-800 dark:text-gray-300">
+                                                {{ __('Introduce la cantidad de billetes y monedas. Los totales se calculan automáticamente por moneda.') }}
+                                            </div>
+                                            <div class="grid gap-3 md:grid-cols-2">
+                                                @foreach ($this->cashDenominations() as $currency => $groups)
+                                                    <section class="rounded-xl border border-gray-200 p-3 dark:border-gray-700">
+                                                        <div class="mb-3 flex items-center justify-between gap-2">
+                                                            <h4 class="text-sm font-bold">{{ $currency }}</h4>
+                                                            <span class="text-sm font-bold text-primary-600">{{ $this->formatMoney($this->countedCashTotal($currency), $currency) }}</span>
+                                                        </div>
+                                                        @foreach ($groups as $type => $denominations)
+                                                            <p class="mb-2 mt-3 text-xs font-semibold text-gray-500">{{ $type === 'bills' ? __('Billetes') : __('Monedas') }}</p>
+                                                            <div class="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                                                                @foreach ($denominations as $value => $label)
+                                                                    <label class="text-xs">
+                                                                        <span class="mb-1 block">{{ $label }} {{ $currency }}</span>
+                                                                        <input type="number" min="0" step="1" inputmode="numeric"
+                                                                            wire:model.live.debounce.150ms="cashDenominationCounts.{{ $currency }}.{{ $type }}.{{ $value }}"
+                                                                            class="fi-input w-full rounded-lg border-gray-300 text-sm dark:border-gray-700 dark:bg-gray-950"
+                                                                            required aria-label="{{ __('Cantidad de :type de :value :currency', ['type' => $type === 'bills' ? __('billetes') : __('monedas'), 'value' => $label, 'currency' => $currency]) }}">
+                                                                    </label>
+                                                                @endforeach
+                                                            </div>
+                                                        @endforeach
+                                                    </section>
+                                                @endforeach
+                                            </div>
+                                            <label class="block text-sm font-medium">
+                                                {{ __('Observaciones del cierre') }}
+                                                <input wire:model="closingNote" class="fi-input mt-1 w-full rounded-lg border-gray-300 text-sm dark:border-gray-700 dark:bg-gray-950">
+                                            </label>
+                                            @if ($session->terminal->supervised_closing)
+                                                <p class="rounded-lg bg-amber-500/10 p-3 text-xs text-amber-700 dark:text-amber-300">{{ __('El efectivo contado se enviará a un supervisor. La caja permanecerá bloqueada hasta su aprobación.') }}</p>
+                                            @endif
+                                            @error('cashDenominationCounts') <p class="text-sm text-danger-600">{{ $message }}</p> @enderror
+                                        </div>
+                                        <div class="flex shrink-0 flex-col-reverse gap-2 border-t border-gray-200 p-3 dark:border-gray-700 sm:flex-row sm:justify-end sm:px-5">
+                                            <button type="button" @click="closeModalOpen = false" class="fi-btn fi-btn-color-gray justify-center">{{ __('Cancelar') }}</button>
+                                            <button type="submit" wire:loading.attr="disabled" wire:target="closeCashSession" wire:confirm="{{ $session->terminal->supervised_closing ? __('¿Enviar el cierre a aprobación de un supervisor?') : __('¿Cerrar la caja y registrar el arqueo?') }}" class="fi-btn fi-btn-color-danger justify-center">
+                                                <x-heroicon-o-lock-closed class="h-4 w-4" />
+                                                {{ $session->terminal->supervised_closing ? __('Solicitar cierre supervisado') : __('Confirmar cierre de caja') }}
+                                            </button>
+                                        </div>
+                                    </form>
+                                </div>
                             </div>
                         </div>
                     </section>
