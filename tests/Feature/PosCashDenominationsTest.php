@@ -1,10 +1,10 @@
 <?php
 
-namespace Tests\\Feature;
+namespace Tests\Feature;
 
-use App\\Models\\PosCashDenomination;
-use Illuminate\\Foundation\\Testing\\RefreshDatabase;
-use Tests\\TestCase;
+use App\Models\PosCashDenomination;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
 
 class PosCashDenominationsTest extends TestCase
 {
@@ -41,7 +41,7 @@ class PosCashDenominationsTest extends TestCase
 
     public function test_duplicate_currency_type_and_value_is_rejected_by_database(): void
     {
-        $this->expectException(\\Illuminate\\Database\\QueryException::class);
+        $this->expectException(\Illuminate\Database\QueryException::class);
 
         PosCashDenomination::query()->create([
             'currency' => 'USD',
