@@ -76,11 +76,43 @@ class PosReportsTest extends TestCase
         return [$session, $order, $product];
     }
 
+    private function cashDenominationCounts(string $currency, int $amount): array
+    {
+        $definitions = [
+            'CUP' => [
+                'bills' => [100000, 50000, 20000, 10000, 5000, 2000, 1000, 500, 300, 100],
+                'coins' => [300, 100, 20, 5, 2, 1],
+            ],
+            'USD' => [
+                'bills' => [10000, 5000, 2000, 1000, 500, 200, 100],
+                'coins' => [100, 50, 25, 10, 5, 1],
+            ],
+        ];
+        $counts = [];
+        foreach ($definitions as $code => $groups) {
+            foreach ($groups as $type => $values) {
+                $counts[$code][$type] = array_fill_keys(array_map('strval', $values), 0);
+            }
+        }
+        $remaining = $amount;
+        foreach ($definitions[$currency] as $type => $values) {
+            foreach ($values as $value) {
+                $counts[$currency][$type][(string) $value] = intdiv($remaining, $value);
+                $remaining %= $value;
+            }
+        }
+        if ($remaining !== 0) {
+            throw new InvalidArgumentException('The test amount cannot be represented by available denominations.');
+        }
+
+        return $counts;
+    }
+
     public function test_reports_calculate_sales_gross_margin_tender_and_cash_difference_by_currency(): void
     {
         $user = $this->reportingCashier();
         [$session, $order, $product] = $this->saleFor($user);
-        app(PosCashSessionService::class)->close($session, $user->id, 6200);
+        app(PosCashSessionService::class)->close($session, $user->id, 6200, null, [], $this->cashDenominationCounts('CUP', 6200));
 
         $report = app(PosReportService::class)->build($user, [
             'from' => now()->toDateString(),
