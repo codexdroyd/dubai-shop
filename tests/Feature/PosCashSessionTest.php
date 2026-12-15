@@ -56,13 +56,27 @@ class PosCashSessionTest extends TestCase
         $service->recordCashMovement($session, $user->id, 'cash_in', 2500, 'Cambio recibido');
         $service->recordCashMovement($session, $user->id, 'cash_out', 1000, 'Compra de materiales');
 
-        $closed = $service->close($session, $user->id, 11300, 'Cierre de turno');
+        $cupCounts = ['bills' => ['10000' => 1, '1000' => 1], 'coins' => ['300' => 1, '100' => 0, '20' => 0, '5' => 0, '2' => 0, '1' => 0]];
+        $usdCounts = ['bills' => array_fill_keys(['10000', '5000', '2000', '1000', '500', '200', '100'], 0), 'coins' => array_fill_keys(['100', '50', '25', '10', '5', '1'], 0)];
+        $closed = $service->close($session, $user->id, 11300, 'Cierre de turno', [], ['CUP' => $cupCounts, 'USD' => $usdCounts]);
 
         $this->assertSame(PosCashSession::STATUS_CLOSED, $closed->status);
         $this->assertSame(11500, $closed->expected_cash_amount);
         $this->assertSame(11300, $closed->counted_cash_amount);
         $this->assertSame(-200, $closed->difference_amount);
+        $this->assertSame(11300, $closed->counted_cash_by_currency['CUP']);
+        $this->assertSame($cupCounts, $closed->counted_cash_denominations['CUP']);
         $this->assertNotNull($closed->closed_at);
+    }
+
+    public function test_close_requires_a_complete_denominations_breakdown_for_both_currencies(): void
+    {
+        $user = User::factory()->create();
+        $this->grantWarehouseAccess($user);
+        $session = app(PosCashSessionService::class)->open($this->terminal(), $user->id, 'CUP', 0);
+
+        $this->expectException(ValidationException::class);
+        app(PosCashSessionService::class)->close($session, $user->id, 0, null, [], []);
     }
 
     public function test_terminal_cannot_be_deactivated_while_its_cash_session_is_open(): void
@@ -105,7 +119,8 @@ class PosCashSessionTest extends TestCase
         $this->grantWarehouseAccess($user);
         $service = app(PosCashSessionService::class);
         $session = $service->open($this->terminal(), $user->id, 'USD', 0);
-        $closed = $service->close($session, $user->id, 0);
+        $zeroCounts = ['CUP' => ['bills' => array_fill_keys(['100000', '50000', '20000', '10000', '5000', '2000', '1000', '500', '300', '100'], 0), 'coins' => array_fill_keys(['300', '100', '20', '5', '2', '1'], 0)], 'USD' => ['bills' => array_fill_keys(['10000', '5000', '2000', '1000', '500', '200', '100'], 0), 'coins' => array_fill_keys(['100', '50', '25', '10', '5', '1'], 0)]];
+        $closed = $service->close($session, $user->id, 0, null, [], $zeroCounts);
 
         try {
             $service->recordCashMovement($closed, $user->id, 'cash_in', 100, 'Fondo adicional');
@@ -115,7 +130,7 @@ class PosCashSessionTest extends TestCase
         }
 
         $this->expectException(ValidationException::class);
-        $service->close($closed, $user->id, 0);
+        $service->close($closed, $user->id, 0, null, [], $zeroCounts);
     }
 
     public function test_terminal_assignment_restricts_which_cashier_can_open_a_register(): void
@@ -189,7 +204,9 @@ class PosCashSessionTest extends TestCase
         $service = app(PosCashSessionService::class);
         $session = $service->open($terminal, $cashier->id, 'CUP', 500, 'Fondo', 'Turno mañana');
 
-        $requested = $service->close($session, $cashier->id, 450, 'Cierre de turno');
+        $cup450 = ['bills' => array_fill_keys(['100000', '50000', '20000', '10000', '5000', '2000', '1000', '500', '300', '100'], 0), 'coins' => ['300' => 1, '100' => 1, '20' => 2, '5' => 2, '2' => 0, '1' => 0]];
+        $usdZero = ['bills' => array_fill_keys(['10000', '5000', '2000', '1000', '500', '200', '100'], 0), 'coins' => array_fill_keys(['100', '50', '25', '10', '5', '1'], 0)];
+        $requested = $service->close($session, $cashier->id, 450, 'Cierre de turno', [], ['CUP' => $cup450, 'USD' => $usdZero]);
 
         $this->assertNotNull($requested->close_requested_at);
         $this->assertNull($requested->closed_at);
@@ -233,10 +250,9 @@ class PosCashSessionTest extends TestCase
             'note' => 'Venta cobrada en USD desde sesión CUP',
         ]);
 
-        $closed = $service->close($session, $user->id, 9800, 'Arqueo multimoneda', [
-            'CUP' => 9800,
-            'USD' => 600,
-        ]);
+        $cup9800 = ['bills' => ['100000' => 0, '50000' => 0, '20000' => 0, '10000' => 0, '5000' => 1, '2000' => 2, '1000' => 0, '500' => 1, '300' => 1, '100' => 0], 'coins' => array_fill_keys(['300', '100', '20', '5', '2', '1'], 0)];
+        $usd600 = ['bills' => ['10000' => 0, '5000' => 0, '2000' => 0, '1000' => 0, '500' => 1, '200' => 0, '100' => 0], 'coins' => ['100' => 1, '50' => 0, '25' => 0, '10' => 0, '5' => 0, '1' => 0]];
+        $closed = $service->close($session, $user->id, 0, 'Arqueo multimoneda', [], ['CUP' => $cup9800, 'USD' => $usd600]);
 
         $this->assertSame(['CUP' => 10000, 'USD' => 500], $closed->expected_cash_by_currency);
         $this->assertSame(['CUP' => 9800, 'USD' => 600], $closed->counted_cash_by_currency);
