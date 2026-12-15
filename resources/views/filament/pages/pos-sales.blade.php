@@ -339,7 +339,7 @@
                         </div>
                     </section>
 
-                    <section x-data="{ closeModalOpen: false }" class="rounded-2xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900">
+                    <section class="rounded-2xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900">
                         <h3 class="mb-3 text-sm font-semibold">{{ __('Operaciones de caja') }}</h3>
                         <div class="space-y-3">
                             <details
@@ -380,31 +380,20 @@
                                 <button type="submit" class="fi-btn fi-btn-color-gray w-full justify-center">{{ __('Registrar movimiento') }}</button>
                             </form>
                             <div class="border-t border-gray-200 pt-3 dark:border-gray-800">
-                                <button type="button" @click="closeModalOpen = true" class="fi-btn fi-btn-color-danger w-full justify-center">
+                                <button type="button" onclick="document.getElementById('pos-cash-close-dialog').showModal()" class="fi-btn fi-btn-color-danger w-full justify-center">
                                     <x-heroicon-o-calculator class="h-4 w-4" />
                                     {{ __('Realizar arqueo y cerrar caja') }}
                                 </button>
                             </div>
 
-                            <template x-teleport="body">
-                            <div
-                                x-cloak
-                                x-show="closeModalOpen"
-                                x-transition.opacity
-                                @keydown.escape.window="closeModalOpen = false"
-                                @click.self="closeModalOpen = false"
-                                class="fixed inset-0 z-[100] flex items-end justify-center bg-gray-950/60 p-0 backdrop-blur-sm sm:items-center sm:p-4"
-                                role="dialog"
-                                aria-modal="true"
-                                aria-labelledby="pos-cash-close-title"
-                            >
-                                <div x-show="closeModalOpen" x-transition class="flex max-h-[95dvh] w-full max-w-3xl flex-col overflow-hidden rounded-t-2xl bg-white shadow-2xl dark:bg-gray-900 sm:rounded-2xl">
+                            <dialog id="pos-cash-close-dialog" aria-labelledby="pos-cash-close-title" class="pos-cash-close-dialog m-auto w-[calc(100%-1rem)] max-w-3xl overflow-hidden rounded-2xl border-0 bg-transparent p-0 shadow-none backdrop:bg-gray-950/60 backdrop:backdrop-blur-sm">
+                                <div class="flex max-h-[95dvh] w-full flex-col overflow-hidden rounded-2xl bg-white shadow-2xl dark:bg-gray-900">
                                     <div class="flex shrink-0 items-center justify-between gap-3 border-b border-gray-200 px-4 py-3 dark:border-gray-700 sm:px-5">
                                         <div class="min-w-0">
                                             <h3 id="pos-cash-close-title" class="text-base font-bold">{{ __('Arqueo y cierre de caja') }}</h3>
                                             <p class="text-xs text-gray-500">{{ $session->terminal->name }} · {{ $session->shift_label ?: __('Turno sin nombre') }}</p>
                                         </div>
-                                        <button type="button" @click="closeModalOpen = false" aria-label="{{ __('Cerrar ventana') }}" class="rounded-lg p-2 text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-800">
+                                        <button type="button" onclick="document.getElementById('pos-cash-close-dialog').close()" aria-label="{{ __('Cerrar ventana') }}" class="rounded-lg p-2 text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-800">
                                             <x-heroicon-o-x-mark class="h-5 w-5" />
                                         </button>
                                     </div>
@@ -456,8 +445,8 @@
                                         </div>
                                     </form>
                                 </div>
-                            </div>
-                            </template>
+                            </dialog>
+
                         </div>
                     </section>
                 </aside>
@@ -567,7 +556,11 @@
     </script>
 <style>
     /* POS: workspace adaptativo; evita scroll de página y mantiene scroll solo en paneles de datos extensos. */
-    .pos-tablet { min-width: 0; }\n    .pos-tablet .pos-header { gap: .35rem; }\n    .pos-tablet .pos-cart-line { min-width: 0; }\n    .pos-tablet .pos-cart-line input { min-width: 0; }
+    .pos-tablet { min-width: 0; }
+    .pos-cash-close-dialog[open] { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; }
+    .pos-cash-close-dialog::backdrop { background: rgb(3 7 18 / .6); backdrop-filter: blur(4px); }
+    .pos-cash-close-dialog > div { max-height: 95dvh; }
+    @media (max-width: 639px) { .pos-cash-close-dialog[open] { align-items: end; width: 100%; max-width: none; margin: 0; border-radius: 1rem 1rem 0 0; } .pos-cash-close-dialog > div { border-radius: 1rem 1rem 0 0; } }\n    .pos-tablet .pos-header { gap: .35rem; }\n    .pos-tablet .pos-cart-line { min-width: 0; }\n    .pos-tablet .pos-cart-line input { min-width: 0; }
     .pos-tablet select.pos-select { box-sizing: border-box; min-width: 0; max-width: 100%; min-height: 2.5rem; line-height: 1.25; font-weight: 500; padding-top: .55rem; padding-bottom: .55rem; text-overflow: ellipsis; }
     .pos-tablet select.pos-select option { max-width: 100%; white-space: normal; }
     .pos-tablet .pos-category-select { width: clamp(7.5rem, 24vw, 11rem); }
