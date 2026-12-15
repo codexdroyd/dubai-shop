@@ -165,7 +165,7 @@ class PosCashSessionService
                     if (! isset($denominationCounts[$currencyCode][$type]) || ! is_array($denominationCounts[$currencyCode][$type])) {
                         throw ValidationException::withMessages(['denominationCounts.'.$currencyCode.'.'.$type => 'Completa todas las denominaciones.']);
                     }
-                    foreach ($values as $value) {
+                    foreach (array_keys($values) as $value) {
                         $rawCount = $denominationCounts[$currencyCode][$type][(string) $value] ?? $denominationCounts[$currencyCode][$type][$value] ?? null;
                         if ($rawCount === null || ! is_numeric($rawCount) || (int) $rawCount < 0 || (string) (int) $rawCount !== (string) $rawCount) {
                             throw ValidationException::withMessages(['denominationCounts.'.$currencyCode.'.'.$type.'.'.$value => 'Introduce una cantidad entera igual o superior a cero para cada denominación.']);
