@@ -67,6 +67,38 @@ class PosSaleTest extends TestCase
         return PaymentMethod::query()->where('driver', 'cash_on_delivery')->where('is_enabled', true)->firstOrFail();
     }
 
+    private function cashDenominationCounts(string $currency, int $amount): array
+    {
+        $definitions = [
+            'CUP' => [
+                'bills' => [100000, 50000, 20000, 10000, 5000, 2000, 1000, 500, 300, 100],
+                'coins' => [300, 100, 20, 5, 2, 1],
+            ],
+            'USD' => [
+                'bills' => [10000, 5000, 2000, 1000, 500, 200, 100],
+                'coins' => [100, 50, 25, 10, 5, 1],
+            ],
+        ];
+        $counts = [];
+        foreach ($definitions as $code => $groups) {
+            foreach ($groups as $type => $values) {
+                $counts[$code][$type] = array_fill_keys(array_map('strval', $values), 0);
+            }
+        }
+        $remaining = $amount;
+        foreach ($definitions[$currency] as $type => $values) {
+            foreach ($values as $value) {
+                $counts[$currency][$type][(string) $value] = intdiv($remaining, $value);
+                $remaining %= $value;
+            }
+        }
+        if ($remaining !== 0) {
+            throw new InvalidArgumentException('The test amount cannot be represented by available denominations.');
+        }
+
+        return $counts;
+    }
+
     public function test_pos_sale_ignores_customer_identity_payload_and_records_an_anonymous_ticket(): void
     {
         $cashier = User::factory()->create();
@@ -451,7 +483,7 @@ class PosSaleTest extends TestCase
     {
         $user = User::factory()->create();
         $session = $this->openSession($user);
-        app(PosCashSessionService::class)->close($session, $user->id, 5000);
+        app(PosCashSessionService::class)->close($session, $user->id, 5000, null, [], $this->cashDenominationCounts('CUP', 5000));
         $product = $this->product();
         app(InventoryService::class)->setOnHand($product, 5, reason: 'Carga inicial');
 

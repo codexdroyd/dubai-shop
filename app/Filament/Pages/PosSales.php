@@ -57,6 +57,7 @@ class PosSales extends Page
     public string $countedCashAmount = '';
     public string $countedCashCUP = '0.00';
     public string $countedCashUSD = '0.00';
+    public array $cashDenominationCounts = [];
     public string $closingNote = '';
     public ?string $lastOrderNumber = null;
 
@@ -93,6 +94,7 @@ class PosSales extends Page
         }
 
         $this->paymentMethodId = $this->cashPaymentMethods()->first()?->id;
+        $this->cashDenominationCounts = $this->emptyCashDenominationCounts();
     }
 
     public function updatedCashSessionId(mixed $value): void
@@ -573,6 +575,49 @@ class PosSales extends Page
         Notification::make()->success()->title(__('Movimiento de caja registrado.'))->send();
     }
 
+    public function cashDenominations(): array
+    {
+        return [
+            'CUP' => [
+                'bills' => [100000 => '1000', 50000 => '500', 20000 => '200', 10000 => '100', 5000 => '50', 2000 => '20', 1000 => '10', 500 => '5', 300 => '3', 100 => '1'],
+                'coins' => [300 => '3', 100 => '1', 20 => '0.20', 5 => '0.05', 2 => '0.02', 1 => '0.01'],
+            ],
+            'USD' => [
+                'bills' => [10000 => '100', 5000 => '50', 2000 => '20', 1000 => '10', 500 => '5', 200 => '2', 100 => '1'],
+                'coins' => [100 => '1', 50 => '0.50', 25 => '0.25', 10 => '0.10', 5 => '0.05', 1 => '0.01'],
+            ],
+        ];
+    }
+
+    private function emptyCashDenominationCounts(): array
+    {
+        $counts = [];
+        foreach ($this->cashDenominations() as $currency => $groups) {
+            foreach ($groups as $type => $denominations) {
+                foreach ($denominations as $value => $_label) {
+                    $counts[$currency][$type][(string) $value] = '';
+                }
+            }
+        }
+
+        return $counts;
+    }
+
+    public function countedCashTotal(string $currency): int
+    {
+        $total = 0;
+        foreach ($this->cashDenominations()[$currency] ?? [] as $type => $denominations) {
+            foreach ($denominations as $value => $_label) {
+                $count = $this->cashDenominationCounts[$currency][$type][(string) $value] ?? 0;
+                if (is_numeric($count) && (int) $count > 0) {
+                    $total += (int) $value * (int) $count;
+                }
+            }
+        }
+
+        return $total;
+    }
+
     public function closeCashSession(): void
     {
         $this->authorizeCashierPermission('pos_cash_sessions.update');
@@ -584,17 +629,24 @@ class PosSales extends Page
         }
 
         $countedByCurrency = [
-            'CUP' => $this->parseAmount($this->countedCashCUP, 'countedCashCUP', allowZero: true),
-            'USD' => $this->parseAmount($this->countedCashUSD, 'countedCashUSD', allowZero: true),
+            'CUP' => $this->countedCashTotal('CUP'),
+            'USD' => $this->countedCashTotal('USD'),
         ];
-        $amount = $countedByCurrency[$session->currency];
-        $closed = app(PosCashSessionService::class)->close($session, auth()->id(), $amount, $this->closingNote, $countedByCurrency);
+        $closed = app(PosCashSessionService::class)->close(
+            $session,
+            auth()->id(),
+            $countedByCurrency[$session->currency],
+            $this->closingNote,
+            $countedByCurrency,
+            $this->cashDenominationCounts,
+        );
 
         $this->cashSessionId = $this->openSessions()->first()?->id;
         $this->cart = [];
         $this->countedCashAmount = '';
         $this->countedCashCUP = '0.00';
         $this->countedCashUSD = '0.00';
+        $this->cashDenominationCounts = $this->emptyCashDenominationCounts();
         $this->closingNote = '';
 
         if ($closed->close_requested_at !== null && $closed->closed_at === null) {

@@ -381,9 +381,34 @@
                             </form>
                             <div class="border-t border-gray-200 pt-3 dark:border-gray-800">
                                 <form wire:submit="closeCashSession" class="space-y-2">
-                                    <label class="block text-xs font-medium text-gray-500">{{ __('Arqueo por moneda') }}</label>
-                                    <label class="block text-xs">CUP contado<input type="number" min="0" step="0.01" wire:model="countedCashCUP" placeholder="0.00" class="fi-input mt-1 w-full rounded-lg border-gray-300 text-sm dark:border-gray-700 dark:bg-gray-950" required></label>
-                                    <label class="block text-xs">USD contado<input type="number" min="0" step="0.01" wire:model="countedCashUSD" placeholder="0.00" class="fi-input mt-1 w-full rounded-lg border-gray-300 text-sm dark:border-gray-700 dark:bg-gray-950" required></label>
+                                    <div class="space-y-3">
+                                        <div>
+                                            <p class="text-sm font-semibold">{{ __('Arqueo físico obligatorio por denominación') }}</p>
+                                            <p class="text-xs text-gray-500">{{ __('Introduce la cantidad de billetes y monedas. Los totales se calculan automáticamente.') }}</p>
+                                        </div>
+                                        @foreach ($this->cashDenominations() as $currency => $groups)
+                                            <details open class="rounded-lg border border-gray-200 p-2 dark:border-gray-700">
+                                                <summary class="flex cursor-pointer items-center justify-between text-sm font-semibold">
+                                                    <span>{{ $currency }}</span>
+                                                    <span class="text-primary-600">{{ $this->formatMoney($this->countedCashTotal($currency), $currency) }}</span>
+                                                </summary>
+                                                @foreach ($groups as $type => $denominations)
+                                                    <p class="mt-2 text-xs font-semibold text-gray-500">{{ $type === 'bills' ? __('Billetes') : __('Monedas') }}</p>
+                                                    <div class="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                                                        @foreach ($denominations as $value => $label)
+                                                            <label class="text-xs">
+                                                                <span class="mb-1 block">{{ $label }} {{ $currency }}</span>
+                                                                <input type="number" min="0" step="1" inputmode="numeric"
+                                                                    wire:model.live.debounce.150ms="cashDenominationCounts.{{ $currency }}.{{ $type }}.{{ $value }}"
+                                                                    class="fi-input w-full rounded-lg border-gray-300 text-sm dark:border-gray-700 dark:bg-gray-950"
+                                                                    required aria-label="{{ __('Cantidad de :type de :value :currency', ['type' => $type === 'bills' ? __('billetes') : __('monedas'), 'value' => $label, 'currency' => $currency]) }}">
+                                                            </label>
+                                                        @endforeach
+                                                    </div>
+                                                @endforeach
+                                            </details>
+                                        @endforeach
+                                    </div>
                                     <input wire:model="closingNote" placeholder="{{ __('Observaciones del cierre') }}" class="fi-input w-full rounded-lg border-gray-300 text-sm dark:border-gray-700 dark:bg-gray-950">
                                     @if ($session->terminal->supervised_closing)
                                         <p class="text-xs text-amber-600 dark:text-amber-300">{{ __('El efectivo contado se enviará a un supervisor. La caja permanecerá bloqueada hasta su aprobación.') }}</p>
