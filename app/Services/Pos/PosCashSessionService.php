@@ -131,12 +131,13 @@ class PosCashSessionService
         int $countedAmount,
         ?string $note = null,
         array $countedByCurrency = [],
+        array $denominationCounts = [],
     ): PosCashSession {
         if ($countedAmount < 0 || collect($countedByCurrency)->contains(fn ($amount): bool => ! is_numeric($amount) || (int) $amount < 0)) {
             throw ValidationException::withMessages(['counted_cash_amount' => 'El efectivo contado no puede ser negativo.']);
         }
 
-        return DB::transaction(function () use ($session, $userId, $countedAmount, $note, $countedByCurrency): PosCashSession {
+        return DB::transaction(function () use ($session, $userId, $countedAmount, $note, $countedByCurrency, $denominationCounts): PosCashSession {
             $locked = PosCashSession::query()->with('terminal')->lockForUpdate()->findOrFail($session->id);
             $cashier = User::query()->findOrFail($userId);
 
@@ -150,19 +151,35 @@ class PosCashSessionService
             }
 
             $expectedByCurrency = $this->expectedCashByCurrency($locked);
-            if (array_diff(array_keys($countedByCurrency), ['CUP', 'USD']) !== []) {
-                throw ValidationException::withMessages(['counted_cash_by_currency' => 'Solo se admite efectivo contado en CUP y USD.']);
-            }
-            $countedByCurrency = $countedByCurrency === [] ? ['CUP' => 0, 'USD' => 0] : array_map('intval', $countedByCurrency);
-            if ($countedByCurrency === ['CUP' => 0, 'USD' => 0]) {
-                $countedByCurrency[$locked->currency] = $countedAmount;
-            }
-            $countedByCurrency[$locked->currency] = $countedByCurrency[$locked->currency] ?? $countedAmount;
-            foreach (['CUP', 'USD'] as $currencyCode) {
-                if (! array_key_exists($currencyCode, $countedByCurrency)) {
-                    throw ValidationException::withMessages(['counted_cash_by_currency' => 'Introduce el efectivo contado para CUP y USD.']);
+            $denominations = [
+                'CUP' => [
+                    'bills' => [100000, 50000, 20000, 10000, 5000, 2000, 1000, 500, 300, 100],
+                    'coins' => [300, 100, 20, 5, 2, 1],
+                ],
+                'USD' => [
+                    'bills' => [10000, 5000, 2000, 1000, 500, 200, 100],
+                    'coins' => [100, 50, 25, 10, 5, 1],
+                ],
+            ];
+            $calculatedCountedByCurrency = ['CUP' => 0, 'USD' => 0];
+            foreach ($denominations as $currencyCode => $groups) {
+                if (! isset($denominationCounts[$currencyCode]) || ! is_array($denominationCounts[$currencyCode])) {
+                    throw ValidationException::withMessages(['denominationCounts.'.$currencyCode => 'Debes completar el arqueo de billetes y monedas de '.$currencyCode.'.']);
+                }
+                foreach ($groups as $type => $values) {
+                    if (! isset($denominationCounts[$currencyCode][$type]) || ! is_array($denominationCounts[$currencyCode][$type])) {
+                        throw ValidationException::withMessages(['denominationCounts.'.$currencyCode.'.'.$type => 'Completa todas las denominaciones.']);
+                    }
+                    foreach ($values as $value) {
+                        $rawCount = $denominationCounts[$currencyCode][$type][(string) $value] ?? $denominationCounts[$currencyCode][$type][$value] ?? null;
+                        if ($rawCount === null || ! is_numeric($rawCount) || (int) $rawCount < 0 || (string) (int) $rawCount !== (string) $rawCount) {
+                            throw ValidationException::withMessages(['denominationCounts.'.$currencyCode.'.'.$type.'.'.$value => 'Introduce una cantidad entera igual o superior a cero para cada denominación.']);
+                        }
+                        $calculatedCountedByCurrency[$currencyCode] += $value * (int) $rawCount;
+                    }
                 }
             }
+            $countedByCurrency = $calculatedCountedByCurrency;
             $differenceByCurrency = [];
             foreach (['CUP', 'USD'] as $currencyCode) {
                 $differenceByCurrency[$currencyCode] = $countedByCurrency[$currencyCode] - ($expectedByCurrency[$currencyCode] ?? 0);
@@ -175,11 +192,13 @@ class PosCashSessionService
                     'close_requested_at' => now(),
                     'close_counted_cash_amount' => $countedByCurrency[$locked->currency],
                     'close_counted_cash_by_currency' => $countedByCurrency,
+                    'close_counted_cash_denominations' => $denominationCounts,
                     'close_request_note' => $note,
                     'expected_cash_amount' => $expected,
                     'expected_cash_by_currency' => $expectedByCurrency,
                     'counted_cash_amount' => $countedByCurrency[$locked->currency],
                     'counted_cash_by_currency' => $countedByCurrency,
+                    'counted_cash_denominations' => $denominationCounts,
                     'difference_amount' => $differenceByCurrency[$locked->currency],
                     'difference_by_currency' => $differenceByCurrency,
                 ]);
