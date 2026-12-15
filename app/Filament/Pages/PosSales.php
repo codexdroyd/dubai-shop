@@ -595,7 +595,7 @@ class PosSales extends Page
         foreach ($this->cashDenominations() as $currency => $groups) {
             foreach ($groups as $type => $denominations) {
                 foreach ($denominations as $value => $_label) {
-                    $counts[$currency][$type][(string) $value] = '0';
+                    $counts[$currency][$type][(string) $value] = '';
                 }
             }
         }
