@@ -386,6 +386,7 @@
                                 </button>
                             </div>
 
+                            <template x-teleport="body">
                             <div
                                 x-cloak
                                 x-show="closeModalOpen"
@@ -456,6 +457,7 @@
                                     </form>
                                 </div>
                             </div>
+                            </template>
                         </div>
                     </section>
                 </aside>
