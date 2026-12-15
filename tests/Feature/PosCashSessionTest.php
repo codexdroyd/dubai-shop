@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\AdminRole;
 use App\Models\PosCashSession;
+use App\Models\PosCashDenomination;
 use App\Models\PosCashMovement;
 use App\Models\PosLocation;
 use App\Models\PosTerminal;
