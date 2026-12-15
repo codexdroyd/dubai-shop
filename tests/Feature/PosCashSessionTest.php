@@ -46,6 +46,38 @@ class PosCashSessionTest extends TestCase
         ]);
     }
 
+    private function cashDenominationCounts(string $currency, int $amount): array
+    {
+        $definitions = [
+            'CUP' => [
+                'bills' => [100000, 50000, 20000, 10000, 5000, 2000, 1000, 500, 300, 100],
+                'coins' => [300, 100, 20, 5, 2, 1],
+            ],
+            'USD' => [
+                'bills' => [10000, 5000, 2000, 1000, 500, 200, 100],
+                'coins' => [100, 50, 25, 10, 5, 1],
+            ],
+        ];
+        $counts = [];
+        foreach ($definitions as $code => $groups) {
+            foreach ($groups as $type => $values) {
+                $counts[$code][$type] = array_fill_keys(array_map('strval', $values), 0);
+            }
+        }
+        $remaining = $amount;
+        foreach ($definitions[$currency] as $type => $values) {
+            foreach ($values as $value) {
+                $counts[$currency][$type][(string) $value] = intdiv($remaining, $value);
+                $remaining %= $value;
+            }
+        }
+        if ($remaining !== 0) {
+            throw new InvalidArgumentException('The test amount cannot be represented by available denominations.');
+        }
+
+        return $counts;
+    }
+
     public function test_cashier_can_open_record_movements_and_close_a_session_with_reconciliation(): void
     {
         $user = User::factory()->create();
@@ -56,16 +88,15 @@ class PosCashSessionTest extends TestCase
         $service->recordCashMovement($session, $user->id, 'cash_in', 2500, 'Cambio recibido');
         $service->recordCashMovement($session, $user->id, 'cash_out', 1000, 'Compra de materiales');
 
-        $cupCounts = ['bills' => ['10000' => 1, '1000' => 1], 'coins' => ['300' => 1, '100' => 0, '20' => 0, '5' => 0, '2' => 0, '1' => 0]];
-        $usdCounts = ['bills' => array_fill_keys(['10000', '5000', '2000', '1000', '500', '200', '100'], 0), 'coins' => array_fill_keys(['100', '50', '25', '10', '5', '1'], 0)];
-        $closed = $service->close($session, $user->id, 11300, 'Cierre de turno', [], ['CUP' => $cupCounts, 'USD' => $usdCounts]);
+        $counts = $this->cashDenominationCounts('CUP', 11300);
+        $closed = $service->close($session, $user->id, 11300, 'Cierre de turno', [], $counts);
 
         $this->assertSame(PosCashSession::STATUS_CLOSED, $closed->status);
         $this->assertSame(11500, $closed->expected_cash_amount);
         $this->assertSame(11300, $closed->counted_cash_amount);
         $this->assertSame(-200, $closed->difference_amount);
         $this->assertSame(11300, $closed->counted_cash_by_currency['CUP']);
-        $this->assertSame($cupCounts, $closed->counted_cash_denominations['CUP']);
+        $this->assertSame($counts['CUP'], $closed->counted_cash_denominations['CUP']);
         $this->assertNotNull($closed->closed_at);
     }
 
@@ -119,7 +150,7 @@ class PosCashSessionTest extends TestCase
         $this->grantWarehouseAccess($user);
         $service = app(PosCashSessionService::class);
         $session = $service->open($this->terminal(), $user->id, 'USD', 0);
-        $zeroCounts = ['CUP' => ['bills' => array_fill_keys(['100000', '50000', '20000', '10000', '5000', '2000', '1000', '500', '300', '100'], 0), 'coins' => array_fill_keys(['300', '100', '20', '5', '2', '1'], 0)], 'USD' => ['bills' => array_fill_keys(['10000', '5000', '2000', '1000', '500', '200', '100'], 0), 'coins' => array_fill_keys(['100', '50', '25', '10', '5', '1'], 0)]];
+        $zeroCounts = $this->cashDenominationCounts('CUP', 0);
         $closed = $service->close($session, $user->id, 0, null, [], $zeroCounts);
 
         try {
@@ -204,9 +235,7 @@ class PosCashSessionTest extends TestCase
         $service = app(PosCashSessionService::class);
         $session = $service->open($terminal, $cashier->id, 'CUP', 500, 'Fondo', 'Turno mañana');
 
-        $cup450 = ['bills' => array_fill_keys(['100000', '50000', '20000', '10000', '5000', '2000', '1000', '500', '300', '100'], 0), 'coins' => ['300' => 1, '100' => 1, '20' => 2, '5' => 2, '2' => 0, '1' => 0]];
-        $usdZero = ['bills' => array_fill_keys(['10000', '5000', '2000', '1000', '500', '200', '100'], 0), 'coins' => array_fill_keys(['100', '50', '25', '10', '5', '1'], 0)];
-        $requested = $service->close($session, $cashier->id, 450, 'Cierre de turno', [], ['CUP' => $cup450, 'USD' => $usdZero]);
+        $requested = $service->close($session, $cashier->id, 450, 'Cierre de turno', [], $this->cashDenominationCounts('CUP', 450));
 
         $this->assertNotNull($requested->close_requested_at);
         $this->assertNull($requested->closed_at);
@@ -250,9 +279,7 @@ class PosCashSessionTest extends TestCase
             'note' => 'Venta cobrada en USD desde sesión CUP',
         ]);
 
-        $cup9800 = ['bills' => ['100000' => 0, '50000' => 0, '20000' => 0, '10000' => 0, '5000' => 1, '2000' => 2, '1000' => 0, '500' => 1, '300' => 1, '100' => 0], 'coins' => array_fill_keys(['300', '100', '20', '5', '2', '1'], 0)];
-        $usd600 = ['bills' => ['10000' => 0, '5000' => 0, '2000' => 0, '1000' => 0, '500' => 1, '200' => 0, '100' => 0], 'coins' => ['100' => 1, '50' => 0, '25' => 0, '10' => 0, '5' => 0, '1' => 0]];
-        $closed = $service->close($session, $user->id, 0, 'Arqueo multimoneda', [], ['CUP' => $cup9800, 'USD' => $usd600]);
+        $closed = $service->close($session, $user->id, 0, 'Arqueo multimoneda', [], ['CUP' => $this->cashDenominationCounts('CUP', 9800)['CUP'], 'USD' => $this->cashDenominationCounts('USD', 600)['USD']]);
 
         $this->assertSame(['CUP' => 10000, 'USD' => 500], $closed->expected_cash_by_currency);
         $this->assertSame(['CUP' => 9800, 'USD' => 600], $closed->counted_cash_by_currency);
