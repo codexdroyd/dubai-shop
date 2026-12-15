@@ -26,6 +26,7 @@ use App\Models\WarehouseTransferRule;
 use App\Models\PosLocation;
 use App\Models\PosTerminal;
 use App\Models\PosCashSession;
+use App\Models\PosCashDenomination;
 use App\Models\PosPriceRule;
 
 return [
@@ -54,7 +55,8 @@ return [
         WarehouseTransferRule::class => 'warehouse_transfer_rules',
         PosLocation::class => 'pos_locations',
         PosTerminal::class => 'pos_terminals',
-        PosCashSession::class => 'pos_cash_sessions',\n        PosCashDenomination::class => 'pos_cash_denominations',
+        PosCashSession::class => 'pos_cash_sessions',
+        PosCashDenomination::class => 'pos_cash_denominations',
         PosPriceRule::class => 'pos_price_rules',
     ],
 
