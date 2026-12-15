@@ -4,6 +4,7 @@ namespace App\Filament\Resources\PosCashSessions;
 
 use App\Filament\Resources\PosCashSessions\Pages\ListPosCashSessions;
 use App\Models\PosCashMovement;
+use App\Models\PosCashDenomination;
 use App\Models\PosCashSession;
 use App\Models\PosTerminal;
 use App\Models\PaymentMethod;
