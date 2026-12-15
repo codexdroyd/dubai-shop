@@ -575,21 +575,7 @@ class PosSales extends Page
         Notification::make()->success()->title(__('Movimiento de caja registrado.'))->send();
     }
 
-    public function cashDenominations(): array
-    {
-        return [
-            'CUP' => [
-                'bills' => [100000 => '1000', 50000 => '500', 20000 => '200', 10000 => '100', 5000 => '50', 2000 => '20', 1000 => '10', 500 => '5', 300 => '3', 100 => '1'],
-                'coins' => [300 => '3', 100 => '1', 20 => '0.20', 5 => '0.05', 2 => '0.02', 1 => '0.01'],
-            ],
-            'USD' => [
-                'bills' => [10000 => '100', 5000 => '50', 2000 => '20', 1000 => '10', 500 => '5', 200 => '2', 100 => '1'],
-                'coins' => [100 => '1', 50 => '0.50', 25 => '0.25', 10 => '0.10', 5 => '0.05', 1 => '0.01'],
-            ],
-        ];
-    }
-
-    private function emptyCashDenominationCounts(): array
+    public function cashDenominations(): array\n    {\n        return PosCashDenomination::activeGroupedInMinorUnits();\n    }\n\n    private function emptyCashDenominationCounts(): array
     {
         $counts = [];
         foreach ($this->cashDenominations() as $currency => $groups) {
