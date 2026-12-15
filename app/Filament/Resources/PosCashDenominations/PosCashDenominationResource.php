@@ -1,29 +1,29 @@
 <?php
 
-namespace App\\Filament\\Resources\\PosCashDenominations;
+namespace App\Filament\Resources\PosCashDenominations;
 
-use App\\Filament\\Resources\\PosCashDenominations\\Pages\\CreatePosCashDenomination;
-use App\\Filament\\Resources\\PosCashDenominations\\Pages\\EditPosCashDenomination;
-use App\\Filament\\Resources\\PosCashDenominations\\Pages\\ListPosCashDenominations;
-use App\\Models\\PosCashDenomination;
-use Filament\\Forms\\Components\\Select;
-use Filament\\Forms\\Components\\TextInput;
-use Filament\\Forms\\Components\\Toggle;
-use Filament\\Resources\\Resource;
-use Filament\\Schemas\\Components\\Section;
-use Filament\\Schemas\\Schema;
-use Filament\\Tables\\Columns\\IconColumn;
-use Filament\\Tables\\Columns\\TextColumn;
-use Filament\\Tables\\Filters\\SelectFilter;
-use Filament\\Tables\\Table;
+use App\Filament\Resources\PosCashDenominations\Pages\CreatePosCashDenomination;
+use App\Filament\Resources\PosCashDenominations\Pages\EditPosCashDenomination;
+use App\Filament\Resources\PosCashDenominations\Pages\ListPosCashDenominations;
+use App\Models\PosCashDenomination;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
+use Filament\Resources\Resource;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Schema;
+use Filament\Tables\Columns\IconColumn;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\SelectFilter;
+use Filament\Tables\Table;
 
 class PosCashDenominationResource extends Resource
 {
     protected static ?string $model = PosCashDenomination::class;
-    protected static string | \\BackedEnum | null $navigationIcon = 'heroicon-o-banknotes';
+    protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-banknotes';
     protected static ?int $navigationSort = 8;
 
-    public static function getNavigationGroup(): string | \\UnitEnum | null { return __('Punto de venta'); }
+    public static function getNavigationGroup(): string | \UnitEnum | null { return __('Punto de venta'); }
     public static function getNavigationLabel(): string { return __('Denominaciones de efectivo'); }
     public static function getModelLabel(): string { return __('denominación'); }
     public static function getPluralModelLabel(): string { return __('denominaciones de efectivo'); }
@@ -61,10 +61,10 @@ class PosCashDenominationResource extends Resource
             SelectFilter::make('type')->options(['bills' => __('Billetes'), 'coins' => __('Monedas')]),
             SelectFilter::make('is_active')->options([1 => __('Activas'), 0 => __('Inactivas')]),
         ])->defaultSort('sort_order')->recordActions([
-            \\Filament\\Actions\\EditAction::make()->visible(fn (PosCashDenomination $record): bool => static::canEdit($record)),
-            \\Filament\\Actions\\DeleteAction::make()->requiresConfirmation()->visible(fn (PosCashDenomination $record): bool => static::canDelete($record)),
+            \Filament\Actions\EditAction::make()->visible(fn (PosCashDenomination $record): bool => static::canEdit($record)),
+            \Filament\Actions\DeleteAction::make()->requiresConfirmation()->visible(fn (PosCashDenomination $record): bool => static::canDelete($record)),
         ])->headerActions([
-            \\Filament\\Actions\\CreateAction::make()->label(__('Nueva denominación'))->visible(static::canCreate()),
+            \Filament\Actions\CreateAction::make()->label(__('Nueva denominación'))->visible(static::canCreate()),
         ]);
     }
 
