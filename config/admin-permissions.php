@@ -54,7 +54,7 @@ return [
         WarehouseTransferRule::class => 'warehouse_transfer_rules',
         PosLocation::class => 'pos_locations',
         PosTerminal::class => 'pos_terminals',
-        PosCashSession::class => 'pos_cash_sessions',
+        PosCashSession::class => 'pos_cash_sessions',\n        PosCashDenomination::class => 'pos_cash_denominations',
         PosPriceRule::class => 'pos_price_rules',
     ],
 
@@ -116,7 +116,7 @@ return [
         'pos_reports.view' => 'Consultar informes POS y multi almacén',
         'pos_cash_sessions.create' => 'Abrir sesiones de caja y registrar movimientos',
         'pos_cash_sessions.update' => 'Cerrar y conciliar sesiones de caja',
-        'pos_cash_sessions.approve_close' => 'Aprobar cierres de caja supervisados',
+        'pos_cash_sessions.approve_close' => 'Aprobar cierres de caja supervisados',\n        'pos_cash_denominations.view' => 'Consultar denominaciones de efectivo',\n        'pos_cash_denominations.create' => 'Crear denominaciones de efectivo',\n        'pos_cash_denominations.update' => 'Modificar denominaciones de efectivo',\n        'pos_cash_denominations.delete' => 'Eliminar denominaciones de efectivo',
         'pos_price_rules.view' => 'Consultar reglas de precios y promociones POS',
         'pos_price_rules.create' => 'Crear reglas de precios y promociones POS',
         'pos_price_rules.update' => 'Modificar reglas de precios y promociones POS',
