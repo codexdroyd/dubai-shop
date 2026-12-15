@@ -3,6 +3,7 @@
 namespace App\Services\Pos;
 
 use App\Models\PosCashMovement;
+use App\Models\PosCashDenomination;
 use App\Models\PosCashSession;
 use App\Models\PosTerminal;
 use App\Models\User;
