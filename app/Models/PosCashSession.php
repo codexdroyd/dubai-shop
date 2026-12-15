@@ -15,7 +15,7 @@ class PosCashSession extends Model
         'pos_terminal_id', 'opened_by', 'closed_by', 'status', 'currency',
         'opening_cash_amount', 'opening_cash_by_currency', 'expected_cash_amount', 'counted_cash_amount',
         'difference_amount', 'opening_note', 'closing_note', 'shift_label', 'close_requested_by', 'close_requested_at',
-        'close_counted_cash_amount', 'close_request_note', 'close_approved_by', 'close_approved_at', 'counted_cash_by_currency', 'expected_cash_by_currency', 'difference_by_currency', 'close_counted_cash_by_currency', 'opened_at', 'closed_at',
+        'close_counted_cash_amount', 'close_request_note', 'close_approved_by', 'close_approved_at', 'counted_cash_by_currency', 'expected_cash_by_currency', 'difference_by_currency', 'close_counted_cash_by_currency', 'counted_cash_denominations', 'close_counted_cash_denominations', 'opened_at', 'closed_at',
     ];
 
     protected function casts(): array
@@ -31,6 +31,8 @@ class PosCashSession extends Model
             'expected_cash_by_currency' => 'array',
             'difference_by_currency' => 'array',
             'close_counted_cash_by_currency' => 'array',
+            'counted_cash_denominations' => 'array',
+            'close_counted_cash_denominations' => 'array',
             'close_requested_at' => 'datetime',
             'close_approved_at' => 'datetime',
             'opened_at' => 'datetime',
