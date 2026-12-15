@@ -6,6 +6,7 @@ use App\Models\Category;
 use App\Models\Inventory;
 use App\Models\PaymentMethod;
 use App\Models\PosCashMovement;
+use App\Models\PosCashDenomination;
 use App\Models\PosCashSession;
 use App\Models\PosTerminal;
 use App\Models\Product;
@@ -577,16 +578,7 @@ class PosSales extends Page
 
     public function cashDenominations(): array
     {
-        return [
-            'CUP' => [
-                'bills' => [100000 => '1000', 50000 => '500', 20000 => '200', 10000 => '100', 5000 => '50', 2000 => '20', 1000 => '10', 500 => '5', 300 => '3', 100 => '1'],
-                'coins' => [300 => '3', 100 => '1', 20 => '0.20', 5 => '0.05', 2 => '0.02', 1 => '0.01'],
-            ],
-            'USD' => [
-                'bills' => [10000 => '100', 5000 => '50', 2000 => '20', 1000 => '10', 500 => '5', 200 => '2', 100 => '1'],
-                'coins' => [100 => '1', 50 => '0.50', 25 => '0.25', 10 => '0.10', 5 => '0.05', 1 => '0.01'],
-            ],
-        ];
+        return PosCashDenomination::activeGroupedInMinorUnits();
     }
 
     private function emptyCashDenominationCounts(): array

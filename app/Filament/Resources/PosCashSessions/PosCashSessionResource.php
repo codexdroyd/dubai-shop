@@ -4,6 +4,7 @@ namespace App\Filament\Resources\PosCashSessions;
 
 use App\Filament\Resources\PosCashSessions\Pages\ListPosCashSessions;
 use App\Models\PosCashMovement;
+use App\Models\PosCashDenomination;
 use App\Models\PosCashSession;
 use App\Models\PosTerminal;
 use App\Models\PaymentMethod;
@@ -132,15 +133,41 @@ class PosCashSessionResource extends Resource
                 ->requiresConfirmation()->authorize('update')
                 ->visible(fn (PosCashSession $record): bool => $record->isOpen())
                 ->form([
-                    TextInput::make('counted_CUP')->label(__('Efectivo contado CUP (centavos)'))->numeric()->integer()->minValue(0)->required()->default(0),
-                    TextInput::make('counted_USD')->label(__('Efectivo contado USD (centavos)'))->numeric()->integer()->minValue(0)->required()->default(0),
-                    
+                    Repeater::make('denominations')->label(__('Arqueo por denominación'))->schema([
+                        TextInput::make('currency')->label(__('Moneda'))->disabled()->dehydrated(),
+                        TextInput::make('type')->label(__('Tipo'))->disabled()->dehydrated(),
+                        TextInput::make('denomination_minor')->label(__('Valor en centavos'))->numeric()->integer()->disabled()->dehydrated(),
+                        TextInput::make('count')->label(__('Cantidad'))->numeric()->integer()->minValue(0)->required()->default(0),
+                    ])->columns(4)->default(fn () => collect(PosCashDenomination::activeGroupedInMinorUnits())
+                        ->flatMap(fn ($groups, $currency) => collect($groups)->flatMap(fn ($values, $type) => collect($values)->map(fn ($label, $minor) => [
+                            'currency' => $currency,
+                            'type' => $type,
+                            'denomination_minor' => (string) $minor,
+                            'count' => 0,
+                        ])))->values()->all())->minItems(1)->required()
+                        ->helperText(__('Se muestran todas las denominaciones activas configuradas para CUP y USD.')),
                     Textarea::make('note')->label(__('Observaciones del cierre'))->maxLength(2000),
                 ])
-                ->action(fn (PosCashSession $record, array $data) => app(PosCashSessionService::class)->close(
-                    $record, auth()->id(), (int) $data['counted_'.$record->currency], $data['note'] ?? null,
-                    ['CUP' => (int) $data['counted_CUP'], 'USD' => (int) $data['counted_USD']],
-                )),
+                ->action(function (PosCashSession $record, array $data): void {
+                    $counts = ['CUP' => ['bills' => [], 'coins' => []], 'USD' => ['bills' => [], 'coins' => []]];
+                    $totals = ['CUP' => 0, 'USD' => 0];
+                    foreach ($data['denominations'] as $row) {
+                        $currency = $row['currency'];
+                        $type = $row['type'];
+                        $minor = (int) $row['denomination_minor'];
+                        $count = (int) $row['count'];
+                        $counts[$currency][$type][(string) $minor] = $count;
+                        $totals[$currency] += $minor * $count;
+                    }
+                    app(PosCashSessionService::class)->close(
+                        $record,
+                        auth()->id(),
+                        $totals[$record->currency],
+                        $data['note'] ?? null,
+                        $totals,
+                        $counts,
+                    );
+                }),
             Action::make('approveClose')->label(__('Aprobar cierre'))->icon('heroicon-o-shield-check')->color('success')
                 ->modalDescription(fn (PosCashSession $record): string => __('Esperado: :expected · Contado: :counted · Diferencia: :difference', [
                     'expected' => number_format(((int) $record->expected_cash_amount) / 100, 2).' '.$record->currency,

@@ -3,6 +3,7 @@
 namespace App\Services\Pos;
 
 use App\Models\PosCashMovement;
+use App\Models\PosCashDenomination;
 use App\Models\PosCashSession;
 use App\Models\PosTerminal;
 use App\Models\User;
@@ -151,26 +152,20 @@ class PosCashSessionService
             }
 
             $expectedByCurrency = $this->expectedCashByCurrency($locked);
-            $denominations = [
-                'CUP' => [
-                    'bills' => [100000, 50000, 20000, 10000, 5000, 2000, 1000, 500, 300, 100],
-                    'coins' => [300, 100, 20, 5, 2, 1],
-                ],
-                'USD' => [
-                    'bills' => [10000, 5000, 2000, 1000, 500, 200, 100],
-                    'coins' => [100, 50, 25, 10, 5, 1],
-                ],
-            ];
+            $denominations = PosCashDenomination::activeGroupedInMinorUnits();
             $calculatedCountedByCurrency = ['CUP' => 0, 'USD' => 0];
             foreach ($denominations as $currencyCode => $groups) {
                 if (! isset($denominationCounts[$currencyCode]) || ! is_array($denominationCounts[$currencyCode])) {
                     throw ValidationException::withMessages(['denominationCounts.'.$currencyCode => 'Debes completar el arqueo de billetes y monedas de '.$currencyCode.'.']);
                 }
                 foreach ($groups as $type => $values) {
+                    if ($values === []) {
+                        throw ValidationException::withMessages(['denominationCounts.'.$currencyCode.'.'.$type => 'Debe existir al menos una denominación activa para cada tipo de efectivo.']);
+                    }
                     if (! isset($denominationCounts[$currencyCode][$type]) || ! is_array($denominationCounts[$currencyCode][$type])) {
                         throw ValidationException::withMessages(['denominationCounts.'.$currencyCode.'.'.$type => 'Completa todas las denominaciones.']);
                     }
-                    foreach ($values as $value) {
+                    foreach (array_keys($values) as $value) {
                         $rawCount = $denominationCounts[$currencyCode][$type][(string) $value] ?? $denominationCounts[$currencyCode][$type][$value] ?? null;
                         if ($rawCount === null || ! is_numeric($rawCount) || (int) $rawCount < 0 || (string) (int) $rawCount !== (string) $rawCount) {
                             throw ValidationException::withMessages(['denominationCounts.'.$currencyCode.'.'.$type.'.'.$value => 'Introduce una cantidad entera igual o superior a cero para cada denominación.']);
