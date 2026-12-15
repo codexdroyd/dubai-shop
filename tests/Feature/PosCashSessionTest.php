@@ -100,6 +100,28 @@ class PosCashSessionTest extends TestCase
         $this->assertNotNull($closed->closed_at);
     }
 
+    public function test_cash_close_uses_denominations_added_in_admin_settings(): void
+    {
+        $user = User::factory()->create();
+        $this->grantWarehouseAccess($user);
+        PosCashDenomination::query()->create([
+            'currency' => 'CUP',
+            'type' => 'bills',
+            'value' => 2000.50,
+            'is_active' => true,
+            'sort_order' => 0,
+        ]);
+
+        $session = app(PosCashSessionService::class)->open($this->terminal(), $user->id, 'CUP', 0);
+        $counts = $this->cashDenominationCounts('CUP', 0);
+        $counts['CUP']['bills']['200050'] = 1;
+
+        $closed = app(PosCashSessionService::class)->close($session, $user->id, 200050, null, [], $counts);
+
+        $this->assertSame(200050, $closed->counted_cash_by_currency['CUP']);
+        $this->assertSame(1, $closed->counted_cash_denominations['CUP']['bills']['200050']);
+    }
+
     public function test_close_requires_a_complete_denominations_breakdown_for_both_currencies(): void
     {
         $user = User::factory()->create();
