@@ -473,7 +473,7 @@ class PosSalesInterfaceTest extends TestCase
         $session = app(PosCashSessionService::class)->open($terminal, $user->id, 'CUP', 5000);
 
         $counts = [];
-        foreach (\\App\\Models\\PosCashDenomination::activeGroupedInMinorUnits() as $currency => $groups) {
+        foreach (\App\Models\PosCashDenomination::activeGroupedInMinorUnits() as $currency => $groups) {
             foreach ($groups as $type => $denominations) {
                 foreach ($denominations as $value => $_label) {
                     $counts[$currency][$type][(string) $value] = '0';
