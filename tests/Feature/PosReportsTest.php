@@ -183,6 +183,7 @@ class PosReportsTest extends TestCase
         ]);
 
         $collections = $report['payments']->keyBy('currency');
+        $this->assertCount(2, $collections);
         $this->assertSame(1250, (int) $collections->get('USD')->amount);
         $this->assertSame(-250, (int) $collections->get('CUP')->amount);
         $this->assertSame(250, (int) $report['refunds']->first()->amount);
