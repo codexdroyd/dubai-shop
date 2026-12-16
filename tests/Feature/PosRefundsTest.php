@@ -20,6 +20,9 @@ use App\Services\Pos\PosRefundService;
 use App\Services\Pos\PosExchangeService;
 use App\Services\Pos\PosSaleService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Http\Client\Response;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
@@ -293,10 +296,10 @@ class PosRefundsTest extends TestCase
     }
     public function test_void_mixed_currency_sale_refunds_each_original_currency_and_restores_stock(): void
     {
-        IlluminateSupportFacadesCache::flush();
+        Cache::flush();
         config(['services.eltoque.token' => 'test-token', 'services.eltoque.base_url' => 'https://eltoque.test']);
-        IlluminateSupportFacadesHttp::fake([
-            '*' => IlluminateHttpClientResponse::make(json_encode([
+        Http::fake([
+            '*' => Response::make(json_encode([
                 'tasas' => ['USD' => 240],
                 'date' => now()->toDateString(),
                 'hour' => 12,
