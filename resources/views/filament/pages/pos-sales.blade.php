@@ -622,10 +622,60 @@
 <style>
     /* POS: workspace adaptativo; evita scroll de página y mantiene scroll solo en paneles de datos extensos. */
     .pos-tablet { min-width: 0; }
-    .pos-cash-close-dialog[open] { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; }
+    /* El diálogo ocupa el viewport disponible y reserva siempre espacio para las acciones. */
+    .pos-cash-close-dialog[open] {
+        position: fixed;
+        inset: 0;
+        box-sizing: border-box;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        height: 100dvh;
+        max-width: none;
+        max-height: none;
+        margin: 0;
+        padding: max(.5rem, env(safe-area-inset-top)) .5rem max(.5rem, env(safe-area-inset-bottom));
+        overflow: auto;
+    }
     .pos-cash-close-dialog::backdrop { background: rgb(3 7 18 / .6); backdrop-filter: blur(4px); }
-    .pos-cash-close-dialog > div { max-height: 95dvh; }
-    @media (max-width: 639px) { .pos-cash-close-dialog[open] { align-items: end; width: 100%; max-width: none; margin: 0; border-radius: 1rem 1rem 0 0; } .pos-cash-close-dialog > div { border-radius: 1rem 1rem 0 0; } }\n    .pos-tablet .pos-header { gap: .35rem; }\n    .pos-tablet .pos-cart-line { min-width: 0; }\n    .pos-tablet .pos-cart-line input { min-width: 0; }
+    .pos-cash-close-dialog > div {
+        box-sizing: border-box;
+        width: min(100%, 52rem);
+        height: min(94dvh, 52rem);
+        max-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 1rem);
+        min-height: 0;
+        flex: 0 0 auto;
+    }
+    .pos-cash-close-dialog > div > div { min-height: 0; flex: 1 1 auto; overflow: hidden; }
+    .pos-cash-close-dialog > div > div > div:first-child {
+        min-height: 0;
+        flex: 1 1 auto;
+        overflow-x: hidden;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        -webkit-overflow-scrolling: touch;
+    }
+    .pos-cash-close-dialog > div > div > div:last-child {
+        position: relative;
+        z-index: 1;
+        flex: 0 0 auto;
+        padding-bottom: max(.75rem, env(safe-area-inset-bottom));
+        background: inherit;
+    }
+    @media (max-width: 639px) {
+        .pos-cash-close-dialog[open] { align-items: flex-end; padding: 0; }
+        .pos-cash-close-dialog > div {
+            width: 100%;
+            height: 94dvh;
+            max-height: calc(100dvh - env(safe-area-inset-top));
+            border-radius: 1rem 1rem 0 0;
+        }
+    }
+    @media (min-width: 640px) and (max-height: 700px) {
+        .pos-cash-close-dialog > div { height: calc(100dvh - 1rem); }
+        .pos-cash-close-dialog > div > div > div:first-child { padding: .65rem 1rem; }
+    }\n    .pos-tablet .pos-header { gap: .35rem; }\n    .pos-tablet .pos-cart-line { min-width: 0; }\n    .pos-tablet .pos-cart-line input { min-width: 0; }
     .pos-tablet select.pos-select { box-sizing: border-box; min-width: 0; max-width: 100%; min-height: 2.5rem; line-height: 1.25; font-weight: 500; padding-top: .55rem; padding-bottom: .55rem; text-overflow: ellipsis; }
     .pos-tablet select.pos-select option { max-width: 100%; white-space: normal; }
     .pos-tablet .pos-category-select { width: clamp(7.5rem, 24vw, 11rem); }
