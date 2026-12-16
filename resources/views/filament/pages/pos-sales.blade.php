@@ -88,6 +88,12 @@
                     </div>
 
                     <div class="pos-header-actions flex flex-wrap items-center justify-end gap-1.5">
+                        @if (auth()->user()?->hasAdminPermission('orders.view'))
+                            <a href="{{ \\App\\Filament\\Resources\\Orders\\OrderResource::getUrl('index') }}" class="inline-flex items-center gap-1.5 rounded-lg border border-white/20 bg-white/10 px-2.5 py-2 text-[10px] font-semibold text-white transition hover:bg-white/20">
+                                <x-heroicon-o-clipboard-document-list class="h-3.5 w-3.5" />
+                                {{ __('Historial') }}
+                            </a>
+                        @endif
                         <button type="button" data-pwa-install hidden class="rounded-lg border border-amber-300/30 bg-amber-300/10 px-2.5 py-2 text-[10px] font-semibold text-amber-100 transition hover:bg-amber-300/20" aria-label="{{ __('Instalar aplicación') }}">
                             Instalar
                         </button>
