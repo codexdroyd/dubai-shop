@@ -720,7 +720,7 @@ class PosSaleTest extends TestCase
         $this->assertDatabaseHas('pos_cash_movements', ['pos_cash_session_id' => $session->id, 'currency' => 'CUP', 'amount' => 1000, 'type' => 'sale']);
         $this->assertDatabaseHas('pos_cash_movements', ['pos_cash_session_id' => $session->id, 'currency' => 'USD', 'amount' => 5, 'type' => 'sale']);
         $this->assertSame(3, $inventory->fresh()->quantity_on_hand);
-        $this->assertSame(250, (float) $order->payments()->where('currency', 'USD')->firstOrFail()->metadata['effective_usd_cup_rate']);
+        $this->assertEquals(250.0, (float) $order->payments()->where('currency', 'USD')->firstOrFail()->metadata['effective_usd_cup_rate']);
     }
 
     public function test_pos_mixed_cup_usd_payment_reconciles_a_usd_sale_without_currency_rounding_shortfall(): void
@@ -831,7 +831,7 @@ class PosSaleTest extends TestCase
 
         $user = User::factory()->create();
         $session = $this->openSession($user, 'CUP');
-        $session->terminal->update(['cash_limits' => ['CUP' => 6000, 'USD' => 400]]);
+        $session->terminal->update(['cash_limits' => ['CUP' => 6000, 'USD' => 4]]);
         $product = $this->product('CUP');
         $product->update(['price_amount' => 2250]);
         app(InventoryService::class)->setOnHand($product, 4, reason: 'Carga inicial');
