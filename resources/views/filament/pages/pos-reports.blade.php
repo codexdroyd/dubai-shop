@@ -118,11 +118,11 @@
             </div>
         </div>
         <div class="overflow-x-auto">
-            <table class="w-full min-w-[44rem] text-sm">
+            <table class="w-full min-w-[52rem] text-sm">
                 <thead><tr class="border-b text-left text-xs uppercase tracking-wide text-gray-500">
                     <th class="py-3 pr-3">{{ __('Almacén') }}</th><th class="py-3 pr-3">{{ __('Producto') }}</th><th class="py-3 pr-3">{{ __('SKU') }}</th>
                     <th class="px-2 py-3 text-right">{{ __('Inicio') }}</th><th class="px-2 py-3 text-right">{{ __('Entradas') }}</th>
-                    <th class="px-2 py-3 text-right">{{ __('Vendidos') }}</th><th class="px-2 py-3 text-right">{{ __('Otras salidas') }}</th>
+                    <th class="px-2 py-3 text-right">{{ __('Vendidos') }}</th><th class="px-2 py-3 text-right">{{ __('Salidas a PDV') }}</th><th class="px-2 py-3 text-right">{{ __('Mermas') }}</th>
                     <th class="py-3 pl-2 text-right">{{ __('Final') }}</th>
                 </tr></thead>
                 <tbody>
@@ -132,16 +132,17 @@
                             <td class="px-2 py-3 text-right tabular-nums">{{ number_format($row->opening, 0) }}</td>
                             <td class="px-2 py-3 text-right tabular-nums text-emerald-600">{{ number_format($row->entries, 0) }}</td>
                             <td class="px-2 py-3 text-right tabular-nums">{{ number_format($row->sold, 0) }}</td>
-                            <td class="px-2 py-3 text-right tabular-nums text-rose-600">{{ number_format($row->other_out, 0) }}</td>
+                            <td class="px-2 py-3 text-right tabular-nums">{{ number_format($row->pos_out, 0) }}</td>
+                            <td class="px-2 py-3 text-right tabular-nums text-rose-600">{{ number_format($row->wastage, 0) }}</td>
                             <td class="py-3 pl-2 text-right font-semibold tabular-nums">{{ number_format($row->closing, 0) }}</td>
                         </tr>
                     @empty
-                        <tr><td colspan="8" class="py-6 text-center text-gray-500">{{ __('No hay productos registrados en los almacenes seleccionados.') }}</td></tr>
+                        <tr><td colspan="9" class="py-6 text-center text-gray-500">{{ __('No hay productos registrados en los almacenes seleccionados.') }}</td></tr>
                     @endforelse
                 </tbody>
             </table>
         </div>
-        <p class="mt-3 text-xs text-gray-500">{{ __('El balance usa movimientos de inventario desde el inicio del período. Las reservas no se consideran salidas físicas hasta que se confirma la venta.') }}</p>
+        <p class="mt-3 text-xs text-gray-500">{{ __('El balance usa el libro de movimientos. Vendidos corresponde a pedidos no POS; Salidas a PDV identifica las ventas registradas en terminales POS; Mermas son pérdidas registradas por ubicación. Los ajustes manuales también afectan la existencia final, pero se conservan como movimientos de ajuste y no se clasifican como merma.') }}</p>
     </section>
 
     <section class="mb-6 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900">
