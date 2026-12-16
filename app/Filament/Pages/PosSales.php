@@ -620,6 +620,30 @@ class PosSales extends Page
             throw ValidationException::withMessages(['cashSessionId' => __('No hay una caja abierta seleccionada.')]);
         }
 
+        // Empty denomination fields represent zero bills/coins and must not block closing.
+        foreach ($this->cashDenominations() as $currency => $groups) {
+            foreach ($groups as $type => $denominations) {
+                foreach ($denominations as $value => $_label) {
+                    $rawCount = $this->cashDenominationCounts[$currency][$type][(string) $value]
+                        ?? $this->cashDenominationCounts[$currency][$type][$value]
+                        ?? null;
+
+                    if ($rawCount === null || trim((string) $rawCount) === '') {
+                        $this->cashDenominationCounts[$currency][$type][(string) $value] = '0';
+                        continue;
+                    }
+
+                    if (! is_numeric($rawCount) || (int) $rawCount < 0 || (string) (int) $rawCount !== (string) $rawCount) {
+                        throw ValidationException::withMessages([
+                            "cashDenominationCounts.{$currency}.{$type}.{$value}" => __('Introduce un número entero igual o superior a cero.'),
+                        ]);
+                    }
+
+                    $this->cashDenominationCounts[$currency][$type][(string) $value] = (string) (int) $rawCount;
+                }
+            }
+        }
+
         $countedByCurrency = [
             'CUP' => $this->countedCashTotal('CUP'),
             'USD' => $this->countedCashTotal('USD'),
