@@ -107,28 +107,55 @@ class OrderResource extends Resource
                     Textarea::make('reason')->label(__('Motivo de la anulación'))->required()->maxLength(1000),
                 ])
                 ->action(function (Order $record, array $data): void {
-                    $session = PosCashSession::query()
-                        ->where('pos_terminal_id', $record->pos_terminal_id)
-                        ->where('currency', $record->currency)
-                        ->where('status', PosCashSession::STATUS_OPEN)
-                        ->whereNull('closed_at')
-                        ->latest('opened_at')
-                        ->first();
+                    try {
+                        $session = PosCashSession::query()
+                            ->where('pos_terminal_id', $record->pos_terminal_id)
+                            ->where('currency', $record->currency)
+                            ->where('status', PosCashSession::STATUS_OPEN)
+                            ->whereNull('closed_at')
+                            ->latest('opened_at')
+                            ->first();
 
-                    if (! $session) {
-                        throw ValidationException::withMessages([
-                            'reason' => __('No hay una caja abierta para el mismo terminal y moneda de esta venta. Abre la caja correspondiente antes de anularla.'),
-                        ]);
+                        if (! $session) {
+                            throw ValidationException::withMessages([
+                                'reason' => __('No hay una caja abierta para el mismo terminal y moneda de esta venta. Abre la caja correspondiente antes de anularla.'),
+                            ]);
+                        }
+
+                        app(PosRefundService::class)->voidSale(
+                            $record, $session, auth()->id(), $data['reason'], (int) $data['approved_by'],
+                        );
+
+                        Notification::make()
+                            ->title(__('Venta anulada correctamente'))
+                            ->success()
+                            ->send();
+                    } catch (ValidationException $exception) {
+                        report($exception);
+                        $messages = collect($exception->errors())->flatten()->filter()->unique()->implode(' ');
+                        Notification::make()
+                            ->title(__('No se pudo anular la venta'))
+                            ->body($messages ?: __('Revisa los datos e inténtalo nuevamente.'))
+                            ->danger()
+                            ->persistent()
+                            ->send();
+                    } catch (\Illuminate\Auth\Access\AuthorizationException $exception) {
+                        report($exception);
+                        Notification::make()
+                            ->title(__('Anulación no autorizada'))
+                            ->body($exception->getMessage())
+                            ->danger()
+                            ->persistent()
+                            ->send();
+                    } catch (\Throwable $exception) {
+                        report($exception);
+                        Notification::make()
+                            ->title(__('Error al anular la venta'))
+                            ->body(__('Ocurrió un error inesperado. El detalle quedó registrado en el log de Laravel.'))
+                            ->danger()
+                            ->persistent()
+                            ->send();
                     }
-
-                    app(PosRefundService::class)->voidSale(
-                        $record, $session, auth()->id(), $data['reason'], (int) $data['approved_by'],
-                    );
-
-                    Notification::make()
-                        ->title(__('Venta anulada correctamente'))
-                        ->success()
-                        ->send();
                 }),
             Action::make('refund')->label(__('Devolver productos'))->icon('heroicon-o-arrow-uturn-left')->color('warning')->requiresConfirmation()
                 ->authorize('update')
