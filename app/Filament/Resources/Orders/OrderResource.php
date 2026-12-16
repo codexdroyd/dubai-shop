@@ -25,6 +25,7 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\Filter;
 use Filament\Tables\Table;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Illuminate\Database\Eloquent\Builder;
 use UnitEnum;
 
@@ -93,9 +94,7 @@ class OrderResource extends Resource
                 ->authorize('update')
                 ->visible(fn (Order $record): bool => $record->channel === 'pos'
                     && in_array($record->payment_status, ['paid', 'partially_refunded'], true)
-                    && auth()->user()?->hasAdminPermission('pos_refunds.process')
-                    && PosCashSession::query()->where('pos_terminal_id', $record->pos_terminal_id)
-                        ->where('currency', $record->currency)->where('status', PosCashSession::STATUS_OPEN)->whereNull('closed_at')->exists())
+                    && auth()->user()?->hasAdminPermission('pos_refunds.process'))
                 ->modalHeading(__('Anular venta POS'))
                 ->modalDescription(__('Se devolverán todos los artículos que aún no hayan sido devueltos. La venta original se conservará en el historial y se registrarán los ajustes de caja e inventario.'))
                 ->form([
@@ -113,7 +112,13 @@ class OrderResource extends Resource
                         ->where('status', PosCashSession::STATUS_OPEN)
                         ->whereNull('closed_at')
                         ->latest('opened_at')
-                        ->firstOrFail();
+                        ->first();
+
+                    if (! $session) {
+                        throw ValidationException::withMessages([
+                            'reason' => __('No hay una caja abierta para el mismo terminal y moneda de esta venta. Abre la caja correspondiente antes de anularla.'),
+                        ]);
+                    }
 
                     app(PosRefundService::class)->voidSale(
                         $record, $session, auth()->id(), $data['reason'], (int) $data['approved_by'],
