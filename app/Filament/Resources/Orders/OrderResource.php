@@ -89,6 +89,36 @@ class OrderResource extends Resource
                 ->when($data['from'] ?? null, fn (Builder $q, $date): Builder => $q->whereDate('placed_at', '>=', $date))
                 ->when($data['until'] ?? null, fn (Builder $q, $date): Builder => $q->whereDate('placed_at', '<=', $date))),
         ])->defaultSort('placed_at', 'desc')->recordActions([
+            Action::make('voidPosSale')->label(__('Anular venta completa'))->icon('heroicon-o-no-symbol')->color('danger')->requiresConfirmation()
+                ->authorize('update')
+                ->visible(fn (Order $record): bool => $record->channel === 'pos'
+                    && in_array($record->payment_status, ['paid', 'partially_refunded'], true)
+                    && auth()->user()?->hasAdminPermission('pos_refunds.process')
+                    && PosCashSession::query()->where('pos_terminal_id', $record->pos_terminal_id)
+                        ->where('currency', $record->currency)->where('status', PosCashSession::STATUS_OPEN)->whereNull('closed_at')->exists())
+                ->modalHeading(__('Anular venta POS'))
+                ->modalDescription(__('Se devolverán todos los artículos que aún no hayan sido devueltos. La venta original se conservará en el historial y se registrarán los ajustes de caja e inventario.'))
+                ->form([
+                    Select::make('approved_by')->label(__('Autorizado por'))
+                        ->options(fn (): array => User::query()->get()
+                            ->filter(fn (User $user): bool => $user->id !== auth()->id() && $user->hasAdminPermission('pos_refunds.approve'))
+                            ->pluck('name', 'id')->all())
+                        ->searchable()->required(),
+                    Textarea::make('reason')->label(__('Motivo de la anulación'))->required()->maxLength(1000),
+                ])
+                ->action(function (Order $record, array $data): void {
+                    $session = PosCashSession::query()
+                        ->where('pos_terminal_id', $record->pos_terminal_id)
+                        ->where('currency', $record->currency)
+                        ->where('status', PosCashSession::STATUS_OPEN)
+                        ->whereNull('closed_at')
+                        ->latest('opened_at')
+                        ->firstOrFail();
+
+                    app(PosRefundService::class)->voidSale(
+                        $record, $session, auth()->id(), $data['reason'], (int) $data['approved_by'],
+                    );
+                }),
             Action::make('refund')->label(__('Devolver productos'))->icon('heroicon-o-arrow-uturn-left')->color('warning')->requiresConfirmation()
                 ->authorize('update')
                 ->visible(fn (Order $record): bool => $record->channel === 'pos'

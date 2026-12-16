@@ -266,6 +266,30 @@ class PosRefundsTest extends TestCase
             ['order_item_id' => $item->id, 'quantity' => 1],
         ], 'Caja cerrada', $approver->id);
     }
+    public function test_void_sale_refunds_all_remaining_items_and_restores_sellable_inventory(): void
+    {
+        $cashier = User::factory()->create();
+        [$session, $order, $inventory] = $this->completedSale($cashier);
+        $approver = $this->authorizedApprover($cashier);
 
+        $refund = app(PosRefundService::class)->voidSale(
+            $order, $session, $cashier->id, 'Venta registrada por error', $approver->id,
+        );
+
+        $this->assertSame(3750, $refund->amount);
+        $this->assertSame(Payment::STATUS_REFUNDED, $order->fresh()->payment_status);
+        $this->assertSame(5, $inventory->fresh()->quantity_on_hand);
+        $this->assertDatabaseHas('pos_cash_movements', [
+            'pos_cash_session_id' => $session->id,
+            'pos_refund_id' => $refund->id,
+            'type' => 'refund',
+            'amount' => 3750,
+        ]);
+        $this->assertDatabaseHas('pos_refund_items', [
+            'pos_refund_id' => $refund->id,
+            'quantity' => 3,
+            'disposition' => 'resellable',
+        ]);
+    }
 
 }
