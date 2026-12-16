@@ -141,6 +141,40 @@ class PosReportsTest extends TestCase
     }
 
 
+    public function test_stock_balance_separates_pos_sales_and_wastage(): void
+    {
+        $user = $this->reportingCashier();
+        [$session, $order, $product] = $this->saleFor($user);
+        $inventory = \\App\\Models\\Inventory::query()->where('product_id', $product->id)->firstOrFail();
+        $warehouse = Warehouse::query()->findOrFail($inventory->warehouse_id);
+        $unassigned = $warehouse->locations()->where('type', WarehouseLocation::TYPE_UNASSIGNED)->firstOrFail();
+        $bin = WarehouseLocation::query()->create([
+            'warehouse_id' => $warehouse->id,
+            'code' => 'REPORT-WASTE-'.uniqid(),
+            'name' => 'Ubicación para merma',
+            'type' => WarehouseLocation::TYPE_BIN,
+            'is_active' => true,
+        ]);
+        app(InventoryLocationService::class)->transfer($inventory, $unassigned, $bin, 2, null, 'Ubicación para prueba');
+        app(InventoryLocationService::class)->registerWastage($inventory, $bin, 1, null, 'expired', 'Vencido');
+
+        $report = app(PosReportService::class)->build($user, [
+            'from' => now()->toDateString(),
+            'to' => now()->toDateString(),
+            'warehouse_id' => Warehouse::primary()->id,
+            'terminal_id' => null,
+            'cashier_id' => null,
+            'currency' => 'CUP',
+        ]);
+
+        $balance = $report['stockBalances']->first();
+        $this->assertSame(0, (int) $balance->sold);
+        $this->assertSame(1, (int) $balance->pos_out);
+        $this->assertSame(1, (int) $balance->wastage);
+        $this->assertSame(3, (int) $balance->closing);
+        $this->assertSame($order->id, $order->fresh()->id);
+    }
+
     public function test_report_net_collections_use_actual_tender_currency_and_subtract_cash_refunds(): void
     {
         $user = $this->reportingCashier();
