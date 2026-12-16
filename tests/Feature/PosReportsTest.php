@@ -11,8 +11,11 @@ use App\Models\PosTerminal;
 use App\Models\Product;
 use App\Models\User;
 use App\Models\Warehouse;
+use App\Models\WarehouseLocation;
+use App\Models\Inventory;
 use App\Models\WarehouseUserAccess;
 use App\Services\Inventory\InventoryService;
+use App\Services\Inventory\InventoryLocationService;
 use App\Services\Pos\PosCashSessionService;
 use App\Services\Pos\PosReportService;
 use App\Services\Pos\PosSaleService;
@@ -134,8 +137,9 @@ class PosReportsTest extends TestCase
         $this->assertSame('Producto de informe', $report['salesByProduct']->first()->product_name);
         $this->assertSame(0, (int) $report['stockBalances']->first()->opening);
         $this->assertSame(5, (int) $report['stockBalances']->first()->entries);
-        $this->assertSame(1, (int) $report['stockBalances']->first()->sold);
-        $this->assertSame(0, (int) $report['stockBalances']->first()->other_out);
+        $this->assertSame(0, (int) $report['stockBalances']->first()->sold);
+        $this->assertSame(1, (int) $report['stockBalances']->first()->pos_out);
+        $this->assertSame(0, (int) $report['stockBalances']->first()->wastage);
         $this->assertSame(4, (int) $report['stockBalances']->first()->closing);
         $this->assertSame($order->id, $order->fresh()->id);
     }
@@ -145,7 +149,7 @@ class PosReportsTest extends TestCase
     {
         $user = $this->reportingCashier();
         [$session, $order, $product] = $this->saleFor($user);
-        $inventory = \\App\\Models\\Inventory::query()->where('product_id', $product->id)->firstOrFail();
+        $inventory = Inventory::query()->where('product_id', $product->id)->firstOrFail();
         $warehouse = Warehouse::query()->findOrFail($inventory->warehouse_id);
         $unassigned = $warehouse->locations()->where('type', WarehouseLocation::TYPE_UNASSIGNED)->firstOrFail();
         $bin = WarehouseLocation::query()->create([
