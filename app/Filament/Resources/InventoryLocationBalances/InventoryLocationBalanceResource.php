@@ -47,17 +47,17 @@ class InventoryLocationBalanceResource extends Resource
         return $table->columns([
             TextColumn::make('inventory.warehouse.name')->label(__('Almacén'))->sortable(),
             TextColumn::make('inventory.product.name')->label(__('Producto'))->searchable()->sortable(),
-            TextColumn::make('inventory.variant.name')->label(__('Variante'))->placeholder(__('Producto general')),
+            TextColumn::make('inventory.variant.name')->label(__('Variante'))->placeholder(__('Producto general'))->toggleable(),
             TextColumn::make('location.code')->label(__('Código ubicación'))->searchable(),
             TextColumn::make('location.name')->label(__('Ubicación'))->searchable(),
             TextColumn::make('quantity_on_hand')->label(__('Existencia'))->numeric()->sortable(),
-            TextColumn::make('inventory.quantity_on_hand')->label(__('Total almacén'))->numeric(),
+            TextColumn::make('inventory.quantity_on_hand')->label(__('Total almacén'))->numeric()->toggleable(isToggledHiddenByDefault: true),
             TextColumn::make('reconciliation')->label(__('Conciliación'))
                 ->state(fn (InventoryLocationBalance $record): string => app(InventoryLocationService::class)->reconcile($record->inventory)['is_balanced']
                     ? __('Cuadrado') : __('Diferencia'))
                 ->badge()
                 ->color(fn (string $state): string => $state === __('Cuadrado') ? 'success' : 'danger'),
-            TextColumn::make('updated_at')->label(__('Actualizado'))->dateTime()->sortable(),
+            TextColumn::make('updated_at')->label(__('Actualizado'))->dateTime()->sortable()->toggleable(isToggledHiddenByDefault: true),
         ])->filters([
             SelectFilter::make('warehouse')->label(__('Almacén'))
                 ->options(fn () => Warehouse::query()->orderBy('name')->pluck('name', 'id'))

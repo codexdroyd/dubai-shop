@@ -21,6 +21,7 @@ use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\Filter;
+use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Validation\ValidationException;
@@ -53,21 +54,23 @@ class InventoryResource extends Resource
         return $table->columns([
             TextColumn::make('warehouse.name')->label(__('Almacén'))->sortable(),
             TextColumn::make('product.name')->label(__('Producto'))->searchable()->sortable(),
-            TextColumn::make('variant.name')->label(__('Variante'))->placeholder(__('Producto general')),
+            TextColumn::make('variant.name')->label(__('Variante'))->placeholder(__('Producto general'))->toggleable(),
             TextColumn::make('quantity_on_hand')->label(__('Existencia'))->sortable(),
-            TextColumn::make('quantity_reserved')->label(__('Reservado'))->sortable(),
-            TextColumn::make('quantity_blocked')->label(__('Bloqueado'))->sortable(),
-            TextColumn::make('minimum_stock_quantity')->label(__('Umbral mínimo'))->placeholder('5 (predeterminado)')->sortable(),
+            TextColumn::make('quantity_reserved')->label(__('Reservado'))->sortable()->toggleable(isToggledHiddenByDefault: true),
+            TextColumn::make('quantity_blocked')->label(__('Bloqueado'))->sortable()->toggleable(isToggledHiddenByDefault: true),
+            TextColumn::make('minimum_stock_quantity')->label(__('Umbral mínimo'))->placeholder('5 (predeterminado)')->sortable()->toggleable(isToggledHiddenByDefault: true),
             TextColumn::make('acquisition_cost_amount')->label(__('Costo de adquisición'))
                 ->state(fn (Inventory $record): string => $record->acquisition_cost_amount === null ? __('Sin definir') : number_format($record->acquisition_cost_amount / 100, 2).' '.($record->product?->currency ?? ''))
-                ->visible(fn (): bool => auth()->user()?->hasAdminPermission('inventory_costs.view') ?? false),
+                ->visible(fn (): bool => auth()->user()?->hasAdminPermission('inventory_costs.view') ?? false)->toggleable(isToggledHiddenByDefault: true),
             TextColumn::make('minimum_sale_price_amount')->label(__('Precio mínimo'))
                 ->state(fn (Inventory $record): string => $record->minimum_sale_price_amount === null ? __('Costo de adquisición') : number_format($record->minimum_sale_price_amount / 100, 2).' '.($record->product?->currency ?? ''))
                 ->visible(fn (): bool => auth()->user()?->hasAdminPermission('inventory_costs.view') ?? false),
             TextColumn::make('available_quantity')->label(__('Disponible'))->state(fn (Inventory $record): int => $record->available_quantity)->badge()
                 ->color(fn (Inventory $record): string => $record->available_quantity === 0 ? 'danger' : ($record->available_quantity <= ($record->minimum_stock_quantity ?? 5) ? 'warning' : 'success')),
-            TextColumn::make('updated_at')->label(__('Actualizado'))->dateTime()->sortable(),
+            TextColumn::make('updated_at')->label(__('Actualizado'))->dateTime()->sortable()->toggleable(isToggledHiddenByDefault: true),
         ])->filters([
+            SelectFilter::make('warehouse_id')->label(__('Almacén'))
+                ->options(fn () => Warehouse::query()->whereIn('id', auth()->user()?->warehouseIdsWithPermission('view') ?? [])->orderBy('name')->pluck('name', 'id')),
             Filter::make('low_stock')->label(__('Stock bajo'))->query(fn (Builder $query): Builder => $query->whereRaw('(quantity_on_hand - quantity_reserved - quantity_blocked) <= COALESCE(minimum_stock_quantity, 5)'),),
         ])->defaultSort('updated_at', 'desc')->recordActions([
             Action::make('configureCosts')->label(__('Configurar costo y precio mínimo'))->icon('heroicon-o-currency-dollar')
