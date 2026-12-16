@@ -48,9 +48,8 @@ class PosRefundService
             }
 
             if (! $lockedSession->isOpen()
-                || $lockedSession->pos_terminal_id !== $lockedOrder->pos_terminal_id
-                || $lockedSession->currency !== $lockedOrder->currency) {
-                throw ValidationException::withMessages(['session' => 'La devolución requiere una caja abierta del mismo terminal y moneda de la venta.']);
+                || $lockedSession->pos_terminal_id !== $lockedOrder->pos_terminal_id) {
+                throw ValidationException::withMessages(['session' => 'La devolución requiere una caja abierta del mismo terminal. La caja admite operaciones en CUP y USD, independientemente de la moneda de apertura.']);
             }
 
             $payments = Payment::query()
