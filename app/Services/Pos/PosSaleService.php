@@ -77,8 +77,10 @@ class PosSaleService
                     throw ValidationException::withMessages(['payment_method_id' => 'Zelle solo está disponible para ventas en USD.']);
                 }
                 if (! filled($paymentDetails['reference'] ?? null)
+                    || ! filled($paymentDetails['description'] ?? null)
+                    || mb_strlen(trim((string) ($paymentDetails['description'] ?? ''))) > 500
                     || ! filled($paymentDetails['transfer_date'] ?? null) || ! is_object($proof) || ! method_exists($proof, 'getRealPath')) {
-                    throw ValidationException::withMessages(['paymentDetails' => 'Para registrar Zelle indica referencia, fecha y adjunta el comprobante.']);
+                    throw ValidationException::withMessages(['paymentDetails' => 'Para registrar Zelle indica descripción, referencia, fecha y adjunta el comprobante.']);
                 }
             }
 
@@ -428,7 +430,7 @@ class PosSaleService
                     'proof_path' => $proofPath,
                     'metadata' => [
                         'channel' => 'pos', 'terminal_id' => $terminal->id, 'cash_session_id' => $lockedSession->id,
-                        'transfer_date' => $paymentDetails['transfer_date'], 'mixed_payment' => true,
+                        'transfer_date' => $paymentDetails['transfer_date'], 'description' => trim((string) $paymentDetails['description']), 'mixed_payment' => true,
                     ],
                 ]);
                 $zellePayment->events()->create([
@@ -455,6 +457,7 @@ class PosSaleService
                     'metadata' => [
                         'channel' => 'pos', 'terminal_id' => $terminal->id, 'cash_session_id' => $lockedSession->id,
                         'transfer_date' => $requiresReview ? $paymentDetails['transfer_date'] : null,
+                        'description' => $requiresReview ? trim((string) $paymentDetails['description']) : null,
                         'cash_received_amount' => $requiresReview ? null : $cashReceived,
                         'change_amount' => $requiresReview ? null : max(0, $cashReceived - $cashDueInTenderCurrency),
                         'cash_tender_currency' => $cashTenderCurrency, 'cash_due_tender_amount' => $cashDueInTenderCurrency,
