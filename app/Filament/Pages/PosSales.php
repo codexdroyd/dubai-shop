@@ -45,6 +45,7 @@ class PosSales extends Page
     public string $mixedCashAmount = '';
     public string $mixedZelleAmount = '';
     public string $zelleReference = '';
+    public string $zelleDescription = '';
     public string $zelleTransferDate = '';
     public $zelleProof = null;
     public string $openingAmount = '0.00';
@@ -753,6 +754,7 @@ class PosSales extends Page
                 'mixedCashAmount' => ['required', 'numeric', 'gt:0'],
                 'mixedZelleAmount' => ['required', 'numeric', 'gt:0'],
                 'zelleReference' => ['required', 'string', 'max:120'],
+                'zelleDescription' => ['required', 'string', 'max:500'],
                 'zelleTransferDate' => ['required', 'date'],
                 'zelleProof' => ['required', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
             ]);
@@ -764,6 +766,7 @@ class PosSales extends Page
                     ? $this->parseAmount($this->mixedCashAmount, 'mixedCashAmount')
                     : $this->parseAmount($this->cashReceivedAmount, 'cashReceivedAmount'),
                 'reference' => $this->zelleReference,
+                'description' => trim($this->zelleDescription),
                 'transfer_date' => $this->zelleTransferDate,
                 'proof' => $this->zelleProof,
             ];
@@ -773,12 +776,14 @@ class PosSales extends Page
                 : $this->parseAmount($this->cashReceivedAmount, 'cashReceivedAmount');
         } else {
             $this->validate([
+                'zelleDescription' => ['required', 'string', 'max:500'],
                 'zelleReference' => ['required', 'string', 'max:120'],
                 'zelleTransferDate' => ['required', 'date'],
                 'zelleProof' => ['required', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
             ]);
             $paymentDetails = [
                 'reference' => $this->zelleReference,
+                'description' => trim($this->zelleDescription),
                 'transfer_date' => $this->zelleTransferDate,
                 'proof' => $this->zelleProof,
             ];
@@ -821,6 +826,7 @@ class PosSales extends Page
         $this->mixedCashAmount = '';
         $this->mixedZelleAmount = '';
         $this->zelleReference = '';
+        $this->zelleDescription = '';
         $this->zelleTransferDate = '';
         $this->zelleProof = null;
         $this->clearCart();
