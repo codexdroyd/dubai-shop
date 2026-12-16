@@ -220,7 +220,7 @@ class InventoryResource extends Resource
                         ->where('warehouse_id', $record->warehouse_id)
                         ->findOrFail($data['warehouse_location_id']);
 
-                    app(\\App\\Services\\Inventory\\InventoryLocationService::class)->registerWastage(
+                    app(\App\Services\Inventory\InventoryLocationService::class)->registerWastage(
                         $record,
                         $location,
                         (int) $data['quantity'],
