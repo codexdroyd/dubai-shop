@@ -22,7 +22,7 @@ use App\Services\Pos\PosSaleService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
-use Illuminate\Http\Client\Response;
+
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
@@ -299,12 +299,12 @@ class PosRefundsTest extends TestCase
         Cache::flush();
         config(['services.eltoque.token' => 'test-token', 'services.eltoque.base_url' => 'https://eltoque.test']);
         Http::fake([
-            '*' => Response::make(json_encode([
+            '*' => Http::response([
                 'tasas' => ['USD' => 240],
                 'date' => now()->toDateString(),
                 'hour' => 12,
                 'minutes' => 0,
-            ]), 200, ['Content-Type' => 'application/json']),
+            ], 200),
         ]);
 
         $cashier = User::factory()->create();
