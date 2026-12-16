@@ -225,6 +225,7 @@ class PosSaleTest extends TestCase
         $method->update(['is_enabled' => true]);
         $order = app(PosSaleService::class)->sell($session, $user->id, [['product_id' => $product->id, 'quantity' => 2]], $method->id, [], [
             'reference' => 'POS-TRANSFER-REF',
+            'description' => 'Transferencia por compra en tienda',
             'transfer_date' => now()->toDateString(),
             'proof' => UploadedFile::fake()->create('proof.pdf', 40, 'application/pdf'),
         ]);
@@ -232,6 +233,7 @@ class PosSaleTest extends TestCase
         $this->assertSame(Order::STATUS_PENDING, $order->status);
         $this->assertSame('awaiting_review', $order->payment_status);
         $this->assertSame(Payment::STATUS_AWAITING_REVIEW, $payment->status);
+        $this->assertSame('Transferencia por compra en tienda', $payment->metadata['description']);
         $this->assertSame(2, $inventory->fresh()->quantity_reserved);
         $this->assertSame(5, $inventory->fresh()->quantity_on_hand);
         $this->assertDatabaseMissing('pos_cash_movements', ['payment_id' => $payment->id]);
@@ -240,6 +242,29 @@ class PosSaleTest extends TestCase
         $this->assertSame(Order::STATUS_CONFIRMED, $order->fresh()->status);
         $this->assertSame(0, $inventory->fresh()->quantity_reserved);
         $this->assertSame(3, $inventory->fresh()->quantity_on_hand);
+    }
+
+    public function test_pos_zelle_sale_requires_a_description_and_does_not_create_partial_records(): void
+    {
+        Storage::fake('local');
+        $user = User::factory()->create();
+        $session = $this->openSession($user, 'USD');
+        $product = $this->product('USD');
+        app(InventoryService::class)->setOnHand($product, 5, reason: 'Carga inicial');
+        $method = PaymentMethod::query()->where('driver', 'zelle_manual')->firstOrFail();
+        $method->update(['is_enabled' => true]);
+
+        try {
+            app(PosSaleService::class)->sell($session, $user->id, [['product_id' => $product->id, 'quantity' => 1]], $method->id, [], [
+                'reference' => 'ZELLE-NO-DESCRIPTION',
+                'transfer_date' => now()->toDateString(),
+                'proof' => UploadedFile::fake()->create('proof.pdf', 20, 'application/pdf'),
+            ]);
+            $this->fail('Una venta Zelle debe incluir una descripción.');
+        } catch (ValidationException) {
+            $this->assertDatabaseCount('orders', 0);
+            $this->assertDatabaseCount('payments', 0);
+        }
     }
 
     public function test_rejected_pos_zelle_payment_releases_stock_and_cancels_order(): void
@@ -253,6 +278,7 @@ class PosSaleTest extends TestCase
         $method->update(['is_enabled' => true]);
         $order = app(PosSaleService::class)->sell($session, $user->id, [['product_id' => $product->id, 'quantity' => 1]], $method->id, [], [
             'reference' => 'POS-TRANSFER-REF',
+            'description' => 'Transferencia por compra en tienda',
             'transfer_date' => now()->toDateString(),
             'proof' => UploadedFile::fake()->create('proof.pdf', 40, 'application/pdf'),
         ]);
@@ -278,6 +304,7 @@ class PosSaleTest extends TestCase
         $order = app(PosSaleService::class)->sell($session, $user->id, [['product_id' => $product->id, 'quantity' => 1]], $cash->id, [], [
             'mixed' => true, 'cash_amount' => 500, 'zelle_amount' => 750, 'cash_received_amount' => 600,
             'reference' => 'POS-TRANSFER-REF',
+            'description' => 'Transferencia por compra en tienda',
             'transfer_date' => now()->toDateString(),
             'proof' => UploadedFile::fake()->create('proof.pdf', 20, 'application/pdf'),
         ]);
@@ -306,6 +333,7 @@ class PosSaleTest extends TestCase
         $order = app(PosSaleService::class)->sell($session, $user->id, [['product_id' => $product->id, 'quantity' => 1]], $cash->id, [], [
             'mixed' => true, 'cash_amount' => 500, 'zelle_amount' => 750, 'cash_received_amount' => 500,
             'reference' => 'POS-TRANSFER-REF',
+            'description' => 'Transferencia por compra en tienda',
             'transfer_date' => now()->toDateString(),
             'proof' => UploadedFile::fake()->create('proof.pdf', 20, 'application/pdf'),
         ]);
@@ -330,6 +358,7 @@ class PosSaleTest extends TestCase
         $method->update(['is_enabled' => true]);
         $order = app(PosSaleService::class)->sell($session, $user->id, [['product_id' => $product->id, 'quantity' => 2]], $method->id, [], [
             'reference' => 'POS-TRANSFER-REF',
+            'description' => 'Transferencia por compra en tienda',
             'transfer_date' => now()->toDateString(),
             'proof' => UploadedFile::fake()->create('proof.pdf', 20, 'application/pdf'),
         ]);
@@ -545,6 +574,7 @@ class PosSaleTest extends TestCase
 
         $order = app(PosSaleService::class)->sell($session, $user->id, [['product_id' => $product->id, 'quantity' => 1]], $zelle->id, [], [
             'reference' => 'ZELLE-NO-CASH-LIMIT',
+            'description' => 'Pago completo de la venta',
             'transfer_date' => now()->toDateString(),
             'proof' => UploadedFile::fake()->create('proof.pdf', 20, 'application/pdf'),
         ]);
