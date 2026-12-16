@@ -814,5 +814,39 @@ class PosSaleTest extends TestCase
         }
     }
 
+    public function test_pos_mixed_cup_usd_payment_enforces_each_currency_cash_limit(): void
+    {
+        IlluminateSupportFacadesCache::flush();
+        config(['services.eltoque.token' => 'test-token', 'services.eltoque.base_url' => 'https://eltoque.test']);
+        IlluminateSupportFacadesHttp::fake([
+            '*' => IlluminateHttpClientResponse::make(json_encode([
+                'tasas' => ['USD' => 240],
+                'date' => now()->toDateString(),
+                'hour' => 12,
+                'minutes' => 0,
+            ]), 200, ['Content-Type' => 'application/json']),
+        ]);
+
+        $user = User::factory()->create();
+        $session = $this->openSession($user, 'CUP');
+        $session->terminal->update(['cash_limits' => ['CUP' => 6000, 'USD' => 400]]);
+        $product = $this->product('CUP');
+        $product->update(['price_amount' => 2250]);
+        app(InventoryService::class)->setOnHand($product, 4, reason: 'Carga inicial');
+
+        try {
+            app(PosSaleService::class)->sell($session, $user->id, [['product_id' => $product->id, 'quantity' => 1]], $this->cashMethod()->id, [], [
+                'mixed_currency' => true,
+                'cup_amount' => 1000,
+                'usd_amount' => 5,
+            ]);
+            $this->fail('The USD cash limit must be enforced independently of the CUP limit.');
+        } catch (ValidationException) {
+            $this->assertDatabaseCount('orders', 0);
+            $this->assertDatabaseCount('payments', 0);
+            $this->assertDatabaseCount('pos_cash_movements', 0);
+        }
+    }
+
 
 }
