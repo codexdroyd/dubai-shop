@@ -97,17 +97,18 @@ class PosSalesInterfaceTest extends TestCase
         app(PosCashSessionService::class)->open($terminal, $user->id, 'CUP', 5000);
 
         $available = $this->product();
+        $available->update(['sku' => 'POS-UI-101', 'slug' => 'producto-interfaz-pos-con-existencia']);
         app(InventoryService::class)->setOnHand($available, 5, reason: 'Carga inicial');
 
         $zeroStock = $this->product();
-        $zeroStock->update(['name' => 'Producto sin existencia', 'slug' => 'producto-sin-existencia', 'sku' => 'POS-UI-002']);
+        $zeroStock->update(['name' => 'Producto sin existencia', 'slug' => 'producto-sin-existencia', 'sku' => 'POS-UI-102']);
         app(InventoryService::class)->setOnHand($zeroStock, 0, reason: 'Sin existencia');
 
         $missingInventory = $this->product();
-        $missingInventory->update(['name' => 'Producto sin registro de almacén', 'slug' => 'producto-sin-registro-almacen', 'sku' => 'POS-UI-003']);
+        $missingInventory->update(['name' => 'Producto sin registro de almacén', 'slug' => 'producto-sin-registro-almacen', 'sku' => 'POS-UI-103']);
 
         $reservedStock = $this->product();
-        $reservedStock->update(['name' => 'Producto totalmente reservado', 'slug' => 'producto-totalmente-reservado', 'sku' => 'POS-UI-004']);
+        $reservedStock->update(['name' => 'Producto totalmente reservado', 'slug' => 'producto-totalmente-reservado', 'sku' => 'POS-UI-104']);
         $inventory = app(InventoryService::class)->setOnHand($reservedStock, 2, reason: 'Carga inicial');
         $inventory->update(['quantity_reserved' => 2]);
 
