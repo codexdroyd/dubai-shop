@@ -29,7 +29,7 @@ class PosVoidSaleActionTest extends TestCase
         $cashierRole = AdminRole::query()->create([
             'name' => 'Operador y anulador POS',
             'slug' => 'pos-void-operator-'.uniqid(),
-            'permissions' => ['panel.access', 'orders.view', 'orders.update', 'pos_refunds.process'],
+            'permissions' => ['panel.access', 'orders.view', 'pos_refunds.process'],
         ]);
         $cashier->roles()->attach($cashierRole);
         $cashier->warehouseAccesses()->firstOrCreate(
