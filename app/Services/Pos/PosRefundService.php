@@ -60,9 +60,36 @@ class PosRefundService
             if ($payments->isEmpty() || $payments->contains(fn (Payment $payment): bool => ! in_array($payment->driver, ['cash_on_delivery', 'zelle_manual'], true))) {
                 throw ValidationException::withMessages(['payment' => 'No existen pagos originales válidos para reembolsar.']);
             }
-            if ((int) $payments->sum('amount') !== (int) $lockedOrder->total_amount) {
-                throw ValidationException::withMessages(['payment' => 'Los pagos originales no concilian con el total de la venta.']);
+            $mixedCurrencyPayments = $payments->contains(fn (Payment $payment): bool => (bool) ($payment->metadata['mixed_currency_payment'] ?? false));
+            $paymentEquivalentAmounts = [];
+            $mixedEffectiveRate = null;
+            if ($mixedCurrencyPayments) {
+                if ($payments->count() !== 2 || $payments->contains(fn (Payment $payment): bool => ! ($payment->metadata['mixed_currency_payment'] ?? false)
+                    || ($payment->metadata['sale_currency'] ?? null) !== $lockedOrder->currency
+                    || ! in_array($payment->currency, ['CUP', 'USD'], true))) {
+                    throw ValidationException::withMessages(['payment' => 'Los componentes del pago mixto no tienen una conciliación válida.']);
+                }
+                $mixedEffectiveRate = (float) ($payments->first()->metadata['effective_usd_cup_rate'] ?? 0);
+                if ($mixedEffectiveRate <= 0 || $payments->contains(fn (Payment $payment): bool => abs((float) ($payment->metadata['effective_usd_cup_rate'] ?? 0) - $mixedEffectiveRate) > 0.00001)) {
+                    throw ValidationException::withMessages(['payment' => 'La tasa original del pago mixto no es válida o no coincide entre sus componentes.']);
+                }
+                foreach ($payments as $payment) {
+                    $equivalentKey = $payment->currency === 'CUP' ? 'cup_equivalent_in_sale_currency' : 'usd_equivalent_in_sale_currency';
+                    $paymentEquivalentAmounts[$payment->id] = (int) ($payment->metadata[$equivalentKey] ?? -1);
+                }
+                if (in_array(-1, $paymentEquivalentAmounts, true) || array_sum($paymentEquivalentAmounts) !== (int) $lockedOrder->total_amount) {
+                    throw ValidationException::withMessages(['payment' => 'Los equivalentes originales CUP/USD no concilian con el total de la venta.']);
+                }
+            } else {
+                if ($payments->contains(fn (Payment $payment): bool => $payment->currency !== $lockedOrder->currency)
+                    || (int) $payments->sum('amount') !== (int) $lockedOrder->total_amount) {
+                    throw ValidationException::withMessages(['payment' => 'Los pagos originales no concilian con el total de la venta.']);
+                }
+                foreach ($payments as $payment) {
+                    $paymentEquivalentAmounts[$payment->id] = (int) $payment->amount;
+                }
             }
+            $originalPaidAmount = (int) array_sum($paymentEquivalentAmounts);
 
             $cashier = User::query()->findOrFail($cashierId);
             if (! $cashier->hasAdminPermission('pos_refunds.process')) {
@@ -131,8 +158,6 @@ class PosRefundService
                 ->where('order_id', $lockedOrder->id)
                 ->where('status', 'completed')
                 ->sum('amount');
-            $originalPaidAmount = (int) $payments->sum('amount');
-
             if ($refundAmount <= 0 || $alreadyRefundedAmount + $refundAmount > $originalPaidAmount) {
                 throw ValidationException::withMessages(['amount' => 'El importe acumulado de las devoluciones no puede superar los pagos originales.']);
             }
@@ -141,15 +166,53 @@ class PosRefundService
             $remainingRefund = $refundAmount;
             foreach ($payments as $index => $paymentPart) {
                 $alreadyForPayment = (int) \App\Models\PosRefundPayment::query()->where('payment_id', $paymentPart->id)->sum('amount');
-                $available = max(0, (int) $paymentPart->amount - $alreadyForPayment);
+                $availableNative = max(0, (int) $paymentPart->amount - $alreadyForPayment);
+                if ($mixedCurrencyPayments) {
+                    $originalEquivalent = (int) $paymentEquivalentAmounts[$paymentPart->id];
+                    $alreadyEquivalent = $paymentPart->currency === $lockedOrder->currency
+                        ? $alreadyForPayment
+                        : ($lockedOrder->currency === 'CUP'
+                            ? (int) round($alreadyForPayment * $mixedEffectiveRate)
+                            : (int) round($alreadyForPayment / $mixedEffectiveRate));
+                    $availableEquivalent = max(0, $originalEquivalent - $alreadyEquivalent);
+                    $targetEquivalent = $index === $payments->count() - 1
+                        ? $remainingRefund
+                        : intdiv($refundAmount * $originalEquivalent, max(1, $originalPaidAmount));
+                    $targetEquivalent = min($targetEquivalent, $availableEquivalent, $remainingRefund);
+                    if ($targetEquivalent <= 0) {
+                        $paymentAllocations[] = ['payment' => $paymentPart, 'amount' => 0];
+                        continue;
+                    }
+                    $allocatedNative = $paymentPart->currency === $lockedOrder->currency
+                        ? $targetEquivalent
+                        : ($lockedOrder->currency === 'CUP'
+                            ? (int) round($targetEquivalent / $mixedEffectiveRate)
+                            : (int) round($targetEquivalent * $mixedEffectiveRate));
+                    $allocatedNative = min($allocatedNative, $availableNative);
+                    $actualEquivalent = $paymentPart->currency === $lockedOrder->currency
+                        ? $allocatedNative
+                        : ($lockedOrder->currency === 'CUP'
+                            ? (int) round($allocatedNative * $mixedEffectiveRate)
+                            : (int) round($allocatedNative / $mixedEffectiveRate));
+                    if ($actualEquivalent !== $targetEquivalent) {
+                        throw ValidationException::withMessages(['amount' => 'Este importe parcial no puede distribuirse exactamente entre CUP y USD con la tasa original. Prueba otro importe o anula la venta completa.']);
+                    }
+                    $paymentAllocations[] = ['payment' => $paymentPart, 'amount' => $allocatedNative];
+                    $remainingRefund -= $actualEquivalent;
+                    continue;
+                }
+
                 $target = $index === $payments->count() - 1
                     ? $remainingRefund
                     : intdiv($refundAmount * (int) $paymentPart->amount, max(1, $originalPaidAmount));
-                $allocated = min($available, $target, $remainingRefund);
+                $allocated = min($availableNative, $target, $remainingRefund);
                 $paymentAllocations[] = ['payment' => $paymentPart, 'amount' => $allocated];
                 $remainingRefund -= $allocated;
             }
             if ($remainingRefund > 0) {
+                if ($mixedCurrencyPayments) {
+                    throw ValidationException::withMessages(['amount' => 'No se pudo distribuir exactamente el reembolso entre los pagos CUP y USD.']);
+                }
                 foreach ($paymentAllocations as $index => $allocation) {
                     $part = $allocation['payment'];
                     $alreadyForPayment = (int) \App\Models\PosRefundPayment::query()->where('payment_id', $part->id)->sum('amount');
