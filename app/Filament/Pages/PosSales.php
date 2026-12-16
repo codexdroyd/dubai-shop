@@ -776,12 +776,14 @@ class PosSales extends Page
                 : $this->parseAmount($this->cashReceivedAmount, 'cashReceivedAmount');
         } else {
             $this->validate([
+                'zelleDescription' => ['required', 'string', 'max:500'],
                 'zelleReference' => ['required', 'string', 'max:120'],
                 'zelleTransferDate' => ['required', 'date'],
                 'zelleProof' => ['required', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
             ]);
             $paymentDetails = [
                 'reference' => $this->zelleReference,
+                'description' => trim($this->zelleDescription),
                 'transfer_date' => $this->zelleTransferDate,
                 'proof' => $this->zelleProof,
             ];
