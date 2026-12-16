@@ -687,10 +687,10 @@ class PosSaleTest extends TestCase
 
     public function test_pos_mixed_cup_usd_payment_reconciles_a_cup_sale_at_eltoque_plus_ten(): void
     {
-        \\Illuminate\\Support\\Facades\\Cache::flush();
+        \Illuminate\\Support\\Facades\\Cache::flush();
         config(['services.eltoque.token' => 'test-token', 'services.eltoque.base_url' => 'https://eltoque.test']);
-        \\Illuminate\\Support\\Facades\\Http::fake([
-            '*' => \\Illuminate\\Http\\Client\\Response::make(json_encode([
+        \Illuminate\\Support\\Facades\\Http::fake([
+            '*' => \Illuminate\\Http\\Client\\Response::make(json_encode([
                 'tasas' => ['USD' => 240],
                 'date' => now()->toDateString(),
                 'hour' => 12,
@@ -723,10 +723,10 @@ class PosSaleTest extends TestCase
 
     public function test_pos_mixed_cup_usd_payment_reconciles_a_usd_sale_without_currency_rounding_shortfall(): void
     {
-        \\Illuminate\\Support\\Facades\\Cache::flush();
+        \Illuminate\\Support\\Facades\\Cache::flush();
         config(['services.eltoque.token' => 'test-token', 'services.eltoque.base_url' => 'https://eltoque.test']);
-        \\Illuminate\\Support\\Facades\\Http::fake([
-            '*' => \\Illuminate\\Http\\Client\\Response::make(json_encode([
+        \Illuminate\\Support\\Facades\\Http::fake([
+            '*' => \Illuminate\\Http\\Client\\Response::make(json_encode([
                 'tasas' => ['USD' => 240],
                 'date' => now()->toDateString(),
                 'hour' => 12,
@@ -756,10 +756,10 @@ class PosSaleTest extends TestCase
 
     public function test_pos_mixed_cup_usd_payment_rejects_any_overpayment_or_shortfall_atomically(): void
     {
-        \\Illuminate\\Support\\Facades\\Cache::flush();
+        \Illuminate\\Support\\Facades\\Cache::flush();
         config(['services.eltoque.token' => 'test-token', 'services.eltoque.base_url' => 'https://eltoque.test']);
-        \\Illuminate\\Support\\Facades\\Http::fake([
-            '*' => \\Illuminate\\Http\\Client\\Response::make(json_encode([
+        \Illuminate\\Support\\Facades\\Http::fake([
+            '*' => \Illuminate\\Http\\Client\\Response::make(json_encode([
                 'tasas' => ['USD' => 240],
                 'date' => now()->toDateString(),
                 'hour' => 12,
@@ -789,10 +789,10 @@ class PosSaleTest extends TestCase
 
     public function test_pos_mixed_cup_usd_payment_rejects_stale_eltoque_rate(): void
     {
-        \\Illuminate\\Support\\Facades\\Cache::flush();
+        \Illuminate\\Support\\Facades\\Cache::flush();
         config(['services.eltoque.token' => 'test-token', 'services.eltoque.base_url' => 'https://eltoque.test']);
-        \\Illuminate\\Support\\Facades\\Http::fake(['*' => \\Illuminate\\Http\\Client\\Response::make('{}', 503)]);
-        \\Illuminate\\Support\\Facades\\Cache::put('eltoque.rates.stale', [
+        \Illuminate\\Support\\Facades\\Http::fake(['*' => \Illuminate\\Http\\Client\\Response::make('{}', 503)]);
+        \Illuminate\\Support\\Facades\\Cache::put('eltoque.rates.stale', [
             'available' => true, 'configured' => true, 'rates' => ['USD' => 240],
             'updated_at' => now()->subDay()->toDateTimeString(), 'stale' => false,
         ], 3600);
