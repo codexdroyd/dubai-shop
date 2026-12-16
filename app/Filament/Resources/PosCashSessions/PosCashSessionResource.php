@@ -56,12 +56,25 @@ class PosCashSessionResource extends Resource
             TextColumn::make('close_requested_at')->label(__('Cierre solicitado'))->dateTime(),
             TextColumn::make('closeRequester.name')->label(__('Solicitó cierre'))->placeholder('—'),
             TextColumn::make('closeApprover.name')->label(__('Aprobó cierre'))->placeholder('—'),
-            TextColumn::make('currency')->label(__('Moneda')),
-            TextColumn::make('opening_cash_amount')->label(__('Fondo inicial'))->formatStateUsing(fn ($state, PosCashSession $record) => number_format($state / 100, 2).' '.$record->currency),
-            TextColumn::make('expected_cash_amount')->label(__('Efectivo esperado'))->formatStateUsing(fn ($state, PosCashSession $record) => $state === null ? '—' : number_format($state / 100, 2).' '.$record->currency),
-            TextColumn::make('counted_cash_amount')->label(__('Efectivo contado'))->formatStateUsing(fn ($state, PosCashSession $record) => $state === null ? '—' : number_format($state / 100, 2).' '.$record->currency),
-            TextColumn::make('difference_amount')->label(__('Diferencia (moneda de sesión)'))->formatStateUsing(fn ($state, PosCashSession $record) => $state === null ? '—' : number_format($state / 100, 2).' '.$record->currency),
-            TextColumn::make('difference_by_currency')->label(__('Diferencias por moneda'))->formatStateUsing(fn ($state) => is_array($state) ? collect($state)->map(fn ($amount, $code) => $code.': '.number_format($amount / 100, 2))->implode(' · ') : '—'),
+            TextColumn::make('currency')->label(__('Moneda de referencia')),
+            TextColumn::make('opening_cash_by_currency')
+                ->label(__('Fondo inicial (CUP / USD)'))
+                ->state(fn (PosCashSession $record): string => self::formatCurrencyAmounts(
+                    $record->opening_cash_by_currency ?? [$record->currency => (int) $record->opening_cash_amount],
+                )),
+            TextColumn::make('expected_cash_by_currency')
+                ->label(__('Efectivo esperado (CUP / USD)'))
+                ->state(fn (PosCashSession $record): string => self::formatCurrencyAmounts(
+                    $record->expected_cash_by_currency ?? app(PosCashSessionService::class)->expectedCashByCurrency($record),
+                )),
+            TextColumn::make('counted_cash_by_currency')
+                ->label(__('Efectivo contado (CUP / USD)'))
+                ->state(fn (PosCashSession $record): string => self::formatCurrencyAmounts(
+                    $record->counted_cash_by_currency ?? $record->close_counted_cash_by_currency,
+                )),
+            TextColumn::make('difference_by_currency')
+                ->label(__('Diferencia (CUP / USD)'))
+                ->state(fn (PosCashSession $record): string => self::formatCurrencyAmounts($record->difference_by_currency)),
             TextColumn::make('status')->label(__('Estado'))->state(fn (PosCashSession $record): string => $record->close_requested_at !== null && $record->closed_at === null ? __('Pendiente de aprobación') : ($record->status === PosCashSession::STATUS_OPEN ? __('Abierta') : __('Cerrada')))->badge()->color(fn (string $state): string => $state === __('Pendiente de aprobación') ? 'warning' : ($state === __('Abierta') ? 'success' : 'gray')),
             TextColumn::make('opened_at')->label(__('Apertura'))->dateTime()->sortable(),
             TextColumn::make('closed_at')->label(__('Cierre'))->dateTime(),
@@ -203,6 +216,17 @@ class PosCashSessionResource extends Resource
                     $data['shift_label'] ?? null,
                 )),
         ]);
+    }
+
+    private static function formatCurrencyAmounts(?array $amounts): string
+    {
+        if ($amounts === null) {
+            return '—';
+        }
+
+        return collect(['CUP', 'USD'])
+            ->map(fn (string $currency): string => $currency.': '.number_format(((int) ($amounts[$currency] ?? 0)) / 100, 2))
+            ->implode(' · ');
     }
 
     private static function isAssignedCashier(PosCashSession $record): bool

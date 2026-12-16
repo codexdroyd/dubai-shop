@@ -326,4 +326,32 @@ class PosCashSessionTest extends TestCase
         $this->assertSame(-200, $closed->difference_amount);
     }
 
+
+    public function test_live_cash_balance_is_available_for_both_currencies_in_the_cash_sessions_view(): void
+    {
+        $user = User::factory()->create();
+        $this->grantWarehouseAccess($user);
+        $session = app(PosCashSessionService::class)->open($this->terminal(), $user->id, 'CUP', 10000, null, null, 20000);
+
+        $session->movements()->create([
+            'user_id' => $user->id,
+            'type' => PosCashMovement::TYPE_CASH_OUT,
+            'amount' => 1000,
+            'currency' => 'CUP',
+            'note' => 'Salida en CUP',
+        ]);
+        $session->movements()->create([
+            'user_id' => $user->id,
+            'type' => PosCashMovement::TYPE_SALE,
+            'amount' => 500,
+            'currency' => 'USD',
+            'note' => 'Venta en USD',
+        ]);
+
+        $this->assertSame(
+            ['CUP' => 9000, 'USD' => 20500],
+            app(PosCashSessionService::class)->expectedCashByCurrency($session->fresh()),
+        );
+    }
+
 }
