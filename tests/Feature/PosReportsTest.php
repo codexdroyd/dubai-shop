@@ -4,6 +4,8 @@ namespace Tests\Feature;
 
 use App\Models\AdminRole;
 use App\Models\PaymentMethod;
+use App\Models\PosCashMovement;
+use App\Models\PosRefund;
 use App\Models\PosLocation;
 use App\Models\PosTerminal;
 use App\Models\Product;
@@ -127,6 +129,7 @@ class PosReportsTest extends TestCase
         $this->assertSame(1250, (int) $report['sales']->first()->total_amount);
         $this->assertSame(750, (int) $report['grossMargin']->first()->margin_amount);
         $this->assertSame(1250, (int) $report['payments']->first()->amount);
+        $this->assertSame('CUP', $report['payments']->first()->currency);
         $this->assertSame(-50, (int) $report['cashDiscrepancies']->first()->difference_amount);
         $this->assertSame('Producto de informe', $report['salesByProduct']->first()->product_name);
         $this->assertSame(0, (int) $report['stockBalances']->first()->opening);
@@ -135,6 +138,55 @@ class PosReportsTest extends TestCase
         $this->assertSame(0, (int) $report['stockBalances']->first()->other_out);
         $this->assertSame(4, (int) $report['stockBalances']->first()->closing);
         $this->assertSame($order->id, $order->fresh()->id);
+    }
+
+
+    public function test_report_net_collections_use_actual_tender_currency_and_subtract_cash_refunds(): void
+    {
+        $user = $this->reportingCashier();
+        [$session, $order] = $this->saleFor($user);
+        $payment = $order->payments()->firstOrFail();
+        $saleMovement = PosCashMovement::query()->where('payment_id', $payment->id)->where('type', PosCashMovement::TYPE_SALE)->firstOrFail();
+
+        // A CUP-priced order was physically paid in USD; a later cash refund is paid in CUP.
+        $saleMovement->update(['currency' => 'USD', 'amount' => 1250]);
+        $refund = PosRefund::query()->create([
+            'order_id' => $order->id,
+            'payment_id' => $payment->id,
+            'pos_cash_session_id' => $session->id,
+            'processed_by' => $user->id,
+            'approved_by' => $user->id,
+            'approved_at' => now(),
+            'amount' => 250,
+            'currency' => 'CUP',
+            'status' => 'completed',
+            'reason' => 'Prueba de informe',
+            'refunded_at' => now(),
+        ]);
+        $session->movements()->create([
+            'payment_id' => $payment->id,
+            'user_id' => $user->id,
+            'type' => PosCashMovement::TYPE_REFUND,
+            'amount' => 250,
+            'currency' => 'CUP',
+            'reference' => (string) $refund->id,
+            'note' => 'Reembolso de prueba',
+        ]);
+
+        $report = app(PosReportService::class)->build($user, [
+            'from' => now()->toDateString(),
+            'to' => now()->toDateString(),
+            'warehouse_id' => Warehouse::primary()->id,
+            'terminal_id' => null,
+            'cashier_id' => null,
+            'currency' => 'CUP',
+        ]);
+
+        $collections = $report['payments']->keyBy('currency');
+        $this->assertCount(2, $collections);
+        $this->assertSame(1250, (int) $collections->get('USD')->amount);
+        $this->assertSame(-250, (int) $collections->get('CUP')->amount);
+        $this->assertSame(250, (int) $report['refunds']->first()->amount);
     }
 
     public function test_report_page_exports_filtered_sales_as_csv(): void

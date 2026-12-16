@@ -38,5 +38,6 @@ class Payment extends Model
     public function reviewer(): BelongsTo { return $this->belongsTo(User::class, 'reviewed_by'); }
     public function events(): HasMany { return $this->hasMany(PaymentEvent::class)->latest(); }
     public function posCashMovements(): HasMany { return $this->hasMany(PosCashMovement::class); }
+    public function posRefundPayments(): HasMany { return $this->hasMany(PosRefundPayment::class); }
     public function posRefunds(): HasMany { return $this->hasMany(PosRefund::class); }
 }

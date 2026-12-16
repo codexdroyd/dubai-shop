@@ -89,14 +89,31 @@ class PosReports extends Page
             fwrite($stream, "\xEF\xBB\xBF");
             fputcsv($stream, [
                 'Pedido', 'Fecha', 'Almacén', 'Terminal', 'Cajero', 'Moneda',
-                'Subtotal', 'Descuentos', 'Total', 'Reembolsos acumulados', 'Métodos de pago', 'Estado de pago',
+                'Subtotal', 'Descuentos', 'Total', 'Reembolsos acumulados', 'Cobros netos por moneda recibida', 'Estado de pago',
             ], ',', '"', '');
 
-            foreach ($rows->with(['posWarehouse:id,name', 'posTerminal:id,name,code', 'cashier:id,name', 'payments.method', 'posRefunds'])->lazyById(500) as $order) {
+            foreach ($rows->with(['posWarehouse:id,name', 'posTerminal:id,name,code', 'cashier:id,name', 'payments.method', 'payments.posCashMovements', 'payments.posRefundPayments', 'posRefunds'])->lazyById(500) as $order) {
                 $refundTotal = $order->posRefunds->where('status', 'completed')->sum('amount');
                 $paymentSummary = $order->payments
                     ->whereIn('status', ['paid', 'partially_refunded', 'refunded'])
-                    ->map(fn ($payment) => ($payment->method?->name ?? $payment->driver).': '.number_format($payment->amount / 100, 2).' '.$payment->currency)
+                    ->flatMap(function ($payment) {
+                        $method = $payment->method?->name ?? $payment->driver;
+
+                        if ($payment->driver === 'cash_on_delivery') {
+                            return $payment->posCashMovements
+                                ->whereIn('type', ['sale', 'refund'])
+                                ->groupBy('currency')
+                                ->map(function ($movements, $currency) use ($method) {
+                                    $net = $movements->sum(fn ($movement) => $movement->type === 'sale' ? $movement->amount : -$movement->amount);
+
+                                    return $method.': '.number_format($net / 100, 2).' '.$currency;
+                                })->values();
+                        }
+
+                        $net = (int) $payment->amount - (int) $payment->posRefundPayments->sum('amount');
+
+                        return [$method.': '.number_format($net / 100, 2).' '.$payment->currency];
+                    })
                     ->implode(' | ');
 
                 fputcsv($stream, [
@@ -109,7 +126,7 @@ class PosReports extends Page
                     number_format($order->subtotal_amount / 100, 2, '.', ''),
                     number_format($order->discount_amount / 100, 2, '.', ''),
                     number_format($order->total_amount / 100, 2, '.', ''),
-                    number_format($refundTotal / 100, 2, '.', ''),
+                    number_format($refundTotal / 100, 2, '.', '').' '.$order->currency,
                     $paymentSummary,
                     $order->payment_status,
                 ], ',', '"', '');

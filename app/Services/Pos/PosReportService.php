@@ -87,37 +87,32 @@ class PosReportService
             ->selectRaw("COALESCE(brands.name, 'Sin marca') as brand_name, order_items.currency, SUM(order_items.quantity) as quantity_sold, SUM(order_items.line_total_amount) as sales_amount")
             ->groupBy('brands.name', 'order_items.currency')->orderBy('order_items.currency')->orderByDesc('sales_amount')->get();
 
-        $refundedByPayment = DB::table('pos_refund_payments')
-            ->join('pos_refunds', 'pos_refunds.id', '=', 'pos_refund_payments.pos_refund_id')
-            ->where('pos_refunds.status', 'completed')
-            ->whereBetween('pos_refunds.refunded_at', [$from, $to])
-            ->selectRaw('pos_refund_payments.payment_id, SUM(pos_refund_payments.amount) as refunded_amount')
-            ->groupBy('pos_refund_payments.payment_id');
-
-        // Cash is reported in the currency physically received by the register,
-        // not the order's pricing currency. POS cash movements store that tender currency.
+        // Report payment events by the currency actually received or refunded.
+        // Cash movements are the source of truth for cash; refund allocations are
+        // the source of truth for non-cash tenders. Do not mix order currency with tender currency.
         $cashCollections = DB::table('pos_cash_movements')
             ->join('payments', 'payments.id', '=', 'pos_cash_movements.payment_id')
             ->join('orders', 'orders.id', '=', 'payments.order_id')
             ->leftJoin('payment_methods', 'payment_methods.id', '=', 'payments.payment_method_id')
-            ->where('pos_cash_movements.type', PosCashMovement::TYPE_SALE)
+            ->whereIn('pos_cash_movements.type', [PosCashMovement::TYPE_SALE, PosCashMovement::TYPE_REFUND])
+            ->whereBetween('pos_cash_movements.created_at', [$from, $to])
             ->where('orders.channel', 'pos')
             ->whereIn('orders.pos_warehouse_id', $warehouseIds)
-            ->whereBetween('orders.placed_at', [$from, $to])
             ->when($warehouseId, fn ($query) => $query->where('orders.pos_warehouse_id', $warehouseId))
             ->when($terminalId, fn ($query) => $query->where('orders.pos_terminal_id', $terminalId))
-            ->when($cashierId, fn ($query) => $query->where('orders.cashier_id', $cashierId))
-            ->selectRaw("COALESCE(payment_methods.name, payments.driver) as method_name, payments.driver, pos_cash_movements.currency, COUNT(DISTINCT payments.id) as payments_count, SUM(pos_cash_movements.amount) as amount")
+            ->when($cashierId, fn ($query) => $query->where('pos_cash_movements.user_id', $cashierId))
+            ->selectRaw("COALESCE(payment_methods.name, payments.driver) as method_name, payments.driver, pos_cash_movements.currency, COUNT(*) as payments_count, SUM(CASE WHEN pos_cash_movements.type = 'sale' THEN pos_cash_movements.amount ELSE -pos_cash_movements.amount END) as amount")
             ->groupBy('payment_methods.name', 'payments.driver', 'pos_cash_movements.currency')
             ->get();
 
-        // Non-cash tenders (for example Zelle) are received in the payment currency.
+        // Non-cash receipts and their refunds are separate dated events, so a refund
+        // in this period reduces this period's net collections (not the original sale period).
         $nonCashCollections = Payment::query()
             ->join('orders', 'orders.id', '=', 'payments.order_id')
             ->leftJoin('payment_methods', 'payment_methods.id', '=', 'payments.payment_method_id')
             ->where('orders.channel', 'pos')
             ->whereIn('orders.pos_warehouse_id', $warehouseIds)
-            ->whereBetween('orders.placed_at', [$from, $to])
+            ->whereBetween('payments.created_at', [$from, $to])
             ->where('payments.driver', '!=', 'cash_on_delivery')
             ->whereIn('payments.status', [Payment::STATUS_PAID, Payment::STATUS_PARTIALLY_REFUNDED, Payment::STATUS_REFUNDED])
             ->when($warehouseId, fn (Builder $query) => $query->where('orders.pos_warehouse_id', $warehouseId))
@@ -127,7 +122,24 @@ class PosReportService
             ->groupBy('payment_methods.name', 'payments.driver', 'payments.currency')
             ->get();
 
-        $payments = $cashCollections->concat($nonCashCollections)
+        $nonCashRefundCollections = DB::table('pos_refund_payments')
+            ->join('pos_refunds', 'pos_refunds.id', '=', 'pos_refund_payments.pos_refund_id')
+            ->join('payments', 'payments.id', '=', 'pos_refund_payments.payment_id')
+            ->join('orders', 'orders.id', '=', 'payments.order_id')
+            ->leftJoin('payment_methods', 'payment_methods.id', '=', 'payments.payment_method_id')
+            ->where('pos_refunds.status', 'completed')
+            ->where('payments.driver', '!=', 'cash_on_delivery')
+            ->whereBetween('pos_refunds.refunded_at', [$from, $to])
+            ->where('orders.channel', 'pos')
+            ->whereIn('orders.pos_warehouse_id', $warehouseIds)
+            ->when($warehouseId, fn ($query) => $query->where('orders.pos_warehouse_id', $warehouseId))
+            ->when($terminalId, fn ($query) => $query->where('orders.pos_terminal_id', $terminalId))
+            ->when($cashierId, fn ($query) => $query->where('pos_refunds.processed_by', $cashierId))
+            ->selectRaw("COALESCE(payment_methods.name, payments.driver) as method_name, payments.driver, pos_refund_payments.currency, COUNT(pos_refund_payments.id) as payments_count, -SUM(pos_refund_payments.amount) as amount")
+            ->groupBy('payment_methods.name', 'payments.driver', 'pos_refund_payments.currency')
+            ->get();
+
+        $payments = $cashCollections->concat($nonCashCollections)->concat($nonCashRefundCollections)
             ->groupBy(fn ($row) => $row->method_name.'|'.$row->currency)
             ->map(fn ($rows) => (object) [
                 'method_name' => $rows->first()->method_name,
@@ -170,7 +182,6 @@ class PosReportService
             ->when($warehouseId, fn (Builder $query) => $query->whereHas('terminal', fn (Builder $terminal) => $terminal->where('warehouse_id', $warehouseId)))
             ->when($terminalId, fn (Builder $query) => $query->where('pos_terminal_id', $terminalId))
             ->when($cashierId, fn (Builder $query) => $query->where('opened_by', $cashierId))
-            ->when($currency, fn (Builder $query) => $query->where('currency', $currency))
             ->with(['terminal.warehouse:id,name', 'opener:id,name', 'closer:id,name', 'closeRequester:id,name', 'closeApprover:id,name'])
             ->orderByDesc('opened_at')->get();
 
