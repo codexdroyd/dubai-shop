@@ -129,6 +129,11 @@ class PosReportsTest extends TestCase
         $this->assertSame(1250, (int) $report['payments']->first()->amount);
         $this->assertSame(-50, (int) $report['cashDiscrepancies']->first()->difference_amount);
         $this->assertSame('Producto de informe', $report['salesByProduct']->first()->product_name);
+        $this->assertSame(0, (int) $report['stockBalances']->first()->opening);
+        $this->assertSame(5, (int) $report['stockBalances']->first()->entries);
+        $this->assertSame(1, (int) $report['stockBalances']->first()->sold);
+        $this->assertSame(0, (int) $report['stockBalances']->first()->other_out);
+        $this->assertSame(4, (int) $report['stockBalances']->first()->closing);
         $this->assertSame($order->id, $order->fresh()->id);
     }
 
