@@ -1,5 +1,5 @@
 <x-filament-panels::page>
-    <form method="GET" action="{{ url()->current() }}" class="mb-5 grid grid-cols-2 gap-3 rounded-2xl border border-gray-200 bg-white p-3 shadow-sm dark:border-gray-800 dark:bg-gray-900 sm:gap-4 sm:p-4 lg:grid-cols-3 2xl:grid-cols-4">
+    <form method="GET" action="{{ url()->current() }}" class="mb-5 grid grid-cols-1 gap-3 rounded-2xl border border-gray-200 bg-white p-3 shadow-sm dark:border-gray-800 dark:bg-gray-900 sm:grid-cols-2 sm:gap-4 sm:p-4 lg:grid-cols-3 2xl:grid-cols-4">
         <label class="grid gap-1 text-sm font-medium">
             {{ __('Almacén') }}
             <select name="warehouse_id" class="fi-input min-h-11 w-full rounded-lg border-gray-300 dark:border-gray-700 dark:bg-gray-950">
@@ -44,7 +44,7 @@
             {{ __('Hasta') }}
             <input type="date" name="to" value="{{ $filters['to'] }}" class="fi-input min-h-11 w-full rounded-lg border-gray-300 dark:border-gray-700 dark:bg-gray-950">
         </label>
-        <div class="col-span-2 flex flex-col items-stretch gap-2 sm:flex-row sm:items-end lg:col-span-3 2xl:col-span-4">
+        <div class="flex flex-col items-stretch gap-2 sm:col-span-2 sm:flex-row sm:items-end lg:col-span-3 2xl:col-span-4">
             <button type="submit" class="fi-btn fi-btn-color-primary flex-1 justify-center">{{ __('Aplicar filtros') }}</button>
             <button
                 type="button"
@@ -53,7 +53,7 @@
                 class="fi-btn fi-btn-color-gray justify-center"
             >{{ __('Exportar CSV') }}</button>
         </div>
-        <p class="col-span-2 text-xs text-gray-500 lg:col-span-3 2xl:col-span-4">{{ __('Los importes se presentan separados por moneda, sin conversión. El rango máximo permitido es de 366 días.') }}</p>
+        <p class="text-xs text-gray-500 sm:col-span-2 lg:col-span-3 2xl:col-span-4">{{ __('Los importes se muestran en CUP y USD por separado, sin conversiones. El filtro de moneda afecta las ventas; los cobros reflejan siempre la moneda realmente recibida. Rango máximo: 366 días.') }}</p>
     </form>
 
     <section class="mb-6 space-y-3">
@@ -155,7 +155,7 @@
                         <p class="mt-1 text-xs text-gray-500">{{ __('Líneas sin costo: :count', ['count' => $margin->missing_cost_lines]) }}</p>
                     @else
                         <p class="mt-1 text-xl font-bold tabular-nums">{{ number_format($margin->margin_amount / 100, 2) }} {{ $margin->currency }}</p>
-                        <p class="mt-1 text-xs text-gray-500">{{ __('Ingresos de líneas') }} {{ number_format($margin->item_revenue / 100, 2) }} · {{ __('Costo') }} {{ number_format($margin->cost_amount / 100, 2) }}</p>
+                        <p class="mt-1 text-xs text-gray-500">{{ __('Ingresos de líneas') }} {{ number_format($margin->item_revenue / 100, 2) }} {{ $margin->currency }} · {{ __('Costo') }} {{ number_format($margin->cost_amount / 100, 2) }} {{ $margin->currency }}</p>
                     @endif
                 </div>
             @empty
@@ -166,12 +166,13 @@
     </section>
 
     <div class="grid grid-cols-1 gap-3 md:grid-cols-2 2xl:grid-cols-3">
+        <div class="col-span-full border-b border-gray-200 pb-1 pt-1 text-xs font-bold uppercase tracking-wider text-gray-500 dark:border-gray-800">{{ __('Desglose comercial') }}</div>
         <section class="min-w-0 rounded-2xl border border-gray-200 bg-white p-3 shadow-sm sm:p-4 dark:border-gray-800 dark:bg-gray-900">
             <h2 class="mb-3 text-base font-semibold">{{ __('Ventas por almacén') }}</h2>
             <div class="overflow-x-auto"><table class="w-full min-w-[30rem] text-sm">
                 <thead><tr class="border-b text-left"><th class="py-2">{{ __('Almacén') }}</th><th>{{ __('Moneda') }}</th><th>{{ __('Pedidos') }}</th><th class="text-right">{{ __('Ventas') }}</th></tr></thead>
                 <tbody>@forelse ($salesByWarehouse as $row)
-                    <tr class="border-b border-gray-100 dark:border-gray-800"><td class="py-2">{{ $row->posWarehouse?->name ?? '—' }}</td><td>{{ $row->currency }}</td><td>{{ $row->orders_count }}</td><td class="text-right tabular-nums">{{ number_format($row->total_amount / 100, 2) }}</td></tr>
+                    <tr class="border-b border-gray-100 dark:border-gray-800"><td class="py-2">{{ $row->posWarehouse?->name ?? '—' }}</td><td>{{ $row->currency }}</td><td>{{ $row->orders_count }}</td><td class="text-right tabular-nums">{{ number_format($row->total_amount / 100, 2) }} {{ $row->currency }}</td></tr>
                 @empty <tr><td colspan="4" class="py-4 text-center text-gray-500">{{ __('Sin datos') }}</td></tr>@endforelse</tbody>
             </table></div>
         </section>
@@ -181,7 +182,7 @@
             <div class="overflow-x-auto"><table class="w-full min-w-[30rem] text-sm">
                 <thead><tr class="border-b text-left"><th class="py-2">{{ __('Terminal') }}</th><th>{{ __('Almacén') }}</th><th>{{ __('Moneda') }}</th><th class="text-right">{{ __('Ventas') }}</th></tr></thead>
                 <tbody>@forelse ($salesByTerminal as $row)
-                    <tr class="border-b border-gray-100 dark:border-gray-800"><td class="py-2">{{ $row->posTerminal?->name ?? '—' }}</td><td>{{ $row->posWarehouse?->name ?? '—' }}</td><td>{{ $row->currency }}</td><td class="text-right tabular-nums">{{ number_format($row->total_amount / 100, 2) }}</td></tr>
+                    <tr class="border-b border-gray-100 dark:border-gray-800"><td class="py-2">{{ $row->posTerminal?->name ?? '—' }}</td><td>{{ $row->posWarehouse?->name ?? '—' }}</td><td>{{ $row->currency }}</td><td class="text-right tabular-nums">{{ number_format($row->total_amount / 100, 2) }} {{ $row->currency }}</td></tr>
                 @empty <tr><td colspan="4" class="py-4 text-center text-gray-500">{{ __('Sin datos') }}</td></tr>@endforelse</tbody>
             </table></div>
         </section>
@@ -191,7 +192,7 @@
             <div class="overflow-x-auto"><table class="w-full min-w-[30rem] text-sm">
                 <thead><tr class="border-b text-left"><th class="py-2">{{ __('Cajero') }}</th><th>{{ __('Moneda') }}</th><th>{{ __('Pedidos') }}</th><th class="text-right">{{ __('Ventas') }}</th></tr></thead>
                 <tbody>@forelse ($salesByCashier as $row)
-                    <tr class="border-b border-gray-100 dark:border-gray-800"><td class="py-2">{{ $row->cashier?->name ?? '—' }}</td><td>{{ $row->currency }}</td><td>{{ $row->orders_count }}</td><td class="text-right tabular-nums">{{ number_format($row->total_amount / 100, 2) }}</td></tr>
+                    <tr class="border-b border-gray-100 dark:border-gray-800"><td class="py-2">{{ $row->cashier?->name ?? '—' }}</td><td>{{ $row->currency }}</td><td>{{ $row->orders_count }}</td><td class="text-right tabular-nums">{{ number_format($row->total_amount / 100, 2) }} {{ $row->currency }}</td></tr>
                 @empty <tr><td colspan="4" class="py-4 text-center text-gray-500">{{ __('Sin datos') }}</td></tr>@endforelse</tbody>
             </table></div>
         </section>
@@ -201,7 +202,7 @@
             <div class="overflow-x-auto"><table class="w-full min-w-[30rem] text-sm">
                 <thead><tr class="border-b text-left"><th class="py-2">{{ __('Método') }}</th><th>{{ __('Moneda') }}</th><th>{{ __('Operaciones') }}</th><th class="text-right">{{ __('Neto recibido') }}</th></tr></thead>
                 <tbody>@forelse ($payments as $row)
-                    <tr class="border-b border-gray-100 dark:border-gray-800"><td class="py-2">{{ $row->method_name }}</td><td>{{ $row->currency }}</td><td>{{ $row->payments_count }}</td><td class="text-right tabular-nums">{{ number_format($row->amount / 100, 2) }}</td></tr>
+                    <tr class="border-b border-gray-100 dark:border-gray-800"><td class="py-2">{{ $row->method_name }}</td><td>{{ $row->currency }}</td><td>{{ $row->payments_count }}</td><td class="text-right tabular-nums">{{ number_format($row->amount / 100, 2) }} {{ $row->currency }}</td></tr>
                 @empty <tr><td colspan="4" class="py-4 text-center text-gray-500">{{ __('Sin pagos confirmados') }}</td></tr>@endforelse</tbody>
             </table></div>
             <p class="mt-2 text-xs text-gray-500">{{ __('Los cobros y reembolsos se agrupan por la moneda realmente recibida o devuelta y por la fecha del movimiento.') }}</p>
@@ -223,7 +224,7 @@
             <div class="overflow-x-auto"><table class="w-full min-w-[30rem] text-sm">
                 <thead><tr class="border-b text-left"><th class="py-2">{{ __('Categoría') }}</th><th>{{ __('Moneda') }}</th><th>{{ __('Unidades') }}</th><th class="text-right">{{ __('Importe') }}</th></tr></thead>
                 <tbody>@forelse ($salesByCategory as $row)
-                    <tr class="border-b border-gray-100 dark:border-gray-800"><td class="py-2">{{ $row->category_name }}</td><td>{{ $row->currency }}</td><td>{{ $row->quantity_sold }}</td><td class="text-right tabular-nums">{{ number_format($row->sales_amount / 100, 2) }}</td></tr>
+                    <tr class="border-b border-gray-100 dark:border-gray-800"><td class="py-2">{{ $row->category_name }}</td><td>{{ $row->currency }}</td><td>{{ $row->quantity_sold }}</td><td class="text-right tabular-nums">{{ number_format($row->sales_amount / 100, 2) }} {{ $row->currency }}</td></tr>
                 @empty <tr><td colspan="4" class="py-4 text-center text-gray-500">{{ __('Sin datos') }}</td></tr>@endforelse</tbody>
             </table></div>
         </section>
@@ -233,17 +234,18 @@
             <div class="overflow-x-auto"><table class="w-full min-w-[30rem] text-sm">
                 <thead><tr class="border-b text-left"><th class="py-2">{{ __('Marca') }}</th><th>{{ __('Moneda') }}</th><th>{{ __('Unidades') }}</th><th class="text-right">{{ __('Importe') }}</th></tr></thead>
                 <tbody>@forelse ($salesByBrand as $row)
-                    <tr class="border-b border-gray-100 dark:border-gray-800"><td class="py-2">{{ $row->brand_name }}</td><td>{{ $row->currency }}</td><td>{{ $row->quantity_sold }}</td><td class="text-right tabular-nums">{{ number_format($row->sales_amount / 100, 2) }}</td></tr>
+                    <tr class="border-b border-gray-100 dark:border-gray-800"><td class="py-2">{{ $row->brand_name }}</td><td>{{ $row->currency }}</td><td>{{ $row->quantity_sold }}</td><td class="text-right tabular-nums">{{ number_format($row->sales_amount / 100, 2) }} {{ $row->currency }}</td></tr>
                 @empty <tr><td colspan="4" class="py-4 text-center text-gray-500">{{ __('Sin datos') }}</td></tr>@endforelse</tbody>
             </table></div>
         </section>
 
+        <div class="col-span-full border-b border-gray-200 pb-1 pt-3 text-xs font-bold uppercase tracking-wider text-gray-500 dark:border-gray-800">{{ __('Devoluciones y control de caja') }}</div>
         <section class="min-w-0 rounded-2xl border border-gray-200 bg-white p-3 shadow-sm sm:p-4 dark:border-gray-800 dark:bg-gray-900">
             <h2 class="mb-3 text-base font-semibold">{{ __('Reembolsos por almacén') }}</h2>
             <div class="overflow-x-auto"><table class="w-full min-w-[30rem] text-sm">
                 <thead><tr class="border-b text-left"><th class="py-2">{{ __('Almacén') }}</th><th>{{ __('Moneda') }}</th><th>{{ __('Cantidad') }}</th><th class="text-right">{{ __('Reembolsado') }}</th></tr></thead>
                 <tbody>@forelse ($refundsByWarehouse as $row)
-                    <tr class="border-b border-gray-100 dark:border-gray-800"><td class="py-2">{{ $row->warehouse_name }}</td><td>{{ $row->currency }}</td><td>{{ $row->refunds_count }}</td><td class="text-right tabular-nums">{{ number_format($row->amount / 100, 2) }}</td></tr>
+                    <tr class="border-b border-gray-100 dark:border-gray-800"><td class="py-2">{{ $row->warehouse_name }}</td><td>{{ $row->currency }}</td><td>{{ $row->refunds_count }}</td><td class="text-right tabular-nums">{{ number_format($row->amount / 100, 2) }} {{ $row->currency }}</td></tr>
                 @empty <tr><td colspan="4" class="py-4 text-center text-gray-500">{{ __('Sin reembolsos') }}</td></tr>@endforelse</tbody>
             </table></div>
         </section>
@@ -253,7 +255,7 @@
             <div class="overflow-x-auto"><table class="w-full min-w-[30rem] text-sm">
                 <thead><tr class="border-b text-left"><th class="py-2">{{ __('Moneda') }}</th><th>{{ __('Cierres') }}</th><th class="text-right">{{ __('Diferencia neta') }}</th><th class="text-right">{{ __('Diferencia absoluta') }}</th></tr></thead>
                 <tbody>@forelse ($cashDiscrepancies as $row)
-                    <tr class="border-b border-gray-100 dark:border-gray-800"><td class="py-2">{{ $row->currency }}</td><td>{{ $row->sessions_count }}</td><td class="text-right tabular-nums">{{ number_format($row->difference_amount / 100, 2) }}</td><td class="text-right tabular-nums">{{ number_format($row->absolute_difference_amount / 100, 2) }}</td></tr>
+                    <tr class="border-b border-gray-100 dark:border-gray-800"><td class="py-2">{{ $row->currency }}</td><td>{{ $row->sessions_count }}</td><td class="text-right tabular-nums">{{ number_format($row->difference_amount / 100, 2) }} {{ $row->currency }}</td><td class="text-right tabular-nums">{{ number_format($row->absolute_difference_amount / 100, 2) }} {{ $row->currency }}</td></tr>
                 @empty <tr><td colspan="4" class="py-4 text-center text-gray-500">{{ __('No hay arqueos cerrados en el período') }}</td></tr>@endforelse</tbody>
             </table></div>
         </section>
