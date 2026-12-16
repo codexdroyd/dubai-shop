@@ -20,7 +20,8 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Tables\Columns\TextColumn;
-use Filament\Tables\Filters\Filter;\nuse Filament\Tables\Filters\SelectFilter;
+use Filament\Tables\Filters\Filter;
+use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Validation\ValidationException;
@@ -68,6 +69,8 @@ class InventoryResource extends Resource
                 ->color(fn (Inventory $record): string => $record->available_quantity === 0 ? 'danger' : ($record->available_quantity <= ($record->minimum_stock_quantity ?? 5) ? 'warning' : 'success')),
             TextColumn::make('updated_at')->label(__('Actualizado'))->dateTime()->sortable()->toggleable(isToggledHiddenByDefault: true),
         ])->filters([
+            SelectFilter::make('warehouse_id')->label(__('Almacén'))
+                ->options(fn () => Warehouse::query()->whereIn('id', auth()->user()?->warehouseIdsWithPermission('view') ?? [])->orderBy('name')->pluck('name', 'id')),
             Filter::make('low_stock')->label(__('Stock bajo'))->query(fn (Builder $query): Builder => $query->whereRaw('(quantity_on_hand - quantity_reserved - quantity_blocked) <= COALESCE(minimum_stock_quantity, 5)'),),
         ])->defaultSort('updated_at', 'desc')->recordActions([
             Action::make('configureCosts')->label(__('Configurar costo y precio mínimo'))->icon('heroicon-o-currency-dollar')
