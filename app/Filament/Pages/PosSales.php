@@ -383,7 +383,7 @@ class PosSales extends Page
         $rates = $this->elToqueRates();
         $usdRate = $rates['rates']['USD'] ?? null;
 
-        if (! $rates['available'] || ! is_numeric($usdRate) || (float) $usdRate <= 0) {
+        if (! $rates['available'] || ($rates['stale'] ?? false) || ! is_numeric($usdRate) || (float) $usdRate <= 0) {
             return null;
         }
 
