@@ -90,6 +90,35 @@ class PosSalesInterfaceTest extends TestCase
             ->assertDontSee('Últimas compras');
     }
 
+    public function test_pos_product_catalog_hides_products_without_sellable_stock_in_the_session_warehouse(): void
+    {
+        $user = $this->cashier();
+        $terminal = $this->terminal();
+        app(PosCashSessionService::class)->open($terminal, $user->id, 'CUP', 5000);
+
+        $available = $this->product();
+        app(InventoryService::class)->setOnHand($available, 5, reason: 'Carga inicial');
+
+        $zeroStock = $this->product();
+        $zeroStock->update(['name' => 'Producto sin existencia', 'slug' => 'producto-sin-existencia', 'sku' => 'POS-UI-002']);
+        app(InventoryService::class)->setOnHand($zeroStock, 0, reason: 'Sin existencia');
+
+        $missingInventory = $this->product();
+        $missingInventory->update(['name' => 'Producto sin registro de almacén', 'slug' => 'producto-sin-registro-almacen', 'sku' => 'POS-UI-003']);
+
+        $reservedStock = $this->product();
+        $reservedStock->update(['name' => 'Producto totalmente reservado', 'slug' => 'producto-totalmente-reservado', 'sku' => 'POS-UI-004']);
+        $inventory = app(InventoryService::class)->setOnHand($reservedStock, 2, reason: 'Carga inicial');
+        $inventory->update(['quantity_reserved' => 2]);
+
+        Livewire::actingAs($user)
+            ->test(PosSales::class)
+            ->assertSee('Producto interfaz POS')
+            ->assertDontSee('Producto sin existencia')
+            ->assertDontSee('Producto sin registro de almacén')
+            ->assertDontSee('Producto totalmente reservado');
+    }
+
     public function test_user_with_only_view_permission_cannot_open_a_cash_session_from_the_sales_interface(): void
     {
         $role = AdminRole::query()->create([
