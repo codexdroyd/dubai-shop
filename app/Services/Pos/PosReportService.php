@@ -4,6 +4,8 @@ namespace App\Services\Pos;
 
 use App\Models\Order;
 use App\Models\InventoryMovement;
+use App\Models\Inventory;
+use App\Models\PosCashMovement;
 use App\Models\WarehouseTransfer;
 use App\Models\Payment;
 use App\Models\PosCashSession;
@@ -92,21 +94,50 @@ class PosReportService
             ->selectRaw('pos_refund_payments.payment_id, SUM(pos_refund_payments.amount) as refunded_amount')
             ->groupBy('pos_refund_payments.payment_id');
 
-        $payments = Payment::query()
+        // Cash is reported in the currency physically received by the register,
+        // not the order's pricing currency. POS cash movements store that tender currency.
+        $cashCollections = DB::table('pos_cash_movements')
+            ->join('payments', 'payments.id', '=', 'pos_cash_movements.payment_id')
             ->join('orders', 'orders.id', '=', 'payments.order_id')
             ->leftJoin('payment_methods', 'payment_methods.id', '=', 'payments.payment_method_id')
-            ->leftJoinSub($refundedByPayment, 'payment_refunds', 'payment_refunds.payment_id', '=', 'payments.id')
+            ->where('pos_cash_movements.type', PosCashMovement::TYPE_SALE)
             ->where('orders.channel', 'pos')
             ->whereIn('orders.pos_warehouse_id', $warehouseIds)
             ->whereBetween('orders.placed_at', [$from, $to])
+            ->when($warehouseId, fn ($query) => $query->where('orders.pos_warehouse_id', $warehouseId))
+            ->when($terminalId, fn ($query) => $query->where('orders.pos_terminal_id', $terminalId))
+            ->when($cashierId, fn ($query) => $query->where('orders.cashier_id', $cashierId))
+            ->when($currency, fn ($query) => $query->where('pos_cash_movements.currency', $currency))
+            ->selectRaw("COALESCE(payment_methods.name, payments.driver) as method_name, payments.driver, pos_cash_movements.currency, COUNT(DISTINCT payments.id) as payments_count, SUM(pos_cash_movements.amount) as amount")
+            ->groupBy('payment_methods.name', 'payments.driver', 'pos_cash_movements.currency')
+            ->get();
+
+        // Non-cash tenders (for example Zelle) are received in the payment currency.
+        $nonCashCollections = Payment::query()
+            ->join('orders', 'orders.id', '=', 'payments.order_id')
+            ->leftJoin('payment_methods', 'payment_methods.id', '=', 'payments.payment_method_id')
+            ->where('orders.channel', 'pos')
+            ->whereIn('orders.pos_warehouse_id', $warehouseIds)
+            ->whereBetween('orders.placed_at', [$from, $to])
+            ->where('payments.driver', '!=', 'cash_on_delivery')
             ->whereIn('payments.status', [Payment::STATUS_PAID, Payment::STATUS_PARTIALLY_REFUNDED, Payment::STATUS_REFUNDED])
             ->when($warehouseId, fn (Builder $query) => $query->where('orders.pos_warehouse_id', $warehouseId))
             ->when($terminalId, fn (Builder $query) => $query->where('orders.pos_terminal_id', $terminalId))
             ->when($cashierId, fn (Builder $query) => $query->where('orders.cashier_id', $cashierId))
             ->when($currency, fn (Builder $query) => $query->where('payments.currency', $currency))
-            ->selectRaw("COALESCE(payment_methods.name, payments.driver) as method_name, payments.driver, payments.currency, COUNT(payments.id) as payments_count, SUM(payments.amount - COALESCE(payment_refunds.refunded_amount, 0)) as amount")
+            ->selectRaw("COALESCE(payment_methods.name, payments.driver) as method_name, payments.driver, payments.currency, COUNT(payments.id) as payments_count, SUM(payments.amount) as amount")
             ->groupBy('payment_methods.name', 'payments.driver', 'payments.currency')
-            ->orderBy('payments.currency')->orderByDesc('amount')->get();
+            ->get();
+
+        $payments = $cashCollections->concat($nonCashCollections)
+            ->groupBy(fn ($row) => $row->method_name.'|'.$row->currency)
+            ->map(fn ($rows) => (object) [
+                'method_name' => $rows->first()->method_name,
+                'driver' => $rows->first()->driver,
+                'currency' => $rows->first()->currency,
+                'payments_count' => $rows->sum('payments_count'),
+                'amount' => $rows->sum('amount'),
+            ])->sortBy(fn ($row) => $row->currency.'|'.$row->method_name)->values();
 
         $refunds = PosRefund::query()
             ->join('orders', 'orders.id', '=', 'pos_refunds.order_id')
@@ -199,6 +230,37 @@ class PosReportService
             ->with('inventory.warehouse:id,name', 'inventory.product:id,name', 'inventory.variant:id,name')
             ->orderBy('type')->get();
 
+        // Reconstruct the stock balance at the beginning of the selected period
+        // from the current balance and the complete movement ledger since that date.
+        $stockBalances = Inventory::query()
+            ->whereIn('warehouse_id', $warehouseId ? [$warehouseId] : $warehouseIds)
+            ->with(['warehouse:id,name', 'product:id,name,sku', 'variant:id,name,sku'])
+            ->orderBy('product_id')->get()
+            ->map(function (Inventory $inventory) use ($from, $to) {
+                $stockMovements = $inventory->movements()
+                    ->where('created_at', '>=', $from)
+                    ->whereNotIn('type', ['reservation', 'reservation_release'])
+                    ->get(['type', 'quantity_delta', 'created_at']);
+
+                $opening = (int) $inventory->quantity_on_hand - (int) $stockMovements->sum('quantity_delta');
+                $periodMovements = $stockMovements->filter(fn ($movement) => $movement->created_at->betweenIncluded($from, $to));
+                $entries = (int) $periodMovements->where('quantity_delta', '>', 0)->sum('quantity_delta');
+                $sold = (int) abs($periodMovements->where('type', 'sale')->where('quantity_delta', '<', 0)->sum('quantity_delta'));
+                $otherOut = (int) abs($periodMovements->filter(fn ($movement) => $movement->quantity_delta < 0 && $movement->type !== 'sale')->sum('quantity_delta'));
+                $closing = $opening + (int) $periodMovements->sum('quantity_delta');
+
+                return (object) [
+                    'warehouse' => $inventory->warehouse?->name ?? '—',
+                    'product' => $inventory->variant?->name ?? $inventory->product?->name ?? '—',
+                    'sku' => $inventory->variant?->sku ?? $inventory->product?->sku ?? '—',
+                    'opening' => $opening,
+                    'entries' => $entries,
+                    'sold' => $sold,
+                    'other_out' => $otherOut,
+                    'closing' => $closing,
+                ];
+            })->values();
+
         $transfers = WarehouseTransfer::query()
             ->whereIn('source_warehouse_id', $warehouseId ? [$warehouseId] : $warehouseIds)
             ->whereIn('destination_warehouse_id', $warehouseId ? [$warehouseId] : $warehouseIds)
@@ -229,6 +291,7 @@ class PosReportService
             'grossMargin' => $grossMargin,
             'previousSales' => $previousSales,
             'inventoryMovements' => $inventoryMovements,
+            'stockBalances' => $stockBalances,
             'transfers' => $transfers,
             'previousFrom' => $previousFrom,
             'previousTo' => $previousTo,
