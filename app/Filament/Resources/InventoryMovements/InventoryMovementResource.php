@@ -48,6 +48,11 @@ class InventoryMovementResource extends Resource
             TextColumn::make('user.name')->label(__('Usuario'))->placeholder(__('Sistema'))->toggleable(isToggledHiddenByDefault: true),
             TextColumn::make('created_at')->label(__('Fecha'))->dateTime()->sortable(),
         ])->filters([
+            SelectFilter::make('inventory.warehouse_id')->label(__('Almacén'))
+                ->options(fn () => \\App\\Models\\Warehouse::query()->whereIn('id', auth()->user()?->warehouseIdsWithPermission('view') ?? [])->orderBy('name')->pluck('name', 'id'))
+                ->query(fn (Builder $query, array $data): Builder => filled($data['value'] ?? null)
+                    ? $query->whereHas('inventory', fn (Builder $inventory) => $inventory->where('warehouse_id', $data['value']))
+                    : $query),
             SelectFilter::make('type')->options([
                 'adjustment' => __('Ajuste'),
                 'reservation' => __('Reserva'),
