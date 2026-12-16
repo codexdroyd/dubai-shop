@@ -90,12 +90,13 @@ class OrderResource extends Resource
                 ->when($data['from'] ?? null, fn (Builder $q, $date): Builder => $q->whereDate('placed_at', '>=', $date))
                 ->when($data['until'] ?? null, fn (Builder $q, $date): Builder => $q->whereDate('placed_at', '<=', $date))),
         ])->defaultSort('placed_at', 'desc')->recordActions([
-            Action::make('voidPosSale')->label(__('Anular venta completa'))->icon('heroicon-o-no-symbol')->color('danger')->requiresConfirmation()
+            Action::make('voidPosSale')->label(__('Anular venta completa'))->icon('heroicon-o-no-symbol')->color('danger')
                 ->authorize('update')
                 ->visible(fn (Order $record): bool => $record->channel === 'pos'
                     && in_array($record->payment_status, ['paid', 'partially_refunded'], true)
                     && auth()->user()?->hasAdminPermission('pos_refunds.process'))
                 ->modalHeading(__('Anular venta POS'))
+                ->modalSubmitActionLabel(__('Confirmar anulación'))
                 ->modalDescription(__('Se devolverán todos los artículos que aún no hayan sido devueltos. La venta original se conservará en el historial y se registrarán los ajustes de caja e inventario.'))
                 ->form([
                     Select::make('approved_by')->label(__('Autorizado por'))
