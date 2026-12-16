@@ -117,6 +117,61 @@ class InventoryLocationBalanceTest extends TestCase
         app(InventoryLocationService::class)->adjust($inventory, $bin, 5, null, 'Intento inválido');
     }
 
+    public function test_wastage_reduces_only_the_selected_location_and_creates_audited_movement(): void
+    {
+        $product = $this->product();
+        $inventory = app(InventoryService::class)->setOnHand($product, 14, reason: 'Stock inicial');
+        $warehouse = Warehouse::query()->findOrFail($inventory->warehouse_id);
+        $unassigned = $warehouse->locations()->where('type', WarehouseLocation::TYPE_UNASSIGNED)->firstOrFail();
+        $bin = $this->physicalLocation($warehouse, 'W-01');
+        app(InventoryLocationService::class)->transfer($inventory, $unassigned, $bin, 9, null, 'Asignación física');
+
+        $movement = app(InventoryLocationService::class)->registerWastage(
+            $inventory,
+            $bin,
+            3,
+            null,
+            'damaged',
+            'Envase roto',
+        );
+
+        $this->assertSame(11, $inventory->fresh()->quantity_on_hand);
+        $this->assertSame(6, $bin->inventoryBalances()->where('inventory_id', $inventory->id)->value('quantity_on_hand'));
+        $this->assertSame(-3, $movement->quantity_delta);
+        $this->assertSame('merma', $movement->type);
+        $this->assertSame('damaged', $movement->metadata['category']);
+        $this->assertSame($bin->id, $movement->from_location_id);
+        $this->assertTrue(app(InventoryLocationService::class)->reconcile($inventory)['is_balanced']);
+    }
+
+    public function test_wastage_cannot_exceed_location_stock_or_reserved_and_blocked_stock(): void
+    {
+        $product = $this->product();
+        $inventory = app(InventoryService::class)->setOnHand($product, 10, reason: 'Stock inicial');
+        $inventory->update(['quantity_reserved' => 4, 'quantity_blocked' => 2]);
+        $warehouse = Warehouse::query()->findOrFail($inventory->warehouse_id);
+        $unassigned = $warehouse->locations()->where('type', WarehouseLocation::TYPE_UNASSIGNED)->firstOrFail();
+        $bin = $this->physicalLocation($warehouse, 'W-02');
+        app(InventoryLocationService::class)->transfer($inventory, $unassigned, $bin, 10, null, 'Asignación física');
+
+        try {
+            app(InventoryLocationService::class)->registerWastage($inventory, $bin, 5, null, 'expired');
+            $this->fail('La merma no debe reducir el stock por debajo de reservas y bloqueos.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('quantity', $exception->errors());
+        }
+
+        try {
+            app(InventoryLocationService::class)->registerWastage($inventory, $bin, 11, null, 'expired');
+            $this->fail('La merma no debe superar el saldo de la ubicación.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('quantity', $exception->errors());
+        }
+
+        $this->assertSame(10, $inventory->fresh()->quantity_on_hand);
+        $this->assertDatabaseCount('inventory_movements', 2);
+    }
+
     public function test_transfer_rejects_destination_from_another_warehouse(): void
     {
         $product = $this->product();
