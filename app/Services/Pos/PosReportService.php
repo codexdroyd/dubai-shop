@@ -232,13 +232,10 @@ class PosReportService
         // from the current balance and the complete movement ledger since that date.
         $stockBalances = Inventory::query()
             ->whereIn('warehouse_id', $warehouseId ? [$warehouseId] : $warehouseIds)
-            ->with(['warehouse:id,name', 'product:id,name,sku', 'variant:id,name,sku'])
+            ->with(['warehouse:id,name', 'product:id,name,sku', 'variant:id,name,sku', 'movements' => fn ($query) => $query->where('created_at', '>=', $from)->whereNotIn('type', ['reservation', 'reservation_release'])])
             ->orderBy('product_id')->get()
             ->map(function (Inventory $inventory) use ($from, $to) {
-                $stockMovements = $inventory->movements()
-                    ->where('created_at', '>=', $from)
-                    ->whereNotIn('type', ['reservation', 'reservation_release'])
-                    ->get(['type', 'quantity_delta', 'created_at']);
+                $stockMovements = $inventory->movements;
 
                 $opening = (int) $inventory->quantity_on_hand - (int) $stockMovements->sum('quantity_delta');
                 $periodMovements = $stockMovements->filter(fn ($movement) => $movement->created_at->betweenIncluded($from, $to));
