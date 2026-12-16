@@ -288,9 +288,43 @@
                                 </select>
                             </label>
                             @if ($this->selectedPaymentMethod()?->driver === 'cash_on_delivery')
-                                <label class="flex items-center gap-2 text-sm"><input type="checkbox" wire:model="mixedPayment"> {{ __('Dividir pago entre efectivo y Zelle') }}</label>
+                                <div class="space-y-2">
+                                    <label class="flex items-center gap-2 text-sm"><input type="checkbox" wire:model.live="mixedCurrencyPayment"> {{ __('Dividir pago entre CUP y USD') }}</label>
+                                    <label class="flex items-center gap-2 text-sm"><input type="checkbox" wire:model.live="mixedPayment"> {{ __('Dividir pago entre efectivo y Zelle') }}</label>
+                                </div>
                             @endif
-                            @if ($mixedPayment)
+                            @if ($mixedCurrencyPayment)
+                                @php($mixedPreview = $this->mixedCurrencySettlementPreview())
+                                <div class="space-y-2 rounded-xl border border-sky-500/30 bg-sky-50/60 p-3 dark:bg-sky-500/5">
+                                    <p class="text-xs font-semibold text-sky-800 dark:text-sky-200">{{ __('Introduce cuánto paga el cliente en cada moneda. Ambos importes se registrarán por separado en caja.') }}</p>
+                                    <label class="block text-xs font-medium">{{ __('Parte en CUP') }}
+                                        <input type="number" min="0.01" max="9999999.99" step="0.01" inputmode="decimal" wire:model.live.debounce.250ms="mixedCupAmount" class="fi-input mt-1 w-full">
+                                        @error('mixedCupAmount') <span class="mt-1 block text-danger-600">{{ $message }}</span> @enderror
+                                    </label>
+                                    <label class="block text-xs font-medium">{{ __('Parte en USD') }}
+                                        <input type="number" min="0.01" max="9999999.99" step="0.01" inputmode="decimal" wire:model.live.debounce.250ms="mixedUsdAmount" class="fi-input mt-1 w-full">
+                                        @error('mixedUsdAmount') <span class="mt-1 block text-danger-600">{{ $message }}</span> @enderror
+                                    </label>
+                                    @if ($mixedPreview)
+                                        <div class="rounded-lg bg-white/80 p-2 text-xs dark:bg-gray-900/80">
+                                            <div class="flex justify-between gap-2"><span>{{ __('Tasa aplicada (elTOQUE + 10)') }}</span><strong>1 USD = {{ number_format($mixedPreview['rate'], 2) }} CUP</strong></div>
+                                            <div class="mt-1 flex justify-between gap-2"><span>{{ __('Equivalente del pago') }}</span><strong>{{ $this->formatMoney($mixedPreview['total_equivalent'], $mixedPreview['sale_currency']) }}</strong></div>
+                                            <div class="flex justify-between gap-2"><span>{{ __('Total de la venta') }}</span><strong>{{ $this->formatMoney($mixedPreview['sale_total'], $mixedPreview['sale_currency']) }}</strong></div>
+                                            @if ($mixedPreview['difference'] === 0)
+                                                <p class="mt-2 font-semibold text-emerald-700 dark:text-emerald-300">{{ __('Importes exactos: el pago coincide con el total.') }}</p>
+                                            @elseif ($mixedPreview['difference'] > 0)
+                                                <p class="mt-2 font-semibold text-red-700 dark:text-red-300">{{ __('El pago excede el total en') }} {{ $this->formatMoney($mixedPreview['difference'], $mixedPreview['sale_currency']) }}.</p>
+                                            @else
+                                                <p class="mt-2 font-semibold text-red-700 dark:text-red-300">{{ __('Falta por pagar') }} {{ $this->formatMoney(abs($mixedPreview['difference']), $mixedPreview['sale_currency']) }}.</p>
+                                            @endif
+                                        </div>
+                                    @else
+                                        <p class="text-xs font-semibold text-danger-600">{{ __('No hay una tasa vigente de elTOQUE. No se podrá confirmar el pago mixto.') }}</p>
+                                    @endif
+                                    @error('paymentDetails') <p class="text-sm text-danger-600">{{ $message }}</p> @enderror
+                                    <p class="text-xs text-gray-500">{{ __('El POS solo permitirá confirmar cuando la conversión redondeada a centavos coincida exactamente con el total. No se genera cambio entre monedas.') }}</p>
+                                </div>
+                            @elseif ($mixedPayment)
                                 <div class="space-y-2 rounded-xl border border-amber-500/30 bg-amber-50/50 p-3 dark:bg-amber-500/5">
                                     <label class="block text-xs font-medium">{{ __('Parte en efectivo') }}<input type="number" min="0.01" step="0.01" wire:model="mixedCashAmount" class="fi-input mt-1 w-full"></label>
                                     <label class="block text-xs font-medium">{{ __('Parte en Zelle') }}<input type="number" min="0.01" step="0.01" wire:model="mixedZelleAmount" class="fi-input mt-1 w-full"></label>
