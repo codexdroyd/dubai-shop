@@ -41,6 +41,7 @@ class PaymentResource extends Resource
             TextColumn::make('order.number')->label(__('Pedido'))->searchable()->sortable(),
             TextColumn::make('order.customer_name')->label(__('Cliente'))->searchable(),
             TextColumn::make('method.name')->label(__('Método'))->placeholder(fn (Payment $record) => $record->driver),
+            TextColumn::make('metadata.description')->label(__('Descripción Zelle'))->placeholder('—')->searchable()->toggleable(),
             TextColumn::make('reference')->label(__('Referencia'))->placeholder('—')->searchable(),
             TextColumn::make('metadata.sender_name')->label(__('Remitente'))->placeholder('—')->toggleable(),
             TextColumn::make('metadata.transfer_date')->label(__('Fecha de transferencia'))->date()->placeholder('—')->toggleable(),
