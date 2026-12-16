@@ -197,6 +197,19 @@ class PosSales extends Page
 
         return Product::query()
             ->where('status', Product::STATUS_ACTIVE)
+            // Only list products with sellable stock in the warehouse assigned to this cash session.
+            // For products with variants, at least one active variant must have available units.
+            ->where(function (Builder $stock) use ($warehouseId): void {
+                $stock->whereHas('inventories', fn (Builder $inventory) => $inventory
+                    ->where('warehouse_id', $warehouseId)
+                    ->whereNull('product_variant_id')
+                    ->whereRaw('quantity_on_hand > quantity_reserved + quantity_blocked'))
+                    ->orWhereHas('variants', fn (Builder $variants) => $variants
+                        ->where('is_active', true)
+                        ->whereHas('inventories', fn (Builder $inventory) => $inventory
+                            ->where('warehouse_id', $warehouseId)
+                            ->whereRaw('quantity_on_hand > quantity_reserved + quantity_blocked')));
+            })
             ->when(trim($this->search) !== '', fn (Builder $query) => $query->where(fn (Builder $search) => $search
                 ->where('name', 'like', '%'.trim($this->search).'%')
                 ->orWhere('sku', 'like', '%'.trim($this->search).'%')
