@@ -306,7 +306,7 @@ class PosCashSessionService
         return $this->expectedCashByCurrency($session)[$session->currency] ?? 0;
     }
 
-    private function expectedCashByCurrency(PosCashSession $session): array
+    public function expectedCashByCurrency(PosCashSession $session): array
     {
         $balances = ['CUP' => 0, 'USD' => 0];
         $openingByCurrency = $session->opening_cash_by_currency ?? [$session->currency => (int) $session->opening_cash_amount];
