@@ -107,7 +107,6 @@ class PosReportService
             ->when($warehouseId, fn ($query) => $query->where('orders.pos_warehouse_id', $warehouseId))
             ->when($terminalId, fn ($query) => $query->where('orders.pos_terminal_id', $terminalId))
             ->when($cashierId, fn ($query) => $query->where('orders.cashier_id', $cashierId))
-            ->when($currency, fn ($query) => $query->where('pos_cash_movements.currency', $currency))
             ->selectRaw("COALESCE(payment_methods.name, payments.driver) as method_name, payments.driver, pos_cash_movements.currency, COUNT(DISTINCT payments.id) as payments_count, SUM(pos_cash_movements.amount) as amount")
             ->groupBy('payment_methods.name', 'payments.driver', 'pos_cash_movements.currency')
             ->get();
@@ -124,7 +123,6 @@ class PosReportService
             ->when($warehouseId, fn (Builder $query) => $query->where('orders.pos_warehouse_id', $warehouseId))
             ->when($terminalId, fn (Builder $query) => $query->where('orders.pos_terminal_id', $terminalId))
             ->when($cashierId, fn (Builder $query) => $query->where('orders.cashier_id', $cashierId))
-            ->when($currency, fn (Builder $query) => $query->where('payments.currency', $currency))
             ->selectRaw("COALESCE(payment_methods.name, payments.driver) as method_name, payments.driver, payments.currency, COUNT(payments.id) as payments_count, SUM(payments.amount) as amount")
             ->groupBy('payment_methods.name', 'payments.driver', 'payments.currency')
             ->get();
