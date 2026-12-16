@@ -398,7 +398,7 @@
                                         </button>
                                     </div>
 
-                                    <form wire:submit="closeCashSession" class="flex min-h-0 flex-1 flex-col">
+                                    <div class="flex min-h-0 flex-1 flex-col">
                                         <div class="min-h-0 flex-1 space-y-3 overflow-y-auto p-4 sm:p-5">
                                             <div class="rounded-xl bg-gray-50 p-3 text-xs text-gray-600 dark:bg-gray-800 dark:text-gray-300">
                                                 {{ __('Introduce la cantidad de billetes y monedas. Los totales se calculan automáticamente por moneda.') }}
@@ -438,12 +438,12 @@
                                         </div>
                                         <div class="flex shrink-0 flex-col-reverse gap-2 border-t border-gray-200 p-3 dark:border-gray-700 sm:flex-row sm:justify-end sm:px-5">
                                             <button type="button" onclick="document.getElementById('pos-cash-close-dialog').close()" class="fi-btn fi-btn-color-gray justify-center">{{ __('Cancelar') }}</button>
-                                            <button type="submit" wire:loading.attr="disabled" wire:target="closeCashSession" wire:confirm="{{ $session->terminal->supervised_closing ? __('¿Enviar el cierre a aprobación de un supervisor?') : __('¿Cerrar la caja y registrar el arqueo?') }}" class="fi-btn fi-btn-color-danger justify-center">
+                                            <button type="button" wire:click="closeCashSession" wire:loading.attr="disabled" wire:target="closeCashSession" wire:confirm="{{ $session->terminal->supervised_closing ? __('¿Enviar el cierre a aprobación de un supervisor?') : __('¿Cerrar la caja y registrar el arqueo?') }}" class="fi-btn fi-btn-color-danger justify-center">
                                                 <x-heroicon-o-lock-closed class="h-4 w-4" />
                                                 {{ $session->terminal->supervised_closing ? __('Solicitar cierre supervisado') : __('Confirmar cierre de caja') }}
                                             </button>
                                         </div>
-                                    </form>
+                                    </div>
                                 </div>
                             </dialog>
 
