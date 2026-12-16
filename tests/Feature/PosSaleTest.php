@@ -22,6 +22,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
@@ -690,12 +691,12 @@ class PosSaleTest extends TestCase
         \Illuminate\Support\Facades\Cache::flush();
         config(['services.eltoque.token' => 'test-token', 'services.eltoque.base_url' => 'https://eltoque.test']);
         \Illuminate\Support\Facades\Http::fake([
-            '*' => \Illuminate\Http\Client\Response::make(json_encode([
+            '*' => \Illuminate\Support\Facades\Http::response([
                 'tasas' => ['USD' => 240],
                 'date' => now()->toDateString(),
                 'hour' => 12,
                 'minutes' => 0,
-            ]), 200, ['Content-Type' => 'application/json']),
+            ], 200),
         ]);
 
         $user = User::factory()->create();
@@ -726,12 +727,12 @@ class PosSaleTest extends TestCase
         \Illuminate\Support\Facades\Cache::flush();
         config(['services.eltoque.token' => 'test-token', 'services.eltoque.base_url' => 'https://eltoque.test']);
         \Illuminate\Support\Facades\Http::fake([
-            '*' => \Illuminate\Http\Client\Response::make(json_encode([
+            '*' => \Illuminate\Support\Facades\Http::response([
                 'tasas' => ['USD' => 240],
                 'date' => now()->toDateString(),
                 'hour' => 12,
                 'minutes' => 0,
-            ]), 200, ['Content-Type' => 'application/json']),
+            ], 200),
         ]);
 
         $user = User::factory()->create();
@@ -759,12 +760,12 @@ class PosSaleTest extends TestCase
         \Illuminate\Support\Facades\Cache::flush();
         config(['services.eltoque.token' => 'test-token', 'services.eltoque.base_url' => 'https://eltoque.test']);
         \Illuminate\Support\Facades\Http::fake([
-            '*' => \Illuminate\Http\Client\Response::make(json_encode([
+            '*' => \Illuminate\Support\Facades\Http::response([
                 'tasas' => ['USD' => 240],
                 'date' => now()->toDateString(),
                 'hour' => 12,
                 'minutes' => 0,
-            ]), 200, ['Content-Type' => 'application/json']),
+            ], 200),
         ]);
 
         $user = User::factory()->create();
@@ -791,7 +792,7 @@ class PosSaleTest extends TestCase
     {
         \Illuminate\Support\Facades\Cache::flush();
         config(['services.eltoque.token' => 'test-token', 'services.eltoque.base_url' => 'https://eltoque.test']);
-        \Illuminate\Support\Facades\Http::fake(['*' => \Illuminate\Http\Client\Response::make('{}', 503)]);
+        \Illuminate\Support\Facades\Http::fake(['*' => \Illuminate\Support\Facades\Http::response('{}', 503)]);
         \Illuminate\Support\Facades\Cache::put('eltoque.rates.stale', [
             'available' => true, 'configured' => true, 'rates' => ['USD' => 240],
             'updated_at' => now()->subDay()->toDateTimeString(), 'stale' => false,
@@ -824,7 +825,7 @@ class PosSaleTest extends TestCase
                 'date' => now()->toDateString(),
                 'hour' => 12,
                 'minutes' => 0,
-            ]), 200, ['Content-Type' => 'application/json']),
+            ], 200),
         ]);
 
         $user = User::factory()->create();
