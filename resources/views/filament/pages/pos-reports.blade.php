@@ -1,8 +1,8 @@
 <x-filament-panels::page>
-    <form method="GET" action="{{ url()->current() }}" class="mb-6 grid gap-4 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900 md:grid-cols-2 xl:grid-cols-4">
+    <form method="GET" action="{{ url()->current() }}" class="mb-6 grid gap-4 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900 sm:grid-cols-2 2xl:grid-cols-3">
         <label class="grid gap-1 text-sm font-medium">
             {{ __('Almacén') }}
-            <select name="warehouse_id" class="fi-input w-full rounded-lg border-gray-300 dark:border-gray-700 dark:bg-gray-950">
+            <select name="warehouse_id" class="fi-input min-h-11 w-full rounded-lg border-gray-300 dark:border-gray-700 dark:bg-gray-950">
                 <option value="">{{ __('Todos los almacenes autorizados') }}</option>
                 @foreach ($warehouses as $warehouse)
                     <option value="{{ $warehouse->id }}" @selected($filters['warehouse_id'] === $warehouse->id)>{{ $warehouse->name }}</option>
@@ -11,7 +11,7 @@
         </label>
         <label class="grid gap-1 text-sm font-medium">
             {{ __('Terminal') }}
-            <select name="terminal_id" class="fi-input w-full rounded-lg border-gray-300 dark:border-gray-700 dark:bg-gray-950">
+            <select name="terminal_id" class="fi-input min-h-11 w-full rounded-lg border-gray-300 dark:border-gray-700 dark:bg-gray-950">
                 <option value="">{{ __('Todos los terminales') }}</option>
                 @foreach ($terminals as $terminal)
                     <option value="{{ $terminal->id }}" @selected($filters['terminal_id'] === $terminal->id)>{{ $terminal->name }} · {{ $terminal->code }}</option>
@@ -20,7 +20,7 @@
         </label>
         <label class="grid gap-1 text-sm font-medium">
             {{ __('Cajero') }}
-            <select name="cashier_id" class="fi-input w-full rounded-lg border-gray-300 dark:border-gray-700 dark:bg-gray-950">
+            <select name="cashier_id" class="fi-input min-h-11 w-full rounded-lg border-gray-300 dark:border-gray-700 dark:bg-gray-950">
                 <option value="">{{ __('Todos los cajeros') }}</option>
                 @foreach ($cashiers as $cashier)
                     <option value="{{ $cashier->id }}" @selected($filters['cashier_id'] === $cashier->id)>{{ $cashier->name }}</option>
@@ -29,22 +29,22 @@
         </label>
         <label class="grid gap-1 text-sm font-medium">
             {{ __('Moneda') }}
-            <select name="currency" class="fi-input w-full rounded-lg border-gray-300 dark:border-gray-700 dark:bg-gray-950">
+            <select name="currency" class="fi-input min-h-11 w-full rounded-lg border-gray-300 dark:border-gray-700 dark:bg-gray-950">
                 <option value="">{{ __('Todas las monedas') }}</option>
-                @foreach (['CUP', 'USD', 'EUR'] as $code)
+                @foreach (['CUP', 'USD'] as $code)
                     <option value="{{ $code }}" @selected($filters['currency'] === $code)>{{ $code }}</option>
                 @endforeach
             </select>
         </label>
         <label class="grid gap-1 text-sm font-medium">
             {{ __('Desde') }}
-            <input type="date" name="from" value="{{ $filters['from'] }}" class="fi-input w-full rounded-lg border-gray-300 dark:border-gray-700 dark:bg-gray-950">
+            <input type="date" name="from" value="{{ $filters['from'] }}" class="fi-input min-h-11 w-full rounded-lg border-gray-300 dark:border-gray-700 dark:bg-gray-950">
         </label>
         <label class="grid gap-1 text-sm font-medium">
             {{ __('Hasta') }}
-            <input type="date" name="to" value="{{ $filters['to'] }}" class="fi-input w-full rounded-lg border-gray-300 dark:border-gray-700 dark:bg-gray-950">
+            <input type="date" name="to" value="{{ $filters['to'] }}" class="fi-input min-h-11 w-full rounded-lg border-gray-300 dark:border-gray-700 dark:bg-gray-950">
         </label>
-        <div class="flex items-end gap-2 md:col-span-2">
+        <div class="flex flex-col items-stretch gap-2 sm:col-span-2 sm:flex-row sm:items-end">
             <button type="submit" class="fi-btn fi-btn-color-primary flex-1 justify-center">{{ __('Aplicar filtros') }}</button>
             <button
                 type="button"
@@ -64,7 +64,7 @@
             </div>
             <p class="text-xs text-gray-500">{{ __('Comparación con :from — :to', ['from' => $previousFrom->toDateString(), 'to' => $previousTo->toDateString()]) }}</p>
         </div>
-        <div class="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+        <div class="grid gap-3 sm:grid-cols-2 2xl:grid-cols-3">
             @forelse ($sales as $sale)
                 @php($previous = $previousSales->firstWhere('currency', $sale->currency))
                 @php($previousAmount = (int) ($previous?->total_amount ?? 0))
@@ -94,7 +94,7 @@
 
     <section class="mb-6 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900">
         <h2 class="mb-3 text-base font-semibold">{{ __('Margen bruto estimado') }}</h2>
-        <div class="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+        <div class="grid gap-3 sm:grid-cols-2 2xl:grid-cols-3">
             @forelse ($grossMargin as $margin)
                 <div class="rounded-xl bg-gray-50 p-3 dark:bg-gray-800">
                     <p class="text-xs font-semibold text-gray-500">{{ $margin->currency }}</p>
@@ -113,10 +113,10 @@
         <p class="mt-3 text-xs text-gray-500">{{ __('El cálculo usa el costo histórico guardado en cada línea de venta y descuenta el descuento global. Si alguna línea no tiene costo histórico, no se presenta un margen total incompleto.') }}</p>
     </section>
 
-    <div class="grid gap-6 xl:grid-cols-2">
-        <section class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900">
+    <div class="grid gap-4 sm:grid-cols-2 2xl:grid-cols-3">
+        <section class="rounded-2xl border border-gray-200 bg-white p-3 shadow-sm sm:p-4 dark:border-gray-800 dark:bg-gray-900">
             <h2 class="mb-3 text-base font-semibold">{{ __('Ventas por almacén') }}</h2>
-            <div class="overflow-x-auto"><table class="w-full text-sm">
+            <div class="overflow-x-auto"><table class="w-full min-w-[34rem] text-sm">
                 <thead><tr class="border-b text-left"><th class="py-2">{{ __('Almacén') }}</th><th>{{ __('Moneda') }}</th><th>{{ __('Pedidos') }}</th><th class="text-right">{{ __('Ventas') }}</th></tr></thead>
                 <tbody>@forelse ($salesByWarehouse as $row)
                     <tr class="border-b border-gray-100 dark:border-gray-800"><td class="py-2">{{ $row->posWarehouse?->name ?? '—' }}</td><td>{{ $row->currency }}</td><td>{{ $row->orders_count }}</td><td class="text-right tabular-nums">{{ number_format($row->total_amount / 100, 2) }}</td></tr>
@@ -124,9 +124,9 @@
             </table></div>
         </section>
 
-        <section class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900">
+        <section class="rounded-2xl border border-gray-200 bg-white p-3 shadow-sm sm:p-4 dark:border-gray-800 dark:bg-gray-900">
             <h2 class="mb-3 text-base font-semibold">{{ __('Ventas por terminal') }}</h2>
-            <div class="overflow-x-auto"><table class="w-full text-sm">
+            <div class="overflow-x-auto"><table class="w-full min-w-[34rem] text-sm">
                 <thead><tr class="border-b text-left"><th class="py-2">{{ __('Terminal') }}</th><th>{{ __('Almacén') }}</th><th>{{ __('Moneda') }}</th><th class="text-right">{{ __('Ventas') }}</th></tr></thead>
                 <tbody>@forelse ($salesByTerminal as $row)
                     <tr class="border-b border-gray-100 dark:border-gray-800"><td class="py-2">{{ $row->posTerminal?->name ?? '—' }}</td><td>{{ $row->posWarehouse?->name ?? '—' }}</td><td>{{ $row->currency }}</td><td class="text-right tabular-nums">{{ number_format($row->total_amount / 100, 2) }}</td></tr>
@@ -134,9 +134,9 @@
             </table></div>
         </section>
 
-        <section class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900">
+        <section class="rounded-2xl border border-gray-200 bg-white p-3 shadow-sm sm:p-4 dark:border-gray-800 dark:bg-gray-900">
             <h2 class="mb-3 text-base font-semibold">{{ __('Ventas por cajero') }}</h2>
-            <div class="overflow-x-auto"><table class="w-full text-sm">
+            <div class="overflow-x-auto"><table class="w-full min-w-[34rem] text-sm">
                 <thead><tr class="border-b text-left"><th class="py-2">{{ __('Cajero') }}</th><th>{{ __('Moneda') }}</th><th>{{ __('Pedidos') }}</th><th class="text-right">{{ __('Ventas') }}</th></tr></thead>
                 <tbody>@forelse ($salesByCashier as $row)
                     <tr class="border-b border-gray-100 dark:border-gray-800"><td class="py-2">{{ $row->cashier?->name ?? '—' }}</td><td>{{ $row->currency }}</td><td>{{ $row->orders_count }}</td><td class="text-right tabular-nums">{{ number_format($row->total_amount / 100, 2) }}</td></tr>
@@ -144,9 +144,9 @@
             </table></div>
         </section>
 
-        <section class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900">
+        <section class="rounded-2xl border border-gray-200 bg-white p-3 shadow-sm sm:p-4 dark:border-gray-800 dark:bg-gray-900">
             <h2 class="mb-3 text-base font-semibold">{{ __('Ventas por método de pago') }}</h2>
-            <div class="overflow-x-auto"><table class="w-full text-sm">
+            <div class="overflow-x-auto"><table class="w-full min-w-[34rem] text-sm">
                 <thead><tr class="border-b text-left"><th class="py-2">{{ __('Método') }}</th><th>{{ __('Moneda') }}</th><th>{{ __('Operaciones') }}</th><th class="text-right">{{ __('Neto cobrado') }}</th></tr></thead>
                 <tbody>@forelse ($payments as $row)
                     <tr class="border-b border-gray-100 dark:border-gray-800"><td class="py-2">{{ $row->method_name }}</td><td>{{ $row->currency }}</td><td>{{ $row->payments_count }}</td><td class="text-right tabular-nums">{{ number_format($row->amount / 100, 2) }}</td></tr>
@@ -155,9 +155,9 @@
             <p class="mt-2 text-xs text-gray-500">{{ __('Los reembolsos ya están descontados de cada medio de pago original.') }}</p>
         </section>
 
-        <section class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900">
+        <section class="rounded-2xl border border-gray-200 bg-white p-3 shadow-sm sm:p-4 dark:border-gray-800 dark:bg-gray-900">
             <h2 class="mb-3 text-base font-semibold">{{ __('Ventas por producto y variante') }}</h2>
-            <div class="overflow-x-auto"><table class="w-full text-sm">
+            <div class="overflow-x-auto"><table class="w-full min-w-[34rem] text-sm">
                 <thead><tr class="border-b text-left"><th class="py-2">{{ __('Producto') }}</th><th>{{ __('SKU') }}</th><th>{{ __('Unidades') }}</th><th class="text-right">{{ __('Importe') }}</th></tr></thead>
                 <tbody>@forelse ($salesByProduct as $row)
                     <tr class="border-b border-gray-100 dark:border-gray-800"><td class="py-2">{{ $row->product_name }} @if($row->variant_name)<span class="text-xs text-gray-500">· {{ $row->variant_name }}</span>@endif</td><td>{{ $row->sku }}</td><td>{{ $row->quantity_sold }}</td><td class="text-right tabular-nums">{{ number_format($row->sales_amount / 100, 2) }} {{ $row->currency }}</td></tr>
@@ -166,9 +166,9 @@
             <p class="mt-2 text-xs text-gray-500">{{ __('Importes por artículo después del descuento de línea y antes de distribuir descuentos globales del pedido. Se muestran separados por moneda.') }}</p>
         </section>
 
-        <section class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900">
+        <section class="rounded-2xl border border-gray-200 bg-white p-3 shadow-sm sm:p-4 dark:border-gray-800 dark:bg-gray-900">
             <h2 class="mb-3 text-base font-semibold">{{ __('Ventas por categoría') }}</h2>
-            <div class="overflow-x-auto"><table class="w-full text-sm">
+            <div class="overflow-x-auto"><table class="w-full min-w-[34rem] text-sm">
                 <thead><tr class="border-b text-left"><th class="py-2">{{ __('Categoría') }}</th><th>{{ __('Moneda') }}</th><th>{{ __('Unidades') }}</th><th class="text-right">{{ __('Importe') }}</th></tr></thead>
                 <tbody>@forelse ($salesByCategory as $row)
                     <tr class="border-b border-gray-100 dark:border-gray-800"><td class="py-2">{{ $row->category_name }}</td><td>{{ $row->currency }}</td><td>{{ $row->quantity_sold }}</td><td class="text-right tabular-nums">{{ number_format($row->sales_amount / 100, 2) }}</td></tr>
@@ -176,9 +176,9 @@
             </table></div>
         </section>
 
-        <section class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900">
+        <section class="rounded-2xl border border-gray-200 bg-white p-3 shadow-sm sm:p-4 dark:border-gray-800 dark:bg-gray-900">
             <h2 class="mb-3 text-base font-semibold">{{ __('Ventas por marca') }}</h2>
-            <div class="overflow-x-auto"><table class="w-full text-sm">
+            <div class="overflow-x-auto"><table class="w-full min-w-[34rem] text-sm">
                 <thead><tr class="border-b text-left"><th class="py-2">{{ __('Marca') }}</th><th>{{ __('Moneda') }}</th><th>{{ __('Unidades') }}</th><th class="text-right">{{ __('Importe') }}</th></tr></thead>
                 <tbody>@forelse ($salesByBrand as $row)
                     <tr class="border-b border-gray-100 dark:border-gray-800"><td class="py-2">{{ $row->brand_name }}</td><td>{{ $row->currency }}</td><td>{{ $row->quantity_sold }}</td><td class="text-right tabular-nums">{{ number_format($row->sales_amount / 100, 2) }}</td></tr>
@@ -186,9 +186,9 @@
             </table></div>
         </section>
 
-        <section class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900">
+        <section class="rounded-2xl border border-gray-200 bg-white p-3 shadow-sm sm:p-4 dark:border-gray-800 dark:bg-gray-900">
             <h2 class="mb-3 text-base font-semibold">{{ __('Reembolsos por almacén') }}</h2>
-            <div class="overflow-x-auto"><table class="w-full text-sm">
+            <div class="overflow-x-auto"><table class="w-full min-w-[34rem] text-sm">
                 <thead><tr class="border-b text-left"><th class="py-2">{{ __('Almacén') }}</th><th>{{ __('Moneda') }}</th><th>{{ __('Cantidad') }}</th><th class="text-right">{{ __('Reembolsado') }}</th></tr></thead>
                 <tbody>@forelse ($refundsByWarehouse as $row)
                     <tr class="border-b border-gray-100 dark:border-gray-800"><td class="py-2">{{ $row->warehouse_name }}</td><td>{{ $row->currency }}</td><td>{{ $row->refunds_count }}</td><td class="text-right tabular-nums">{{ number_format($row->amount / 100, 2) }}</td></tr>
@@ -196,9 +196,9 @@
             </table></div>
         </section>
 
-        <section class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900">
+        <section class="rounded-2xl border border-gray-200 bg-white p-3 shadow-sm sm:p-4 dark:border-gray-800 dark:bg-gray-900">
             <h2 class="mb-3 text-base font-semibold">{{ __('Diferencias de caja') }}</h2>
-            <div class="overflow-x-auto"><table class="w-full text-sm">
+            <div class="overflow-x-auto"><table class="w-full min-w-[34rem] text-sm">
                 <thead><tr class="border-b text-left"><th class="py-2">{{ __('Moneda') }}</th><th>{{ __('Cierres') }}</th><th class="text-right">{{ __('Diferencia neta') }}</th><th class="text-right">{{ __('Diferencia absoluta') }}</th></tr></thead>
                 <tbody>@forelse ($cashDiscrepancies as $row)
                     <tr class="border-b border-gray-100 dark:border-gray-800"><td class="py-2">{{ $row->currency }}</td><td>{{ $row->sessions_count }}</td><td class="text-right tabular-nums">{{ number_format($row->difference_amount / 100, 2) }}</td><td class="text-right tabular-nums">{{ number_format($row->absolute_difference_amount / 100, 2) }}</td></tr>
@@ -206,9 +206,9 @@
             </table></div>
         </section>
 
-        <section class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900">
+        <section class="rounded-2xl border border-gray-200 bg-white p-3 shadow-sm sm:p-4 dark:border-gray-800 dark:bg-gray-900">
             <h2 class="mb-3 text-base font-semibold">{{ __('Sesiones de caja y arqueos') }}</h2>
-            <div class="max-h-80 overflow-auto"><table class="w-full text-sm">
+            <div class="max-h-[28rem] overflow-auto overscroll-contain"><table class="w-full min-w-[34rem] text-sm">
                 <thead><tr class="border-b text-left"><th class="py-2">{{ __('Terminal') }}</th><th>{{ __('Turno') }}</th><th>{{ __('Apertura') }}</th><th>{{ __('Cajero') }}</th><th>{{ __('Aprobó cierre') }}</th><th>{{ __('Estado') }}</th><th class="text-right">{{ __('Diferencia') }}</th></tr></thead>
                 <tbody>@forelse ($sessions as $session)
                     <tr class="border-b border-gray-100 dark:border-gray-800"><td class="py-2">{{ $session->terminal?->name ?? '—' }}</td><td>{{ $session->shift_label ?: '—' }}</td><td>{{ $session->opened_at?->format('d/m/Y H:i') }}</td><td>{{ $session->opener?->name ?? '—' }}</td><td>{{ $session->closeApprover?->name ?? '—' }}</td><td>{{ __($session->status) }} @if($session->close_requested_at && !$session->closed_at)<span class="text-xs text-amber-600">· {{ __('Pendiente de aprobación') }}</span>@endif</td><td class="text-right tabular-nums">{{ $session->difference_amount === null ? '—' : number_format($session->difference_amount / 100, 2).' '.$session->currency }}</td></tr>
@@ -216,9 +216,9 @@
             </table></div>
         </section>
 
-        <section class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900">
+        <section class="rounded-2xl border border-gray-200 bg-white p-3 shadow-sm sm:p-4 dark:border-gray-800 dark:bg-gray-900">
             <h2 class="mb-3 text-base font-semibold">{{ __('Movimientos de inventario') }}</h2>
-            <div class="max-h-80 overflow-auto"><table class="w-full text-sm">
+            <div class="max-h-[28rem] overflow-auto overscroll-contain"><table class="w-full min-w-[34rem] text-sm">
                 <thead><tr class="border-b text-left"><th class="py-2">{{ __('Almacén') }}</th><th>{{ __('Producto') }}</th><th>{{ __('Tipo') }}</th><th class="text-right">{{ __('Variación') }}</th></tr></thead>
                 <tbody>@forelse ($inventoryMovements as $row)
                     <tr class="border-b border-gray-100 dark:border-gray-800"><td class="py-2">{{ $row->inventory?->warehouse?->name ?? '—' }}</td><td>{{ $row->inventory?->variant?->name ?? $row->inventory?->product?->name ?? '—' }}</td><td>{{ __($row->type) }}</td><td class="text-right tabular-nums">{{ $row->quantity_delta }}</td></tr>
@@ -226,9 +226,9 @@
             </table></div>
         </section>
 
-        <section class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900">
+        <section class="rounded-2xl border border-gray-200 bg-white p-3 shadow-sm sm:p-4 dark:border-gray-800 dark:bg-gray-900">
             <h2 class="mb-3 text-base font-semibold">{{ __('Transferencias por estado') }}</h2>
-            <div class="overflow-x-auto"><table class="w-full text-sm">
+            <div class="overflow-x-auto"><table class="w-full min-w-[34rem] text-sm">
                 <thead><tr class="border-b text-left"><th class="py-2">{{ __('Estado') }}</th><th class="text-right">{{ __('Cantidad') }}</th></tr></thead>
                 <tbody>@forelse ($transfers as $row)
                     <tr class="border-b border-gray-100 dark:border-gray-800"><td class="py-2">{{ __($row->status) }}</td><td class="text-right">{{ $row->transfers_count }}</td></tr>
