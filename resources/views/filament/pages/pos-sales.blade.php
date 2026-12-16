@@ -408,7 +408,7 @@
                                                 </div>
                                             @endif
                                             <div class="rounded-xl bg-gray-50 p-3 text-xs text-gray-600 dark:bg-gray-800 dark:text-gray-300">
-                                                {{ __('Introduce la cantidad de billetes y monedas. Los totales se calculan automáticamente por moneda.') }}
+                                                {{ __('Introduce la cantidad de billetes. Las monedas son opcionales y solo aparecerán si están configuradas como activas. Los totales se calculan automáticamente por moneda.') }}
                                             </div>
                                             <div class="grid gap-3 md:grid-cols-2">
                                                 @foreach ($this->cashDenominations() as $currency => $groups)
@@ -418,18 +418,20 @@
                                                             <span class="text-sm font-bold text-primary-600">{{ $this->formatMoney($this->countedCashTotal($currency), $currency) }}</span>
                                                         </div>
                                                         @foreach ($groups as $type => $denominations)
-                                                            <p class="mb-2 mt-3 text-xs font-semibold text-gray-500">{{ $type === 'bills' ? __('Billetes') : __('Monedas') }}</p>
-                                                            <div class="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                                                                @foreach ($denominations as $value => $label)
-                                                                    <label class="text-xs">
-                                                                        <span class="mb-1 block">{{ $label }} {{ $currency }}</span>
-                                                                        <input type="number" min="0" step="1" inputmode="numeric"
-                                                                            wire:model.live.debounce.150ms="cashDenominationCounts.{{ $currency }}.{{ $type }}.{{ $value }}"
-                                                                            class="fi-input w-full rounded-lg border-gray-300 text-sm dark:border-gray-700 dark:bg-gray-950"
-                                                                            aria-label="{{ __('Cantidad de :type de :value :currency', ['type' => $type === 'bills' ? __('billetes') : __('monedas'), 'value' => $label, 'currency' => $currency]) }}">
-                                                                    </label>
-                                                                @endforeach
-                                                            </div>
+                                                            @if ($denominations !== [])
+                                                                <p class="mb-2 mt-3 text-xs font-semibold text-gray-500">{{ $type === 'bills' ? __('Billetes') : __('Monedas') }}</p>
+                                                                <div class="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                                                                    @foreach ($denominations as $value => $label)
+                                                                        <label class="text-xs">
+                                                                            <span class="mb-1 block">{{ $label }} {{ $currency }}</span>
+                                                                            <input type="number" min="0" step="1" inputmode="numeric"
+                                                                                wire:model.live.debounce.150ms="cashDenominationCounts.{{ $currency }}.{{ $type }}.{{ $value }}"
+                                                                                class="fi-input w-full rounded-lg border-gray-300 text-sm dark:border-gray-700 dark:bg-gray-950"
+                                                                                aria-label="{{ __('Cantidad de :type de :value :currency', ['type' => $type === 'bills' ? __('billetes') : __('monedas'), 'value' => $label, 'currency' => $currency]) }}">
+                                                                        </label>
+                                                                    @endforeach
+                                                                </div>
+                                                            @endif
                                                         @endforeach
                                                     </section>
                                                 @endforeach
