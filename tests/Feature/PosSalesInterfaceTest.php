@@ -6,6 +6,7 @@ use App\Filament\Pages\PosSales;
 use App\Models\AdminRole;
 use App\Models\PaymentMethod;
 use App\Models\PosLocation;
+use App\Models\PosCashSession;
 use App\Models\PosTerminal;
 use App\Models\Product;
 use App\Models\User;
