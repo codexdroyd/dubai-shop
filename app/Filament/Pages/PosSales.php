@@ -806,8 +806,8 @@ class PosSales extends Page
                 throw ValidationException::withMessages(['paymentMethodId' => __('El pago mixto CUP/USD requiere efectivo como método de cobro.')]);
             }
             $this->validate([
-                'mixedCupAmount' => ['required', 'numeric', 'gt:0', 'max:9999999.99'],
-                'mixedUsdAmount' => ['required', 'numeric', 'gt:0', 'max:9999999.99'],
+                'mixedCupAmount' => ['required', 'numeric', 'decimal:0,2', 'gt:0', 'max:9999999.99'],
+                'mixedUsdAmount' => ['required', 'numeric', 'decimal:0,2', 'gt:0', 'max:9999999.99'],
             ]);
             $paymentDetails = [
                 'mixed_currency' => true,
