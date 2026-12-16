@@ -13,7 +13,7 @@ class PosCashMovement extends Model
     public const TYPE_REFUND = 'refund';
 
     protected $fillable = [
-        'pos_cash_session_id', 'payment_id', 'user_id', 'type', 'amount',
+        'pos_cash_session_id', 'payment_id', 'pos_refund_id', 'user_id', 'type', 'amount',
         'currency', 'reference', 'note', 'metadata',
     ];
 
