@@ -756,12 +756,12 @@ class PosSaleTest extends TestCase
         $this->assertSame(3, $inventory->fresh()->quantity_on_hand);
     }
 
-    public function test_pos_mixed_cup_usd_payment_rejects_any_overpayment_or_shortfall_atomically(): void
+    public function test_pos_mixed_cup_usd_payment_rejects_overpayment_and_shortfall_atomically(): void
     {
-        \Illuminate\Support\Facades\Cache::flush();
+        Cache::flush();
         config(['services.eltoque.token' => 'test-token', 'services.eltoque.base_url' => 'https://eltoque.test']);
-        \Illuminate\Support\Facades\Http::fake([
-            '*' => \Illuminate\Support\Facades\Http::response([
+        Http::fake([
+            '*' => Http::response([
                 'tasas' => ['USD' => 240],
                 'date' => now()->toDateString(),
                 'hour' => 12,
@@ -774,18 +774,20 @@ class PosSaleTest extends TestCase
         $product = $this->product('USD');
         $inventory = app(InventoryService::class)->setOnHand($product, 4, reason: 'Carga inicial');
 
-        try {
-            app(PosSaleService::class)->sell($session, $user->id, [['product_id' => $product->id, 'quantity' => 1]], $this->cashMethod()->id, [], [
-                'mixed_currency' => true,
-                'cup_amount' => 1000,
-                'usd_amount' => 1247,
-            ]);
-            $this->fail('The service must reject an overpayment, even by one cent.');
-        } catch (ValidationException) {
-            $this->assertDatabaseCount('orders', 0);
-            $this->assertDatabaseCount('payments', 0);
-            $this->assertDatabaseCount('pos_cash_movements', 0);
-            $this->assertSame(4, $inventory->fresh()->quantity_on_hand);
+        foreach ([1245, 1247] as $usdAmount) {
+            try {
+                app(PosSaleService::class)->sell($session, $user->id, [['product_id' => $product->id, 'quantity' => 1]], $this->cashMethod()->id, [], [
+                    'mixed_currency' => true,
+                    'cup_amount' => 1000,
+                    'usd_amount' => $usdAmount,
+                ]);
+                $this->fail('The service must reject any one-cent shortfall or overpayment.');
+            } catch (ValidationException) {
+                $this->assertDatabaseCount('orders', 0);
+                $this->assertDatabaseCount('payments', 0);
+                $this->assertDatabaseCount('pos_cash_movements', 0);
+                $this->assertSame(4, $inventory->fresh()->quantity_on_hand);
+            }
         }
     }
 
