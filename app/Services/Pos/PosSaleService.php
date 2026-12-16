@@ -62,6 +62,10 @@ class PosSaleService
             }
 
             $isMixed = (bool) ($paymentDetails['mixed'] ?? false);
+            $isMixedCurrency = (bool) ($paymentDetails['mixed_currency'] ?? false);
+            if ($isMixed && $isMixedCurrency) {
+                throw ValidationException::withMessages(['paymentDetails' => 'Selecciona un solo tipo de pago mixto.']);
+            }
             $method = PaymentMethod::query()->whereKey($paymentMethodId)->where('is_enabled', true)->first();
             if (! $method || ! in_array($method->driver, ['cash_on_delivery', 'zelle_manual'], true)) {
                 throw ValidationException::withMessages(['payment_method_id' => 'Selecciona un método de pago POS habilitado.']);
@@ -103,20 +107,23 @@ class PosSaleService
             if (! in_array($currency, ['CUP', 'USD'], true) || ! in_array($cashTenderCurrency, ['CUP', 'USD'], true)) {
                 throw ValidationException::withMessages(['cash_tender_currency' => 'Selecciona una moneda de cobro válida (CUP o USD).']);
             }
+            if ($isMixedCurrency && $method->driver !== 'cash_on_delivery') {
+                throw ValidationException::withMessages(['paymentDetails' => 'Los pagos mixtos CUP/USD solo admiten efectivo en ambas monedas.']);
+            }
             if ($isMixed && $cashTenderCurrency !== 'USD') {
                 throw ValidationException::withMessages(['paymentDetails' => 'Los pagos mixtos con Zelle solo se permiten cobrando efectivo en USD.']);
             }
             $ratesSnapshot = ['available' => false, 'rates' => [], 'updated_at' => null];
             $sessionRate = 1.0;
             $tenderRate = 1.0;
-            if (($method->driver === 'cash_on_delivery' || $isMixed) && $currency !== $cashTenderCurrency) {
+            if ($isMixedCurrency || (($method->driver === 'cash_on_delivery' || $isMixed) && $currency !== $cashTenderCurrency)) {
                 $ratesSnapshot = app(\App\Services\ElToque\RatesService::class)->latest();
                 $rateFor = static function (string $code) use ($ratesSnapshot): float {
                     if ($code === 'CUP') {
                         return 1.0;
                     }
                     $rate = $ratesSnapshot['rates'][$code] ?? null;
-                    if (! ($ratesSnapshot['available'] ?? false) || ! is_numeric($rate) || (float) $rate <= 0) {
+                    if (! ($ratesSnapshot['available'] ?? false) || ($ratesSnapshot['stale'] ?? false) || ! is_numeric($rate) || (float) $rate <= 0) {
                         throw ValidationException::withMessages(['cash_tender_currency' => 'No hay una tasa vigente y válida de elTOQUE para '.$code.'.']);
                     }
 
@@ -219,6 +226,30 @@ class PosSaleService
             }
 
             $cashAmount = $isMixed ? (int) ($paymentDetails['cash_amount'] ?? 0) : $cashDueInTenderCurrency;
+            $mixedCupAmount = (int) ($paymentDetails['cup_amount'] ?? 0);
+            $mixedUsdAmount = (int) ($paymentDetails['usd_amount'] ?? 0);
+            $mixedRateScaled = null;
+            $mixedCupEquivalent = null;
+            $mixedUsdEquivalent = null;
+            if ($isMixedCurrency) {
+                $usdRate = $ratesSnapshot['rates']['USD'] ?? null;
+                if (! ($ratesSnapshot['available'] ?? false) || ($ratesSnapshot['stale'] ?? false) || ! is_numeric($usdRate) || (float) $usdRate <= 0) {
+                    throw ValidationException::withMessages(['paymentDetails' => 'No se puede aceptar el pago mixto sin una tasa vigente de elTOQUE.']);
+                }
+                $mixedRateScaled = (int) round(((float) $usdRate + 10.0) * 10000);
+                if ($mixedRateScaled <= 0 || $mixedCupAmount <= 0 || $mixedUsdAmount <= 0) {
+                    throw ValidationException::withMessages(['paymentDetails' => 'Los importes CUP y USD deben ser positivos y la tasa debe ser válida.']);
+                }
+                $mixedCupEquivalent = $currency === 'CUP'
+                    ? $mixedCupAmount
+                    : intdiv(($mixedCupAmount * 10000) + intdiv($mixedRateScaled, 2), $mixedRateScaled);
+                $mixedUsdEquivalent = $currency === 'USD'
+                    ? $mixedUsdAmount
+                    : intdiv(($mixedUsdAmount * $mixedRateScaled) + 5000, 10000);
+                if (($mixedCupEquivalent + $mixedUsdEquivalent) !== $total) {
+                    throw ValidationException::withMessages(['paymentDetails' => 'La suma convertida de CUP y USD no coincide exactamente con el total. Ajusta los importes; no se permite cobrar de más ni dejar saldo pendiente.']);
+                }
+            }
             $zelleAmount = $isMixed ? (int) ($paymentDetails['zelle_amount'] ?? 0) : 0;
             if ($isMixed) {
                 if ($currency !== 'USD') {
@@ -241,7 +272,22 @@ class PosSaleService
                     $cashReceived = $cashDueInTenderCurrency;
                 }
             }
-            $cashCollectedAmount = $method->driver === 'cash_on_delivery' ? $cashAmount : 0;
+            $cashCollectedAmount = ($method->driver === 'cash_on_delivery' && ! $isMixedCurrency) ? $cashAmount : 0;
+            if ($isMixedCurrency) {
+                foreach (['CUP' => $mixedCupAmount, 'USD' => $mixedUsdAmount] as $tenderCurrency => $tenderAmount) {
+                    $cashLimit = $terminal->cashLimitFor($tenderCurrency);
+                    if ($cashLimit === null) continue;
+                    $cashTotals = $lockedSession->movements()->where('currency', $tenderCurrency)
+                        ->selectRaw('COALESCE(SUM(CASE WHEN type IN (?, ?) THEN amount ELSE 0 END), 0) as cash_in', [PosCashMovement::TYPE_CASH_IN, PosCashMovement::TYPE_SALE])
+                        ->selectRaw('COALESCE(SUM(CASE WHEN type IN (?, ?) THEN amount ELSE 0 END), 0) as cash_out', [PosCashMovement::TYPE_CASH_OUT, PosCashMovement::TYPE_REFUND])
+                        ->first();
+                    $availableCash = ($tenderCurrency === $lockedSession->currency ? (int) $lockedSession->opening_cash_amount : 0)
+                        + (int) $cashTotals->cash_in - (int) $cashTotals->cash_out;
+                    if ($availableCash + $tenderAmount > $cashLimit) {
+                        throw ValidationException::withMessages(['paymentDetails' => 'El pago mixto supera el límite de efectivo configurado para '.$tenderCurrency.'.']);
+                    }
+                }
+            }
             $cashLimit = $terminal->cashLimitFor($cashTenderCurrency);
             if ($cashCollectedAmount > 0 && $cashLimit !== null) {
                 $cashTotals = $lockedSession->movements()
@@ -393,7 +439,38 @@ class PosSaleService
 
             $proofPath = $requiresReview ? Storage::disk('local')->putFile('payment-proofs/pos', $paymentDetails['proof']) : null;
 
-            if ($isMixed) {
+            if ($isMixedCurrency) {
+                $conversionMetadata = [
+                    'channel' => 'pos', 'terminal_id' => $terminal->id, 'cash_session_id' => $lockedSession->id,
+                    'mixed_currency_payment' => true, 'sale_currency' => $currency, 'sale_total_amount' => $total,
+                    'cup_amount' => $mixedCupAmount, 'usd_amount' => $mixedUsdAmount,
+                    'cup_equivalent_in_sale_currency' => $mixedCupEquivalent,
+                    'usd_equivalent_in_sale_currency' => $mixedUsdEquivalent,
+                    'eltoque_usd_rate' => (float) $ratesSnapshot['rates']['USD'],
+                    'effective_usd_cup_rate' => $mixedRateScaled / 10000,
+                    'rates_updated_at' => $ratesSnapshot['updated_at'] ?? null,
+                ];
+                foreach ([['currency' => 'CUP', 'amount' => $mixedCupAmount], ['currency' => 'USD', 'amount' => $mixedUsdAmount]] as $part) {
+                    $payment = Payment::query()->create([
+                        'order_id' => $order->id, 'payment_method_id' => $method->id, 'driver' => 'cash_on_delivery',
+                        'status' => Payment::STATUS_PAID, 'amount' => $part['amount'], 'currency' => $part['currency'],
+                        'reviewed_by' => $cashierId, 'reviewed_at' => now(),
+                        'review_note' => 'Componente en efectivo de pago mixto CUP/USD POS.',
+                        'metadata' => array_merge($conversionMetadata, ['tender_currency' => $part['currency'], 'tender_amount' => $part['amount']]),
+                    ]);
+                    $payment->events()->create([
+                        'from_status' => null, 'to_status' => Payment::STATUS_PAID, 'actor_id' => $cashierId,
+                        'note' => 'Componente en efectivo '.$part['currency'].' de pago mixto POS.',
+                        'metadata' => ['mixed_currency_payment' => true, 'currency' => $part['currency']],
+                    ]);
+                    $lockedSession->movements()->create([
+                        'payment_id' => $payment->id, 'user_id' => $cashierId, 'type' => PosCashMovement::TYPE_SALE,
+                        'amount' => $part['amount'], 'currency' => $part['currency'], 'reference' => $order->number,
+                        'note' => 'Componente en efectivo de pago mixto CUP/USD POS.',
+                        'metadata' => ['mixed_currency_payment' => true, 'sale_currency' => $currency, 'effective_usd_cup_rate' => $mixedRateScaled / 10000],
+                    ]);
+                }
+            } elseif ($isMixed) {
                 $cashPayment = Payment::query()->create([
                     'order_id' => $order->id,
                     'payment_method_id' => $method->id,
