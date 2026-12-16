@@ -18,6 +18,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\DatePicker;
 use Filament\Actions\Action;
+use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
@@ -98,7 +99,7 @@ class OrderResource extends Resource
                 ->modalHeading(__('Anular venta POS'))
                 ->modalSubmitActionLabel(__('Confirmar anulación'))
                 ->modalDescription(__('Se devolverán todos los artículos que aún no hayan sido devueltos. La venta original se conservará en el historial y se registrarán los ajustes de caja e inventario.'))
-                ->form([
+                ->schema([
                     Select::make('approved_by')->label(__('Autorizado por'))
                         ->options(fn (): array => User::query()->get()
                             ->filter(fn (User $user): bool => $user->id !== auth()->id() && $user->hasAdminPermission('pos_refunds.approve'))
@@ -124,6 +125,11 @@ class OrderResource extends Resource
                     app(PosRefundService::class)->voidSale(
                         $record, $session, auth()->id(), $data['reason'], (int) $data['approved_by'],
                     );
+
+                    Notification::make()
+                        ->title(__('Venta anulada correctamente'))
+                        ->success()
+                        ->send();
                 }),
             Action::make('refund')->label(__('Devolver productos'))->icon('heroicon-o-arrow-uturn-left')->color('warning')->requiresConfirmation()
                 ->authorize('update')
