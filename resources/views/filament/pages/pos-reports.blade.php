@@ -60,7 +60,7 @@
         <div class="flex flex-wrap items-end justify-between gap-2">
             <div>
                 <h2 class="text-lg font-semibold">{{ __('Resumen de ventas') }}</h2>
-                <p class="text-xs text-gray-500">{{ $filters['from'] }} — {{ $filters['to'] }}</p>
+                <p class="text-xs text-gray-500">{{ $filters['from'] }} — {{ $filters['to'] }} · {{ __('Importes en moneda del ticket') }}</p>
             </div>
             <p class="text-xs text-gray-500">{{ __('Comparación con :from — :to', ['from' => $previousFrom->toDateString(), 'to' => $previousTo->toDateString()]) }}</p>
         </div>
@@ -77,7 +77,7 @@
                     <div class="mt-3 grid grid-cols-2 gap-3 text-sm">
                         <div><p class="text-xs text-gray-500">{{ __('Pedidos pagados') }}</p><p class="font-semibold">{{ $sale->orders_count }}</p></div>
                         <div><p class="text-xs text-gray-500">{{ __('Descuentos') }}</p><p class="font-semibold tabular-nums">{{ number_format($sale->discounts_amount / 100, 2) }} {{ $sale->currency }}</p></div>
-                        <div><p class="text-xs text-gray-500">{{ __('Reembolsos') }}</p><p class="font-semibold tabular-nums">{{ number_format($refundAmount / 100, 2) }} {{ $sale->currency }}</p></div>
+                        <div><p class="text-xs text-gray-500">{{ __('Reembolsos en moneda del ticket') }}</p><p class="font-semibold tabular-nums">{{ number_format($refundAmount / 100, 2) }} {{ $sale->currency }}</p></div>
                         <div><p class="text-xs text-gray-500">{{ __('Neto tras reembolsos') }}</p><p class="font-semibold tabular-nums">{{ number_format($netAfterRefunds / 100, 2) }} {{ $sale->currency }}</p></div>
                     </div>
                     <div class="mt-3 border-t border-gray-100 pt-3 text-xs dark:border-gray-800">
