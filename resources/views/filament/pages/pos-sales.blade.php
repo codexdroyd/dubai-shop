@@ -386,7 +386,7 @@
                                 </button>
                             </div>
 
-                            <dialog id="pos-cash-close-dialog" aria-labelledby="pos-cash-close-title" class="pos-cash-close-dialog m-auto w-[calc(100%-1rem)] max-w-3xl overflow-hidden rounded-2xl border-0 bg-transparent p-0 shadow-none backdrop:bg-gray-950/60 backdrop:backdrop-blur-sm">
+                            <dialog wire:ignore.self id="pos-cash-close-dialog" aria-labelledby="pos-cash-close-title" class="pos-cash-close-dialog m-auto w-[calc(100%-1rem)] max-w-3xl overflow-hidden rounded-2xl border-0 bg-transparent p-0 shadow-none backdrop:bg-gray-950/60 backdrop:backdrop-blur-sm">
                                 <div class="flex max-h-[95dvh] w-full flex-col overflow-hidden rounded-2xl bg-white shadow-2xl dark:bg-gray-900">
                                     <div class="flex shrink-0 items-center justify-between gap-3 border-b border-gray-200 px-4 py-3 dark:border-gray-700 sm:px-5">
                                         <div class="min-w-0">
@@ -437,7 +437,7 @@
                                             @error('cashDenominationCounts') <p class="text-sm text-danger-600">{{ $message }}</p> @enderror
                                         </div>
                                         <div class="flex shrink-0 flex-col-reverse gap-2 border-t border-gray-200 p-3 dark:border-gray-700 sm:flex-row sm:justify-end sm:px-5">
-                                            <button type="button" @click="closeModalOpen = false" class="fi-btn fi-btn-color-gray justify-center">{{ __('Cancelar') }}</button>
+                                            <button type="button" onclick="document.getElementById('pos-cash-close-dialog').close()" class="fi-btn fi-btn-color-gray justify-center">{{ __('Cancelar') }}</button>
                                             <button type="submit" wire:loading.attr="disabled" wire:target="closeCashSession" wire:confirm="{{ $session->terminal->supervised_closing ? __('¿Enviar el cierre a aprobación de un supervisor?') : __('¿Cerrar la caja y registrar el arqueo?') }}" class="fi-btn fi-btn-color-danger justify-center">
                                                 <x-heroicon-o-lock-closed class="h-4 w-4" />
                                                 {{ $session->terminal->supervised_closing ? __('Solicitar cierre supervisado') : __('Confirmar cierre de caja') }}
