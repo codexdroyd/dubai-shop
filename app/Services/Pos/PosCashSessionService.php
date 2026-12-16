@@ -156,15 +156,24 @@ class PosCashSessionService
             $calculatedCountedByCurrency = ['CUP' => 0, 'USD' => 0];
             foreach ($denominations as $currencyCode => $groups) {
                 if (! isset($denominationCounts[$currencyCode]) || ! is_array($denominationCounts[$currencyCode])) {
-                    throw ValidationException::withMessages(['denominationCounts.'.$currencyCode => 'Debes completar el arqueo de billetes y monedas de '.$currencyCode.'.']);
+                    throw ValidationException::withMessages(['denominationCounts.'.$currencyCode => 'Debes completar el arqueo de billetes de '.$currencyCode.'.']);
                 }
+
+                // Coins are optional: many registers operate exclusively with bills.
+                // A currency must still have at least one active denomination configured.
+                $activeDenominationCount = 0;
+
                 foreach ($groups as $type => $values) {
                     if ($values === []) {
-                        throw ValidationException::withMessages(['denominationCounts.'.$currencyCode.'.'.$type => 'Debe existir al menos una denominación activa para cada tipo de efectivo.']);
+                        continue;
                     }
+
+                    $activeDenominationCount += count($values);
+
                     if (! isset($denominationCounts[$currencyCode][$type]) || ! is_array($denominationCounts[$currencyCode][$type])) {
-                        throw ValidationException::withMessages(['denominationCounts.'.$currencyCode.'.'.$type => 'Completa todas las denominaciones.']);
+                        throw ValidationException::withMessages(['denominationCounts.'.$currencyCode.'.'.$type => 'Completa todas las denominaciones activas.']);
                     }
+
                     foreach (array_keys($values) as $value) {
                         $rawCount = $denominationCounts[$currencyCode][$type][(string) $value] ?? $denominationCounts[$currencyCode][$type][$value] ?? null;
                         if ($rawCount === null || ! is_numeric($rawCount) || (int) $rawCount < 0 || (string) (int) $rawCount !== (string) $rawCount) {
@@ -172,6 +181,10 @@ class PosCashSessionService
                         }
                         $calculatedCountedByCurrency[$currencyCode] += $value * (int) $rawCount;
                     }
+                }
+
+                if ($activeDenominationCount === 0) {
+                    throw ValidationException::withMessages(['denominationCounts.'.$currencyCode => 'Debe existir al menos una denominación activa para el arqueo de '.$currencyCode.'.']);
                 }
             }
             $countedByCurrency = $calculatedCountedByCurrency;
