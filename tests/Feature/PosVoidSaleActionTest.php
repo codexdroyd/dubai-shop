@@ -64,7 +64,7 @@ class PosVoidSaleActionTest extends TestCase
             'slug' => 'producto-void-action-'.uniqid(),
             'sku' => 'VOID-ACTION-'.strtoupper(uniqid()),
             'price_amount' => 1250,
-            'currency' => 'CUP',
+            'currency' => 'USD',
             'status' => Product::STATUS_ACTIVE,
             'is_visible' => true,
         ]);
@@ -101,12 +101,14 @@ class PosVoidSaleActionTest extends TestCase
             'processed_by' => $cashier->id,
             'approved_by' => $approver->id,
             'status' => 'completed',
+            'currency' => 'USD',
             'reason' => 'Prueba automatizada del envío del modal',
         ]);
         $this->assertDatabaseHas('pos_cash_movements', [
             'pos_cash_session_id' => $session->id,
             'type' => 'refund',
             'amount' => 2500,
+            'currency' => 'USD',
         ]);
     }
 }
