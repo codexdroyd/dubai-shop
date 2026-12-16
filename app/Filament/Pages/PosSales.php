@@ -42,6 +42,9 @@ class PosSales extends Page
     public string $cashReceivedAmount = '';
     public string $cashTenderCurrency = 'CUP';
     public bool $mixedPayment = false;
+    public bool $mixedCurrencyPayment = false;
+    public string $mixedCupAmount = '';
+    public string $mixedUsdAmount = '';
     public string $mixedCashAmount = '';
     public string $mixedZelleAmount = '';
     public string $zelleReference = '';
@@ -112,6 +115,29 @@ class PosSales extends Page
 
         $this->cart = [];
         $this->paymentMethodId = $this->cashPaymentMethods()->first()?->id;
+    }
+
+    public function updatedMixedPayment(bool $value): void
+    {
+        if ($value) {
+            $this->mixedCurrencyPayment = false;
+            $this->mixedCupAmount = '';
+            $this->mixedUsdAmount = '';
+        }
+    }
+
+    public function updatedMixedCurrencyPayment(bool $value): void
+    {
+        if ($value) {
+            $this->mixedPayment = false;
+            $this->mixedCashAmount = '';
+            $this->mixedZelleAmount = '';
+            $this->zelleReference = '';
+            $this->zelleDescription = '';
+            $this->zelleTransferDate = '';
+            $this->zelleProof = null;
+            $this->cashReceivedAmount = '';
+        }
     }
 
     public function openSessions(): Collection
@@ -362,6 +388,32 @@ class PosSales extends Page
         }
 
         return (float) $usdRate + 10;
+    }
+
+    public function mixedCurrencySettlementPreview(): ?array
+    {
+        $rate = $this->usdToCupRate();
+        if ($rate === null || ($this->cartItems()[0]['product']->currency ?? null) === null) {
+            return null;
+        }
+
+        $cup = is_numeric(str_replace(',', '.', trim($this->mixedCupAmount))) ? (int) round((float) str_replace(',', '.', trim($this->mixedCupAmount)) * 100) : 0;
+        $usd = is_numeric(str_replace(',', '.', trim($this->mixedUsdAmount))) ? (int) round((float) str_replace(',', '.', trim($this->mixedUsdAmount)) * 100) : 0;
+        $rateScaled = (int) round($rate * 10000);
+        $saleCurrency = $this->cartItems()[0]['product']->currency;
+        $cupEquivalent = $saleCurrency === 'CUP' ? $cup : intdiv(($cup * 10000) + intdiv($rateScaled, 2), $rateScaled);
+        $usdEquivalent = $saleCurrency === 'USD' ? $usd : intdiv(($usd * $rateScaled) + 5000, 10000);
+        $totalEquivalent = $cupEquivalent + $usdEquivalent;
+
+        return [
+            'rate' => $rate,
+            'cup_equivalent' => $cupEquivalent,
+            'usd_equivalent' => $usdEquivalent,
+            'total_equivalent' => $totalEquivalent,
+            'sale_total' => $this->cartTotal(),
+            'difference' => $totalEquivalent - $this->cartTotal(),
+            'sale_currency' => $saleCurrency,
+        ];
     }
 
     public function usdPriceInCup(int $amount): ?int
@@ -749,7 +801,20 @@ class PosSales extends Page
         }
 
         $paymentDetails = ['cash_tender_currency' => $this->cashTenderCurrency];
-        if ($this->mixedPayment) {
+        if ($this->mixedCurrencyPayment) {
+            if ($method->driver !== 'cash_on_delivery') {
+                throw ValidationException::withMessages(['paymentMethodId' => __('El pago mixto CUP/USD requiere efectivo como método de cobro.')]);
+            }
+            $this->validate([
+                'mixedCupAmount' => ['required', 'numeric', 'gt:0', 'max:9999999.99'],
+                'mixedUsdAmount' => ['required', 'numeric', 'gt:0', 'max:9999999.99'],
+            ]);
+            $paymentDetails = [
+                'mixed_currency' => true,
+                'cup_amount' => $this->parseAmount($this->mixedCupAmount, 'mixedCupAmount'),
+                'usd_amount' => $this->parseAmount($this->mixedUsdAmount, 'mixedUsdAmount'),
+            ];
+        } elseif ($this->mixedPayment) {
             $this->validate([
                 'mixedCashAmount' => ['required', 'numeric', 'gt:0'],
                 'mixedZelleAmount' => ['required', 'numeric', 'gt:0'],
@@ -790,6 +855,7 @@ class PosSales extends Page
         }
 
         $wasMixedPayment = $this->mixedPayment;
+        $wasMixedCurrencyPayment = $this->mixedCurrencyPayment;
         $wasZellePayment = $method->driver === 'zelle_manual';
         $order = app(PosSaleService::class)->sell(
             $session,
@@ -808,7 +874,9 @@ class PosSales extends Page
 
         $cashCollectedAmount = $wasMixedPayment
             ? (int) ($paymentDetails['cash_amount'] ?? 0)
-            : ($wasZellePayment ? 0 : (int) $order->total_amount);
+            : ($wasMixedCurrencyPayment
+                ? ((int) ($paymentDetails['cup_amount'] ?? 0) + (int) ($paymentDetails['usd_amount'] ?? 0))
+                : ($wasZellePayment ? 0 : (int) $order->total_amount));
 
         if ($cashCollectedAmount > 0
             && $session->terminal->cash_drawer_enabled
@@ -823,6 +891,9 @@ class PosSales extends Page
         $this->cashReceivedAmount = '';
         $this->cashTenderCurrency = 'CUP';
         $this->mixedPayment = false;
+        $this->mixedCurrencyPayment = false;
+        $this->mixedCupAmount = '';
+        $this->mixedUsdAmount = '';
         $this->mixedCashAmount = '';
         $this->mixedZelleAmount = '';
         $this->zelleReference = '';
