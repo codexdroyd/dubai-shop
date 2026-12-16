@@ -110,7 +110,7 @@ class OrderResource extends Resource
                     try {
                         $session = PosCashSession::query()
                             ->where('pos_terminal_id', $record->pos_terminal_id)
-                            ->where('currency', $record->currency)
+                            
                             ->where('status', PosCashSession::STATUS_OPEN)
                             ->whereNull('closed_at')
                             ->latest('opened_at')
@@ -118,7 +118,7 @@ class OrderResource extends Resource
 
                         if (! $session) {
                             throw ValidationException::withMessages([
-                                'reason' => __('No hay una caja abierta para el mismo terminal y moneda de esta venta. Abre la caja correspondiente antes de anularla.'),
+                                'reason' => __('No hay una caja abierta para este terminal. Abre la caja del terminal antes de anular la venta. La caja admite operaciones en CUP y USD.'),
                             ]);
                         }
 
@@ -162,7 +162,7 @@ class OrderResource extends Resource
                 ->visible(fn (Order $record): bool => $record->channel === 'pos'
                     && in_array($record->payment_status, ['paid', 'partially_refunded'], true)
                     && PosCashSession::query()->where('pos_terminal_id', $record->pos_terminal_id)
-                        ->where('currency', $record->currency)->where('status', PosCashSession::STATUS_OPEN)->whereNull('closed_at')->exists())
+                        ->where('status', PosCashSession::STATUS_OPEN)->whereNull('closed_at')->exists())
                 ->form(fn (Order $record): array => [
                     Repeater::make('items')->label(__('Artículos a devolver'))->schema([
                         Select::make('order_item_id')->label(__('Artículo'))
@@ -186,7 +186,7 @@ class OrderResource extends Resource
                 ->action(function (Order $record, array $data): void {
                     $session = PosCashSession::query()
                         ->where('pos_terminal_id', $record->pos_terminal_id)
-                        ->where('currency', $record->currency)
+                        
                         ->where('status', PosCashSession::STATUS_OPEN)
                         ->whereNull('closed_at')
                         ->latest('opened_at')
