@@ -657,6 +657,8 @@ class PosSales extends Page
             $this->cashDenominationCounts,
         );
 
+        $this->dispatch('pos-cash-session-closed');
+
         $this->cashSessionId = $this->openSessions()->first()?->id;
         $this->cart = [];
         $this->countedCashAmount = '';
