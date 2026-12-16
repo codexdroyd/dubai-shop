@@ -139,7 +139,7 @@ class OrderResource extends Resource
                             ->danger()
                             ->persistent()
                             ->send();
-                    } catch (\Illuminate\Auth\\Access\\AuthorizationException $exception) {
+                    } catch (\Illuminate\Auth\Access\AuthorizationException $exception) {
                         report($exception);
                         Notification::make()
                             ->title(__('Anulación no autorizada'))
@@ -147,7 +147,7 @@ class OrderResource extends Resource
                             ->danger()
                             ->persistent()
                             ->send();
-                    } catch (\\Throwable $exception) {
+                    } catch (\Throwable $exception) {
                         report($exception);
                         Notification::make()
                             ->title(__('Error al anular la venta'))
