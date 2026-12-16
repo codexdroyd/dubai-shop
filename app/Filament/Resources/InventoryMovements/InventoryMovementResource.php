@@ -59,6 +59,7 @@ class InventoryMovementResource extends Resource
                 'reservation' => __('Reserva'),
                 'reservation_release' => __('Liberación de reserva'),
                 'sale' => __('Venta'),
+                'merma' => __('Merma'),
                 'location_adjustment' => __('Ajuste por ubicación'),
                 'location_transfer' => __('Movimiento entre ubicaciones'),
             ]),

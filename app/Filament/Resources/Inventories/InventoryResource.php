@@ -18,6 +18,7 @@ use Filament\Notifications\Notification;
 use Filament\Schemas\Schema;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\TextInput;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\Filter;
@@ -185,6 +186,52 @@ class InventoryResource extends Resource
                     Notification::make()->success()->title(__('Solicitud de reposición creada'))
                         ->body(__('Transferencia :code creada y enviada al flujo de aprobación.', ['code' => $transfer->code]))
                         ->send();
+                }),
+            Action::make('registerWastage')->label(__('Registrar merma'))->icon('heroicon-o-archive-box-x-mark')->color('danger')
+                ->authorize(fn (Inventory $record): bool => auth()->user()?->hasWarehousePermission($record->warehouse_id, 'inventory.manage') ?? false)
+                ->schema([
+                    Select::make('warehouse_location_id')->label(__('Ubicación donde ocurrió'))
+                        ->options(fn (Inventory $record) => InventoryLocationBalance::query()
+                            ->where('inventory_id', $record->id)->where('quantity_on_hand', '>', 0)
+                            ->with('location')->get()
+                            ->filter(fn (InventoryLocationBalance $balance) => $balance->location?->is_active
+                                && $balance->location->type !== WarehouseLocation::TYPE_UNASSIGNED)
+                            ->mapWithKeys(fn (InventoryLocationBalance $balance) => [
+                                $balance->warehouse_location_id => $balance->location->code.' — '.$balance->location->name
+                                    .' · '.__('Disponible').': '.$balance->quantity_on_hand,
+                            ]))
+                        ->searchable()->required()
+                        ->helperText(__('Selecciona la ubicación física exacta donde se produjo la pérdida.')),
+                    TextInput::make('quantity')->label(__('Cantidad perdida'))->numeric()->integer()->minValue(1)->required(),
+                    Select::make('category')->label(__('Motivo de la merma'))->options([
+                        'damaged' => __('Producto dañado'),
+                        'expired' => __('Producto vencido'),
+                        'breakage' => __('Rotura o derrame'),
+                        'loss' => __('Pérdida o extravío'),
+                        'contamination' => __('Contaminación'),
+                        'other' => __('Otro'),
+                    ])->required(),
+                    Textarea::make('observation')->label(__('Observaciones'))->maxLength(1000),
+                    FileUpload::make('photo')->label(__('Fotografía (opcional)'))->image()
+                        ->disk('local')->directory('inventory-wastage')->maxSize(5120),
+                ])
+                ->action(function (Inventory $record, array $data): void {
+                    $location = WarehouseLocation::query()
+                        ->where('warehouse_id', $record->warehouse_id)
+                        ->findOrFail($data['warehouse_location_id']);
+
+                    app(\App\Services\Inventory\InventoryLocationService::class)->registerWastage(
+                        $record,
+                        $location,
+                        (int) $data['quantity'],
+                        auth()->id(),
+                        $data['category'],
+                        $data['observation'] ?? null,
+                        $data['photo'] ?? null,
+                    );
+
+                    Notification::make()->success()->title(__('Merma registrada'))
+                        ->body(__('Se actualizó la existencia y quedó registrado el movimiento de inventario.'))->send();
                 }),
             Action::make('adjust')->label(__('Ajustar existencia'))->icon('heroicon-o-adjustments-horizontal')
                 ->authorize('update')

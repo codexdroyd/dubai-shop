@@ -121,6 +121,84 @@ class InventoryLocationService
         });
     }
 
+    public function registerWastage(
+        Inventory $inventory,
+        WarehouseLocation $location,
+        int $quantity,
+        ?int $userId,
+        string $category,
+        ?string $observation = null,
+        ?string $photoPath = null,
+    ): InventoryMovement {
+        if ($quantity <= 0) {
+            throw ValidationException::withMessages(['quantity' => __('La cantidad de la merma debe ser mayor que cero.')]);
+        }
+
+        $categories = ['damaged', 'expired', 'breakage', 'loss', 'contamination', 'other'];
+        if (! in_array($category, $categories, true)) {
+            throw ValidationException::withMessages(['category' => __('Selecciona un motivo válido para la merma.')]);
+        }
+
+        return DB::transaction(function () use ($inventory, $location, $quantity, $userId, $category, $observation, $photoPath): InventoryMovement {
+            $inventory = Inventory::query()->whereKey($inventory->id)->lockForUpdate()->firstOrFail();
+            if ($userId !== null && ! User::query()->findOrFail($userId)->hasWarehousePermission($inventory->warehouse_id, 'inventory.manage')) {
+                throw new AuthorizationException('No tienes permiso para gestionar inventario en este almacén.');
+            }
+
+            $location = WarehouseLocation::query()->whereKey($location->id)->lockForUpdate()->firstOrFail();
+            $this->assertLocationBelongsToInventory($location, $inventory);
+
+            $balance = InventoryLocationBalance::query()
+                ->where('inventory_id', $inventory->id)
+                ->where('warehouse_location_id', $location->id)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $balance || $balance->quantity_on_hand < $quantity) {
+                throw ValidationException::withMessages([
+                    'quantity' => __('La ubicación seleccionada no tiene suficientes unidades para registrar esta merma.'),
+                ]);
+            }
+
+            $newTotal = (int) $inventory->quantity_on_hand - $quantity;
+            if ($newTotal < ((int) $inventory->quantity_reserved + (int) $inventory->quantity_blocked)) {
+                throw ValidationException::withMessages([
+                    'quantity' => __('La merma no puede reducir el inventario por debajo de las unidades reservadas o bloqueadas.'),
+                ]);
+            }
+
+            $balance->decrement('quantity_on_hand', $quantity);
+            $inventory->decrement('quantity_on_hand', $quantity);
+
+            return InventoryMovement::query()->create([
+                'inventory_id' => $inventory->id,
+                'user_id' => $userId,
+                'type' => 'merma',
+                'quantity_delta' => -$quantity,
+                'from_location_id' => $location->id,
+                'reason' => ([
+                    'damaged' => 'Producto dañado',
+                    'expired' => 'Producto vencido',
+                    'breakage' => 'Rotura o derrame',
+                    'loss' => 'Pérdida o extravío',
+                    'contamination' => 'Contaminación',
+                    'other' => 'Otro',
+                ][$category]).($observation ? ': '.$observation : ''),
+                'metadata' => [
+                    'warehouse_id' => $inventory->warehouse_id,
+                    'category' => $category,
+                    'observation' => $observation,
+                    'photo_path' => $photoPath,
+                    'location_code' => $location->code,
+                    'location_name' => $location->name,
+                    'quantity' => $quantity,
+                    'inventory_quantity_after' => $newTotal,
+                    'location_quantity_after' => (int) $balance->fresh()->quantity_on_hand,
+                ],
+            ]);
+        });
+    }
+
     public function reconcile(Inventory $inventory): array
     {
         $inventory->refresh();

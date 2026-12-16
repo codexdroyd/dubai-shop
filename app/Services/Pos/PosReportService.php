@@ -251,8 +251,10 @@ class PosReportService
                 $opening = (int) $inventory->quantity_on_hand - (int) $stockMovements->sum('quantity_delta');
                 $periodMovements = $stockMovements->filter(fn ($movement) => $movement->created_at->betweenIncluded($from, $to));
                 $entries = (int) $periodMovements->where('quantity_delta', '>', 0)->sum('quantity_delta');
-                $sold = (int) abs($periodMovements->where('type', 'sale')->where('quantity_delta', '<', 0)->sum('quantity_delta'));
-                $otherOut = (int) abs($periodMovements->filter(fn ($movement) => $movement->quantity_delta < 0 && $movement->type !== 'sale')->sum('quantity_delta'));
+                $saleMovements = $periodMovements->filter(fn ($movement) => $movement->type === 'sale' && $movement->quantity_delta < 0);
+                $posOut = (int) abs($saleMovements->filter(fn ($movement) => ($movement->metadata['channel'] ?? null) === 'pos')->sum('quantity_delta'));
+                $sold = (int) abs($saleMovements->filter(fn ($movement) => ($movement->metadata['channel'] ?? null) !== 'pos')->sum('quantity_delta'));
+                $wastage = (int) abs($periodMovements->where('type', 'merma')->where('quantity_delta', '<', 0)->sum('quantity_delta'));
                 $closing = $opening + (int) $periodMovements->sum('quantity_delta');
 
                 return (object) [
@@ -262,7 +264,8 @@ class PosReportService
                     'opening' => $opening,
                     'entries' => $entries,
                     'sold' => $sold,
-                    'other_out' => $otherOut,
+                    'pos_out' => $posOut,
+                    'wastage' => $wastage,
                     'closing' => $closing,
                 ];
             })->values();
