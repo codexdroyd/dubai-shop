@@ -101,7 +101,7 @@ class PosReportService
             ->when($warehouseId, fn ($query) => $query->where('orders.pos_warehouse_id', $warehouseId))
             ->when($terminalId, fn ($query) => $query->where('orders.pos_terminal_id', $terminalId))
             ->when($cashierId, fn ($query) => $query->where('pos_cash_movements.user_id', $cashierId))
-            ->selectRaw("COALESCE(payment_methods.name, payments.driver) as method_name, payments.driver, pos_cash_movements.currency, COUNT(DISTINCT payments.id) as payments_count, SUM(CASE WHEN pos_cash_movements.type = 'sale' THEN pos_cash_movements.amount ELSE -pos_cash_movements.amount END) as amount")
+            ->selectRaw("COALESCE(payment_methods.name, payments.driver) as method_name, payments.driver, pos_cash_movements.currency, COUNT(*) as payments_count, SUM(CASE WHEN pos_cash_movements.type = 'sale' THEN pos_cash_movements.amount ELSE -pos_cash_movements.amount END) as amount")
             ->groupBy('payment_methods.name', 'payments.driver', 'pos_cash_movements.currency')
             ->get();
 
