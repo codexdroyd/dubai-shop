@@ -4,6 +4,7 @@ namespace App\Filament\Resources\InventoryMovements;
 
 use App\Filament\Resources\InventoryMovements\Pages\ListInventoryMovements;
 use App\Models\InventoryMovement;
+use App\Models\Warehouse;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
@@ -49,7 +50,7 @@ class InventoryMovementResource extends Resource
             TextColumn::make('created_at')->label(__('Fecha'))->dateTime()->sortable(),
         ])->filters([
             SelectFilter::make('inventory.warehouse_id')->label(__('Almacén'))
-                ->options(fn () => \\App\\Models\\Warehouse::query()->whereIn('id', auth()->user()?->warehouseIdsWithPermission('view') ?? [])->orderBy('name')->pluck('name', 'id'))
+                ->options(fn () => Warehouse::query()->whereIn('id', auth()->user()?->warehouseIdsWithPermission('view') ?? [])->orderBy('name')->pluck('name', 'id'))
                 ->query(fn (Builder $query, array $data): Builder => filled($data['value'] ?? null)
                     ? $query->whereHas('inventory', fn (Builder $inventory) => $inventory->where('warehouse_id', $data['value']))
                     : $query),
