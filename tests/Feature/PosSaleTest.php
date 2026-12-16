@@ -22,6 +22,8 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
@@ -683,6 +685,171 @@ class PosSaleTest extends TestCase
             'amount' => 1250,
             'currency' => 'CUP',
         ]);
+    }
+
+    public function test_pos_mixed_cup_usd_payment_reconciles_a_cup_sale_at_eltoque_plus_ten(): void
+    {
+        \Illuminate\Support\Facades\Cache::flush();
+        config(['services.eltoque.token' => 'test-token', 'services.eltoque.base_url' => 'https://eltoque.test']);
+        \Illuminate\Support\Facades\Http::fake([
+            '*' => \Illuminate\Support\Facades\Http::response([
+                'tasas' => ['USD' => 240],
+                'date' => now()->toDateString(),
+                'hour' => 12,
+                'minutes' => 0,
+            ], 200),
+        ]);
+
+        $user = User::factory()->create();
+        $session = $this->openSession($user, 'CUP');
+        $product = $this->product('CUP');
+        $product->update(['price_amount' => 2250]);
+        $inventory = app(InventoryService::class)->setOnHand($product, 4, reason: 'Carga inicial');
+
+        $order = app(PosSaleService::class)->sell($session, $user->id, [['product_id' => $product->id, 'quantity' => 1]], $this->cashMethod()->id, [], [
+            'mixed_currency' => true,
+            'cup_amount' => 1000,
+            'usd_amount' => 5,
+        ]);
+
+        $this->assertSame('paid', $order->payment_status);
+        $this->assertSame(2250, $order->total_amount);
+        $this->assertSame(2, $order->payments()->count());
+        $this->assertDatabaseHas('payments', ['order_id' => $order->id, 'currency' => 'CUP', 'amount' => 1000, 'status' => Payment::STATUS_PAID]);
+        $this->assertDatabaseHas('payments', ['order_id' => $order->id, 'currency' => 'USD', 'amount' => 5, 'status' => Payment::STATUS_PAID]);
+        $this->assertDatabaseHas('pos_cash_movements', ['pos_cash_session_id' => $session->id, 'currency' => 'CUP', 'amount' => 1000, 'type' => 'sale']);
+        $this->assertDatabaseHas('pos_cash_movements', ['pos_cash_session_id' => $session->id, 'currency' => 'USD', 'amount' => 5, 'type' => 'sale']);
+        $this->assertSame(3, $inventory->fresh()->quantity_on_hand);
+        $this->assertEquals(250.0, (float) $order->payments()->where('currency', 'USD')->firstOrFail()->metadata['effective_usd_cup_rate']);
+    }
+
+    public function test_pos_mixed_cup_usd_payment_reconciles_a_usd_sale_without_currency_rounding_shortfall(): void
+    {
+        \Illuminate\Support\Facades\Cache::flush();
+        config(['services.eltoque.token' => 'test-token', 'services.eltoque.base_url' => 'https://eltoque.test']);
+        \Illuminate\Support\Facades\Http::fake([
+            '*' => \Illuminate\Support\Facades\Http::response([
+                'tasas' => ['USD' => 240],
+                'date' => now()->toDateString(),
+                'hour' => 12,
+                'minutes' => 0,
+            ], 200),
+        ]);
+
+        $user = User::factory()->create();
+        $session = $this->openSession($user, 'USD');
+        $product = $this->product('USD');
+        $inventory = app(InventoryService::class)->setOnHand($product, 4, reason: 'Carga inicial');
+
+        $order = app(PosSaleService::class)->sell($session, $user->id, [['product_id' => $product->id, 'quantity' => 1]], $this->cashMethod()->id, [], [
+            'mixed_currency' => true,
+            'cup_amount' => 1000,
+            'usd_amount' => 1246,
+        ]);
+
+        $this->assertSame('paid', $order->payment_status);
+        $this->assertSame(1250, $order->total_amount);
+        $this->assertDatabaseHas('payments', ['order_id' => $order->id, 'currency' => 'CUP', 'amount' => 1000, 'status' => Payment::STATUS_PAID]);
+        $this->assertDatabaseHas('payments', ['order_id' => $order->id, 'currency' => 'USD', 'amount' => 1246, 'status' => Payment::STATUS_PAID]);
+        $this->assertDatabaseHas('pos_cash_movements', ['pos_cash_session_id' => $session->id, 'currency' => 'CUP', 'amount' => 1000, 'type' => 'sale']);
+        $this->assertDatabaseHas('pos_cash_movements', ['pos_cash_session_id' => $session->id, 'currency' => 'USD', 'amount' => 1246, 'type' => 'sale']);
+        $this->assertSame(3, $inventory->fresh()->quantity_on_hand);
+    }
+
+    public function test_pos_mixed_cup_usd_payment_rejects_overpayment_and_shortfall_atomically(): void
+    {
+        Cache::flush();
+        config(['services.eltoque.token' => 'test-token', 'services.eltoque.base_url' => 'https://eltoque.test']);
+        Http::fake([
+            '*' => Http::response([
+                'tasas' => ['USD' => 240],
+                'date' => now()->toDateString(),
+                'hour' => 12,
+                'minutes' => 0,
+            ], 200),
+        ]);
+
+        $user = User::factory()->create();
+        $session = $this->openSession($user, 'USD');
+        $product = $this->product('USD');
+        $inventory = app(InventoryService::class)->setOnHand($product, 4, reason: 'Carga inicial');
+
+        foreach ([1245, 1247] as $usdAmount) {
+            try {
+                app(PosSaleService::class)->sell($session, $user->id, [['product_id' => $product->id, 'quantity' => 1]], $this->cashMethod()->id, [], [
+                    'mixed_currency' => true,
+                    'cup_amount' => 1000,
+                    'usd_amount' => $usdAmount,
+                ]);
+                $this->fail('The service must reject any one-cent shortfall or overpayment.');
+            } catch (ValidationException) {
+                $this->assertDatabaseCount('orders', 0);
+                $this->assertDatabaseCount('payments', 0);
+                $this->assertDatabaseCount('pos_cash_movements', 0);
+                $this->assertSame(4, $inventory->fresh()->quantity_on_hand);
+            }
+        }
+    }
+
+    public function test_pos_mixed_cup_usd_payment_rejects_stale_eltoque_rate(): void
+    {
+        \Illuminate\Support\Facades\Cache::flush();
+        config(['services.eltoque.token' => 'test-token', 'services.eltoque.base_url' => 'https://eltoque.test']);
+        \Illuminate\Support\Facades\Http::fake(['*' => \Illuminate\Support\Facades\Http::response('{}', 503)]);
+        \Illuminate\Support\Facades\Cache::put('eltoque.rates.stale', [
+            'available' => true, 'configured' => true, 'rates' => ['USD' => 240],
+            'updated_at' => now()->subDay()->toDateTimeString(), 'stale' => false,
+        ], 3600);
+
+        $user = User::factory()->create();
+        $session = $this->openSession($user, 'USD');
+        $product = $this->product('USD');
+        app(InventoryService::class)->setOnHand($product, 4, reason: 'Carga inicial');
+
+        try {
+            app(PosSaleService::class)->sell($session, $user->id, [['product_id' => $product->id, 'quantity' => 1]], $this->cashMethod()->id, [], [
+                'mixed_currency' => true, 'cup_amount' => 1000, 'usd_amount' => 1246,
+            ]);
+            $this->fail('A stale exchange rate must not be accepted for mixed currency settlement.');
+        } catch (ValidationException) {
+            $this->assertDatabaseCount('orders', 0);
+            $this->assertDatabaseCount('payments', 0);
+            $this->assertDatabaseCount('pos_cash_movements', 0);
+        }
+    }
+
+    public function test_pos_mixed_cup_usd_payment_enforces_each_currency_cash_limit(): void
+    {
+        Cache::flush();
+        config(['services.eltoque.token' => 'test-token', 'services.eltoque.base_url' => 'https://eltoque.test']);
+        Http::fake([
+            '*' => Http::response([
+                'tasas' => ['USD' => 240],
+                'date' => now()->toDateString(),
+                'hour' => 12,
+                'minutes' => 0,
+            ], 200),
+        ]);
+
+        $user = User::factory()->create();
+        $session = $this->openSession($user, 'CUP');
+        $session->terminal->update(['cash_limits' => ['CUP' => 6000, 'USD' => 4]]);
+        $product = $this->product('CUP');
+        $product->update(['price_amount' => 2250]);
+        app(InventoryService::class)->setOnHand($product, 4, reason: 'Carga inicial');
+
+        try {
+            app(PosSaleService::class)->sell($session, $user->id, [['product_id' => $product->id, 'quantity' => 1]], $this->cashMethod()->id, [], [
+                'mixed_currency' => true,
+                'cup_amount' => 1000,
+                'usd_amount' => 5,
+            ]);
+            $this->fail('The USD cash limit must be enforced independently of the CUP limit.');
+        } catch (ValidationException) {
+            $this->assertDatabaseCount('orders', 0);
+            $this->assertDatabaseCount('payments', 0);
+            $this->assertDatabaseCount('pos_cash_movements', 0);
+        }
     }
 
 

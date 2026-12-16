@@ -20,6 +20,9 @@ use App\Services\Pos\PosRefundService;
 use App\Services\Pos\PosExchangeService;
 use App\Services\Pos\PosSaleService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
+
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
@@ -291,5 +294,43 @@ class PosRefundsTest extends TestCase
             'disposition' => 'resellable',
         ]);
     }
+    public function test_void_mixed_currency_sale_refunds_each_original_currency_and_restores_stock(): void
+    {
+        Cache::flush();
+        config(['services.eltoque.token' => 'test-token', 'services.eltoque.base_url' => 'https://eltoque.test']);
+        Http::fake([
+            '*' => Http::response([
+                'tasas' => ['USD' => 240],
+                'date' => now()->toDateString(),
+                'hour' => 12,
+                'minutes' => 0,
+            ], 200),
+        ]);
+
+        $cashier = User::factory()->create();
+        $session = $this->openCashSession($cashier);
+        $product = $this->product();
+        $product->update(['price_amount' => 2250]);
+        $inventory = app(InventoryService::class)->setOnHand($product, 5, reason: 'Carga inicial');
+        $order = app(PosSaleService::class)->sell($session, $cashier->id, [['product_id' => $product->id, 'quantity' => 1]], $this->cashMethod()->id, [], [
+            'mixed_currency' => true,
+            'cup_amount' => 1000,
+            'usd_amount' => 5,
+        ]);
+        $approver = $this->authorizedApprover($cashier);
+
+        $refund = app(PosRefundService::class)->voidSale(
+            $order, $session, $cashier->id, 'Anulación de venta con pago mixto', $approver->id,
+        );
+
+        $this->assertSame(2250, $refund->amount);
+        $this->assertSame(Payment::STATUS_REFUNDED, $order->fresh()->payment_status);
+        $this->assertSame(5, $inventory->fresh()->quantity_on_hand);
+        $this->assertDatabaseHas('pos_refund_payments', ['pos_refund_id' => $refund->id, 'currency' => 'CUP', 'amount' => 1000]);
+        $this->assertDatabaseHas('pos_refund_payments', ['pos_refund_id' => $refund->id, 'currency' => 'USD', 'amount' => 5]);
+        $this->assertDatabaseHas('pos_cash_movements', ['pos_refund_id' => $refund->id, 'currency' => 'CUP', 'amount' => 1000, 'type' => 'refund']);
+        $this->assertDatabaseHas('pos_cash_movements', ['pos_refund_id' => $refund->id, 'currency' => 'USD', 'amount' => 5, 'type' => 'refund']);
+    }
+
 
 }
