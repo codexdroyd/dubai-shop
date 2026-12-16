@@ -89,7 +89,7 @@
 
                     <div class="pos-header-actions flex flex-wrap items-center justify-end gap-1.5">
                         @if (auth()->user()?->hasAdminPermission('orders.view'))
-                            <a href="{{ \\App\\Filament\\Resources\\Orders\\OrderResource::getUrl('index') }}" class="inline-flex items-center gap-1.5 rounded-lg border border-white/20 bg-white/10 px-2.5 py-2 text-[10px] font-semibold text-white transition hover:bg-white/20">
+                            <a href="{{ \App\Filament\Resources\Orders\OrderResource::getUrl('index') }}" class="inline-flex items-center gap-1.5 rounded-lg border border-white/20 bg-white/10 px-2.5 py-2 text-[10px] font-semibold text-white transition hover:bg-white/20">
                                 <x-heroicon-o-clipboard-document-list class="h-3.5 w-3.5" />
                                 {{ __('Historial') }}
                             </a>
