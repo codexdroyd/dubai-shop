@@ -257,6 +257,44 @@ class PosRefundService
             return $refund->load(['items.orderItem', 'payment', 'payments.payment', 'session', 'processor', 'approver']);
         });
     }
+    /**
+     * Fully reverses the remaining refundable quantities of a POS sale.
+     *
+     * The original order is intentionally preserved. Refunds, payment events,
+     * cash movements and inventory movements are recorded by the regular
+     * refund workflow so that the correction remains fully auditable.
+     */
+    public function voidSale(
+        Order $order,
+        PosCashSession $session,
+        int $cashierId,
+        string $reason,
+        int $approverId,
+    ): PosRefund {
+        if (trim($reason) === '') {
+            throw ValidationException::withMessages(['reason' => 'Indica el motivo de la anulación.']);
+        }
+
+        $lines = $order->items()->orderBy('id')->get()->map(function (OrderItem $item): ?array {
+            $alreadyReturned = (int) PosRefundItem::query()
+                ->where('order_item_id', $item->id)
+                ->sum('quantity');
+            $remaining = (int) $item->quantity - $alreadyReturned;
+
+            return $remaining > 0 ? [
+                'order_item_id' => $item->id,
+                'quantity' => $remaining,
+                'disposition' => PosRefundItem::DISPOSITION_RESELLABLE,
+            ] : null;
+        })->filter()->values()->all();
+
+        if ($lines === []) {
+            throw ValidationException::withMessages(['order' => 'Esta venta no tiene artículos pendientes de devolución.']);
+        }
+
+        return $this->refund($order, $session, $cashierId, $lines, $reason, $approverId);
+    }
+
     private function applyReturnedInventory(Inventory $inventory, Order $order, OrderItem $item, PosRefund $refund, int $quantity, int $alreadyReturned, string $disposition, int $userId): void
     {
         $allocations = [];
