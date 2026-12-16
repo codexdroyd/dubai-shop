@@ -237,7 +237,7 @@ class PosSaleService
                     throw ValidationException::withMessages(['paymentDetails' => 'No se puede aceptar el pago mixto sin una tasa vigente de elTOQUE.']);
                 }
                 $mixedRateScaled = (int) round(((float) $usdRate + 10.0) * 10000);
-                if ($mixedRateScaled <= 0 || $mixedCupAmount <= 0 || $mixedUsdAmount <= 0) {
+                if ($mixedRateScaled <= 0 || $mixedCupAmount <= 0 || $mixedUsdAmount <= 0 || $mixedCupAmount > 999999999 || $mixedUsdAmount > 999999999) {
                     throw ValidationException::withMessages(['paymentDetails' => 'Los importes CUP y USD deben ser positivos y la tasa debe ser válida.']);
                 }
                 $mixedCupEquivalent = $currency === 'CUP'
