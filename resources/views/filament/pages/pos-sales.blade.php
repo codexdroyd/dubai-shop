@@ -419,7 +419,7 @@
                                                                         <input type="number" min="0" step="1" inputmode="numeric"
                                                                             wire:model.live.debounce.150ms="cashDenominationCounts.{{ $currency }}.{{ $type }}.{{ $value }}"
                                                                             class="fi-input w-full rounded-lg border-gray-300 text-sm dark:border-gray-700 dark:bg-gray-950"
-                                                                            required aria-label="{{ __('Cantidad de :type de :value :currency', ['type' => $type === 'bills' ? __('billetes') : __('monedas'), 'value' => $label, 'currency' => $currency]) }}">
+                                                                            aria-label="{{ __('Cantidad de :type de :value :currency', ['type' => $type === 'bills' ? __('billetes') : __('monedas'), 'value' => $label, 'currency' => $currency]) }}">
                                                                     </label>
                                                                 @endforeach
                                                             </div>
