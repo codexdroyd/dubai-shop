@@ -588,7 +588,7 @@
     .pos-tablet .pos-category-select { width: clamp(7.5rem, 24vw, 11rem); }
     @media (max-width: 420px) { .pos-tablet .pos-category-select { width: 8rem; font-size: .75rem; padding-left: .5rem; padding-right: 1.75rem; } }
     .pos-tablet .pos-workspace { min-height: 0; }
-    .pos-tablet .pos-products { align-content: start; }
+    .pos-tablet .pos-products { align-content: start; grid-auto-rows: 1fr; }
     .pos-tablet .pos-cart { min-width: 0; }
     .pos-tablet .pos-cart > section:first-child { min-height: 0; }
     .pos-tablet .pos-cart .pos-cart-items { min-height: 0; overflow: auto; }
@@ -634,7 +634,7 @@
         .pos-tablet .pos-workspace { flex: 1; min-height: 0; grid-template-columns: minmax(0, 1fr) clamp(290px, 27vw, 360px); overflow: hidden; }
         .pos-tablet .pos-catalog { min-height: 0; max-height: 100%; overflow-y: auto; overscroll-behavior: contain; }
         .pos-tablet .pos-cart { min-height: 0; max-height: 100%; overflow-y: auto; overscroll-behavior: contain; }
-        .pos-tablet .pos-products { grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); }
+        .pos-tablet .pos-products { grid-template-columns: repeat(auto-fill, minmax(170px, 200px)); }
     }
     @media (min-width: 700px) and (max-width: 1050px) {
         .pos-tablet { font-size: 12px; height: calc(100dvh - 8.5rem); max-height: calc(100dvh - 8.5rem); }
@@ -645,7 +645,7 @@
         .pos-tablet .pos-cart > section:first-child > div:last-child { min-height: 0; overflow-y: auto; }
     }
     @media (min-width: 1051px) {
-        .pos-tablet .pos-products { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+        .pos-tablet .pos-products { grid-template-columns: repeat(auto-fill, minmax(170px, 200px)); }
     }
     @media (max-width: 699px) {
         .pos-tablet { display: flex; flex-direction: column; gap: .4rem; }
