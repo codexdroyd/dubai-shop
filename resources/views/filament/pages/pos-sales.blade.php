@@ -300,10 +300,11 @@
                                     @elseif ($this->cashChangePreview() !== null)
                                         <p class="text-sm font-semibold text-emerald-700 dark:text-emerald-300">{{ __('Cambio a devolver') }}: {{ $this->formatMoney($this->cashChangePreview(), $session->currency) }}</p>
                                     @endif
+                                    <input wire:model="zelleDescription" placeholder="{{ __('Descripción de la transferencia Zelle') }}" class="fi-input w-full">
                                     <input wire:model="zelleReference" placeholder="{{ __('Referencia Zelle') }}" class="fi-input w-full">
                                     <input type="date" wire:model="zelleTransferDate" class="fi-input w-full">
                                     <input type="file" wire:model="zelleProof" accept=".jpg,.jpeg,.png,.pdf" class="fi-input w-full">
-                                    @foreach (['mixedCashAmount','mixedZelleAmount','cashReceivedAmount','zelleReference','zelleTransferDate','zelleProof'] as $field)
+                                    @foreach (['mixedCashAmount','mixedZelleAmount','cashReceivedAmount','zelleDescription','zelleReference','zelleTransferDate','zelleProof'] as $field)
                                         @error($field) <p class="text-sm text-danger-600">{{ $message }}</p> @enderror
                                     @endforeach
                                     <p class="text-xs text-gray-500">{{ __('La parte Zelle queda pendiente. La mercancía no se entrega hasta su aprobación.') }}</p>
@@ -329,9 +330,11 @@
                             @elseif ($this->selectedPaymentMethod()?->driver === 'zelle_manual')
                                 <div class="space-y-2 rounded-xl border border-amber-500/30 bg-amber-50/50 p-3 dark:bg-amber-500/5">
                                     <p class="text-xs font-semibold text-amber-700 dark:text-amber-300">{{ __('Pago Zelle · requiere validación antes de entregar') }}</p>
+                                    <input wire:model="zelleDescription" placeholder="{{ __('Descripción de la transferencia Zelle') }}" class="fi-input w-full rounded-lg border-gray-300 text-sm dark:border-gray-700 dark:bg-gray-950">
                                     <input wire:model="zelleReference" placeholder="{{ __('Referencia de transferencia') }}" class="fi-input w-full rounded-lg border-gray-300 text-sm dark:border-gray-700 dark:bg-gray-950">
                                     <input type="date" wire:model="zelleTransferDate" class="fi-input w-full rounded-lg border-gray-300 text-sm dark:border-gray-700 dark:bg-gray-950">
                                     <input type="file" wire:model="zelleProof" accept=".jpg,.jpeg,.png,.pdf" class="fi-input w-full text-sm">
+                                    @error('zelleDescription') <p class="text-sm text-danger-600">{{ $message }}</p> @enderror
                                     @error('zelleReference') <p class="text-sm text-danger-600">{{ $message }}</p> @enderror
                                     @error('zelleTransferDate') <p class="text-sm text-danger-600">{{ $message }}</p> @enderror
                                     @error('zelleProof') <p class="text-sm text-danger-600">{{ $message }}</p> @enderror
