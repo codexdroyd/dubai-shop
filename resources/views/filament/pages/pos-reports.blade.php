@@ -93,6 +93,58 @@
     </section>
 
     <section class="mb-6 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900">
+        <div class="mb-3">
+            <h2 class="text-base font-semibold">{{ __('Cobros por moneda realmente recibida') }}</h2>
+            <p class="text-xs text-gray-500">{{ __('El efectivo se informa en la moneda registrada en caja; los pagos electrónicos, en la moneda del pago.') }}</p>
+        </div>
+        <div class="grid gap-3 sm:grid-cols-2 2xl:grid-cols-3">
+            @forelse ($payments->groupBy('currency') as $code => $rows)
+                <article class="rounded-xl bg-gray-50 p-3 dark:bg-gray-800">
+                    <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">{{ $code }}</p>
+                    <p class="mt-1 text-2xl font-bold tabular-nums">{{ number_format($rows->sum('amount') / 100, 2) }} {{ $code }}</p>
+                    <p class="mt-1 text-xs text-gray-500">{{ __('Operaciones') }}: {{ $rows->sum('payments_count') }}</p>
+                </article>
+            @empty
+                <p class="text-sm text-gray-500">{{ __('No hay cobros en el período.') }}</p>
+            @endforelse
+        </div>
+    </section>
+
+    <section class="mb-6 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900">
+        <div class="mb-3 flex flex-wrap items-end justify-between gap-2">
+            <div>
+                <h2 class="text-base font-semibold">{{ __('Balance de mercancía por producto') }}</h2>
+                <p class="text-xs text-gray-500">{{ __('Existencias reconstruidas según el libro de movimientos · :from — :to', ['from' => $filters['from'], 'to' => $filters['to']]) }}</p>
+            </div>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full min-w-[48rem] text-sm">
+                <thead><tr class="border-b text-left text-xs uppercase tracking-wide text-gray-500">
+                    <th class="py-3 pr-3">{{ __('Almacén') }}</th><th class="py-3 pr-3">{{ __('Producto') }}</th><th class="py-3 pr-3">{{ __('SKU') }}</th>
+                    <th class="px-2 py-3 text-right">{{ __('Inicio') }}</th><th class="px-2 py-3 text-right">{{ __('Entradas') }}</th>
+                    <th class="px-2 py-3 text-right">{{ __('Vendidos') }}</th><th class="px-2 py-3 text-right">{{ __('Otras salidas') }}</th>
+                    <th class="py-3 pl-2 text-right">{{ __('Final') }}</th>
+                </tr></thead>
+                <tbody>
+                    @forelse ($stockBalances as $row)
+                        <tr class="border-b border-gray-100 dark:border-gray-800">
+                            <td class="py-3 pr-3">{{ $row->warehouse }}</td><td class="py-3 pr-3 font-medium">{{ $row->product }}</td><td class="py-3 pr-3 text-gray-500">{{ $row->sku }}</td>
+                            <td class="px-2 py-3 text-right tabular-nums">{{ number_format($row->opening, 0) }}</td>
+                            <td class="px-2 py-3 text-right tabular-nums text-emerald-600">{{ number_format($row->entries, 0) }}</td>
+                            <td class="px-2 py-3 text-right tabular-nums">{{ number_format($row->sold, 0) }}</td>
+                            <td class="px-2 py-3 text-right tabular-nums text-rose-600">{{ number_format($row->other_out, 0) }}</td>
+                            <td class="py-3 pl-2 text-right font-semibold tabular-nums">{{ number_format($row->closing, 0) }}</td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="8" class="py-6 text-center text-gray-500">{{ __('No hay productos registrados en los almacenes seleccionados.') }}</td></tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+        <p class="mt-3 text-xs text-gray-500">{{ __('El balance usa movimientos de inventario desde el inicio del período. Las reservas no se consideran salidas físicas hasta que se confirma la venta.') }}</p>
+    </section>
+
+    <section class="mb-6 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900">
         <h2 class="mb-3 text-base font-semibold">{{ __('Margen bruto estimado') }}</h2>
         <div class="grid gap-3 sm:grid-cols-2 2xl:grid-cols-3">
             @forelse ($grossMargin as $margin)
@@ -145,9 +197,9 @@
         </section>
 
         <section class="rounded-2xl border border-gray-200 bg-white p-3 shadow-sm sm:p-4 dark:border-gray-800 dark:bg-gray-900">
-            <h2 class="mb-3 text-base font-semibold">{{ __('Ventas por método de pago') }}</h2>
+            <h2 class="mb-3 text-base font-semibold">{{ __('Cobros por método de pago y moneda recibida') }}</h2>
             <div class="overflow-x-auto"><table class="w-full min-w-[34rem] text-sm">
-                <thead><tr class="border-b text-left"><th class="py-2">{{ __('Método') }}</th><th>{{ __('Moneda') }}</th><th>{{ __('Operaciones') }}</th><th class="text-right">{{ __('Neto cobrado') }}</th></tr></thead>
+                <thead><tr class="border-b text-left"><th class="py-2">{{ __('Método') }}</th><th>{{ __('Moneda') }}</th><th>{{ __('Operaciones') }}</th><th class="text-right">{{ __('Neto recibido') }}</th></tr></thead>
                 <tbody>@forelse ($payments as $row)
                     <tr class="border-b border-gray-100 dark:border-gray-800"><td class="py-2">{{ $row->method_name }}</td><td>{{ $row->currency }}</td><td>{{ $row->payments_count }}</td><td class="text-right tabular-nums">{{ number_format($row->amount / 100, 2) }}</td></tr>
                 @empty <tr><td colspan="4" class="py-4 text-center text-gray-500">{{ __('Sin pagos confirmados') }}</td></tr>@endforelse</tbody>
