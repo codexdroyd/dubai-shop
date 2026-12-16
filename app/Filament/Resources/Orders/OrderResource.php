@@ -92,7 +92,6 @@ class OrderResource extends Resource
                 ->when($data['until'] ?? null, fn (Builder $q, $date): Builder => $q->whereDate('placed_at', '<=', $date))),
         ])->defaultSort('placed_at', 'desc')->recordActions([
             Action::make('voidPosSale')->label(__('Anular venta completa'))->icon('heroicon-o-no-symbol')->color('danger')
-                ->authorize('update')
                 ->visible(fn (Order $record): bool => $record->channel === 'pos'
                     && in_array($record->payment_status, ['paid', 'partially_refunded'], true)
                     && auth()->user()?->hasAdminPermission('pos_refunds.process'))
