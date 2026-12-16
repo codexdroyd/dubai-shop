@@ -176,7 +176,14 @@ class InventoryLocationService
                 'type' => 'merma',
                 'quantity_delta' => -$quantity,
                 'from_location_id' => $location->id,
-                'reason' => $category.($observation ? ': '.$observation : ''),
+                'reason' => ([
+                    'damaged' => 'Producto dañado',
+                    'expired' => 'Producto vencido',
+                    'breakage' => 'Rotura o derrame',
+                    'loss' => 'Pérdida o extravío',
+                    'contamination' => 'Contaminación',
+                    'other' => 'Otro',
+                ][$category]).($observation ? ': '.$observation : ''),
                 'metadata' => [
                     'warehouse_id' => $inventory->warehouse_id,
                     'category' => $category,
