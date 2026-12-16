@@ -23,6 +23,7 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
@@ -817,7 +818,7 @@ class PosSaleTest extends TestCase
 
     public function test_pos_mixed_cup_usd_payment_enforces_each_currency_cash_limit(): void
     {
-        \\Illuminate\\Support\\Facades\\Cache::flush();
+        Cache::flush();
         config(['services.eltoque.token' => 'test-token', 'services.eltoque.base_url' => 'https://eltoque.test']);
         Http::fake([
             '*' => Http::response([
