@@ -465,4 +465,31 @@ class PosSalesInterfaceTest extends TestCase
             ->assertDontSee('MLC');
     }
 
+
+    public function test_cashier_can_close_cash_session_from_the_pos_and_dispatches_dialog_close_event(): void
+    {
+        $user = $this->cashier();
+        $terminal = $this->terminal();
+        $session = app(PosCashSessionService::class)->open($terminal, $user->id, 'CUP', 5000);
+
+        $counts = [];
+        foreach (\\App\\Models\\PosCashDenomination::activeGroupedInMinorUnits() as $currency => $groups) {
+            foreach ($groups as $type => $denominations) {
+                foreach ($denominations as $value => $_label) {
+                    $counts[$currency][$type][(string) $value] = '0';
+                }
+            }
+        }
+
+        Livewire::actingAs($user)
+            ->test(PosSales::class)
+            ->set('cashDenominationCounts', $counts)
+            ->call('closeCashSession')
+            ->assertHasNoErrors()
+            ->assertDispatched('pos-cash-session-closed');
+
+        $this->assertSame(PosCashSession::STATUS_CLOSED, $session->fresh()->status);
+        $this->assertNotNull($session->fresh()->closed_at);
+    }
+
 }
