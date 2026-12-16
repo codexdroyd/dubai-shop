@@ -817,10 +817,10 @@ class PosSaleTest extends TestCase
 
     public function test_pos_mixed_cup_usd_payment_enforces_each_currency_cash_limit(): void
     {
-        IlluminateSupportFacadesCache::flush();
+        \\Illuminate\\Support\\Facades\\Cache::flush();
         config(['services.eltoque.token' => 'test-token', 'services.eltoque.base_url' => 'https://eltoque.test']);
-        IlluminateSupportFacadesHttp::fake([
-            '*' => IlluminateHttpClientResponse::make(json_encode([
+        Http::fake([
+            '*' => Http::response([
                 'tasas' => ['USD' => 240],
                 'date' => now()->toDateString(),
                 'hour' => 12,
