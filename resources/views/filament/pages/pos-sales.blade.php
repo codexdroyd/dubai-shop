@@ -248,7 +248,7 @@
                                     <div class="min-w-0 flex-1">
                                         <p class="line-clamp-2 text-sm font-medium">{{ $item['product']->name }}</p>
                                         @if ($item['variant']) <p class="text-xs text-gray-500">{{ $item['variant']->name }}</p> @endif
-                                        <p class="mt-1 text-xs text-gray-500">{{ $this->formatMoney($item['price'], $session->currency) }}</p>
+                                        <p class="mt-1 text-xs text-gray-500">{{ ($displayUnit = $this->cartDisplayLineAmount($item, true)) !== null ? $this->formatMoney($displayUnit, $this->cartDisplayCurrency()) : __('Tasa USD no disponible') }}</p>
                                         <div class="mt-1.5 flex items-center gap-1.5">
                                             <button type="button" wire:click="updateQuantity('{{ $item['key'] }}', {{ $item['quantity'] - 1 }})" class="rounded-md border border-gray-300 px-2 py-1 text-sm dark:border-gray-700" @disabled($item['quantity'] <= 1)>−</button>
                                             <input type="number" min="1" max="1000000" step="1" value="{{ $item['quantity'] }}" wire:change="updateQuantity('{{ $item['key'] }}', $event.target.value)" class="fi-input w-16 rounded-md border-gray-300 px-1 py-1 text-center text-xs font-semibold tabular-nums dark:border-gray-700 dark:bg-gray-950" aria-label="{{ __('Cantidad') }}">
@@ -256,7 +256,7 @@
                                             <button type="button" wire:click="removeProduct('{{ $item['key'] }}')" class="ml-auto text-gray-400 hover:text-danger-600" aria-label="{{ __('Eliminar producto') }}"><x-heroicon-o-trash class="h-4 w-4" /></button>
                                         </div>
                                     </div>
-                                    <p class="shrink-0 text-sm font-semibold tabular-nums">{{ $this->formatMoney($item['total'], $session->currency) }}</p>
+                                    <p class="shrink-0 text-sm font-semibold tabular-nums">{{ ($displayLine = $this->cartDisplayLineAmount($item)) !== null ? $this->formatMoney($displayLine, $this->cartDisplayCurrency()) : '—' }}</p>
                                 </div>
                             @empty
                                 <div class="py-8 text-center">
@@ -275,11 +275,11 @@
                             </div>
                         @endif
                         <div class="space-y-2 border-t border-gray-200 p-3 dark:border-gray-800">
-                            <div class="flex items-center justify-between text-sm text-gray-500"><span>{{ __('Subtotal') }}</span><span class="font-semibold text-gray-950 dark:text-white">{{ $this->formatMoney($this->cartSubtotal(), $session->currency) }}</span></div>
+                            <div class="flex items-center justify-between text-sm text-gray-500"><span>{{ __('Subtotal') }}</span><span class="font-semibold text-gray-950 dark:text-white">{{ ($displaySubtotal = $this->cartDisplayAmount($this->cartSubtotal())) !== null ? $this->formatMoney($displaySubtotal, $this->cartDisplayCurrency()) : '—' }}</span></div>
                             @if ($this->cartOrderDiscount() > 0)
-                                <div class="flex items-center justify-between text-sm text-emerald-700 dark:text-emerald-300"><span>{{ __('Descuento de pedido') }}</span><span class="font-semibold">−{{ $this->formatMoney($this->cartOrderDiscount(), $session->currency) }}</span></div>
+                                <div class="flex items-center justify-between text-sm text-emerald-700 dark:text-emerald-300"><span>{{ __('Descuento de pedido') }}</span><span class="font-semibold">−{{ ($displayDiscount = $this->cartDisplayAmount($this->cartOrderDiscount())) !== null ? $this->formatMoney($displayDiscount, $this->cartDisplayCurrency()) : '—' }}</span></div>
                             @endif
-                            <div class="flex items-center justify-between border-t border-dashed border-gray-200 pt-3 text-base font-bold dark:border-gray-700"><span>{{ __('Total a cobrar') }}</span><span class="text-xl text-amber-600 dark:text-amber-400">{{ $this->formatMoney($this->cartTotal(), $session->currency) }}</span></div>
+                            <div class="flex items-center justify-between border-t border-dashed border-gray-200 pt-3 text-base font-bold dark:border-gray-700"><span>{{ __('Total a cobrar') }}</span><span class="text-xl text-amber-600 dark:text-amber-400">{{ ($displayTotal = $this->cartDisplayAmount($this->cartTotal())) !== null ? $this->formatMoney($displayTotal, $this->cartDisplayCurrency()) : '—' }}</span></div>
                             <label class="block text-xs font-medium text-gray-500">{{ __('Método de cobro') }}
                                 <select wire:model="paymentMethodId" class="fi-input pos-select mt-1 w-full rounded-lg border-gray-300 text-sm dark:border-gray-700 dark:bg-gray-950">
                                     @foreach ($this->paymentMethods() as $method)
@@ -376,7 +376,7 @@
                                 </div>
                             @endif
                             <button type="button" wire:click="completeSale" wire:confirm="{{ __('¿Confirmas el cobro y registro de esta venta?') }}" wire:loading.attr="disabled" @disabled(empty($cartItems) || $this->paymentMethods()->isEmpty()) class="fi-btn fi-btn-color-primary w-full justify-center py-3 text-base font-bold disabled:opacity-50">
-                                <x-heroicon-o-banknotes class="h-5 w-5" /> {{ __('Cobrar :total', ['total' => $this->formatMoney($this->cartTotal(), $session->currency)]) }} @if ($session->currency === 'USD' && $this->cartTotalInCup() !== null) · {{ $this->formatMoney($this->cartTotalInCup(), 'CUP') }} @endif
+                                <x-heroicon-o-banknotes class="h-5 w-5" /> {{ __('Cobrar :total', ['total' => ($buttonTotal = $this->cartDisplayAmount($this->cartTotal())) !== null ? $this->formatMoney($buttonTotal, $this->cartDisplayCurrency()) : __('Tasa USD no disponible')]) }}
                             </button>
                             @error('cart') <p class="text-sm text-danger-600">{{ $message }}</p> @enderror
                         </div>
