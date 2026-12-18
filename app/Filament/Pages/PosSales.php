@@ -370,14 +370,60 @@ class PosSales extends Page
         return $currency === 'USD' ? (float) $rate + 10.0 : (float) $rate;
     }
 
+    /**
+     * Convert a minor-unit amount using the same elTOQUE + 10 CUP/USD rate
+     * used by cash settlement. A missing/stale USD rate is never guessed.
+     */
+    public function convertCartAmount(int $amount, string $fromCurrency, string $toCurrency): ?int
+    {
+        if ($fromCurrency === $toCurrency) {
+            return $amount;
+        }
+
+        $rate = $this->usdToCupRate();
+        if ($rate === null || ! in_array($fromCurrency, ['CUP', 'USD'], true) || ! in_array($toCurrency, ['CUP', 'USD'], true)) {
+            return null;
+        }
+
+        return $fromCurrency === 'USD'
+            ? (int) round($amount * $rate)
+            : (int) round($amount / $rate);
+    }
+
+    public function cartDisplayCurrency(): string
+    {
+        $saleCurrency = $this->cartItems()[0]['product']->currency ?? $this->currentSession()?->currency ?? 'CUP';
+
+        return $this->selectedPaymentMethod()?->driver === 'cash_on_delivery' && ! $this->mixedCurrencyPayment
+            ? $this->cashTenderCurrency
+            : $saleCurrency;
+    }
+
+    public function cartDisplayAmount(int $amount): ?int
+    {
+        $saleCurrency = $this->cartItems()[0]['product']->currency ?? $this->currentSession()?->currency ?? 'CUP';
+
+        return $this->convertCartAmount($amount, $saleCurrency, $this->cartDisplayCurrency());
+    }
+
+    public function cartDisplayLineAmount(array $item, bool $unit = false): ?int
+    {
+        $amount = $unit ? (int) $item['price'] : (int) $item['total'];
+
+        return $this->convertCartAmount(
+            $amount,
+            $item['product']->currency,
+            $this->cartDisplayCurrency(),
+        );
+    }
+
     public function cashDueInTenderCurrency(): int
     {
-        $session = $this->currentSession();
-        $saleCurrency = $this->cartItems()[0]['product']->currency ?? $session?->currency;
-        $sessionRate = $saleCurrency ? $this->cashTenderRate($saleCurrency) : null;
-        $tenderRate = $this->cashTenderRate($this->cashTenderCurrency);
-        if ($sessionRate === null || $tenderRate === null) return $this->cartTotal();
-        return (int) round($this->cartTotal() * $sessionRate / $tenderRate);
+        return $this->convertCartAmount(
+            $this->cartTotal(),
+            $this->cartItems()[0]['product']->currency ?? $this->currentSession()?->currency ?? 'CUP',
+            $this->cashTenderCurrency,
+        ) ?? $this->cartTotal();
     }
 
     public function usdToCupRate(): ?float
