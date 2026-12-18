@@ -523,4 +523,27 @@ class PosSalesInterfaceTest extends TestCase
         $this->assertNotNull($session->fresh()->closed_at);
     }
 
+
+    public function test_cashier_cart_is_restored_after_a_full_page_reload(): void
+    {
+        $user = $this->cashier();
+        $terminal = $this->terminal();
+        app(PosCashSessionService::class)->open($terminal, $user->id, 'CUP', 5000);
+        $product = $this->product();
+        app(InventoryService::class)->setOnHand($product, 8, reason: 'Carga inicial');
+
+        Livewire::actingAs($user)
+            ->test(PosSales::class)
+            ->call('addProduct', $product->id, null, 3)
+            ->assertSet('cart.'.$product->id.':0.quantity', 3);
+
+        // A new Livewire component instance simulates loading the POS page again.
+        Livewire::actingAs($user)
+            ->test(PosSales::class)
+            ->assertSet('cart.'.$product->id.':0.quantity', 3)
+            ->assertSee($product->name)
+            ->assertHasNoErrors();
+    }
+
+
 }
