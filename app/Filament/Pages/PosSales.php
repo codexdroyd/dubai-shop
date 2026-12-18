@@ -100,6 +100,7 @@ class PosSales extends Page
 
         $this->paymentMethodId = $this->cashPaymentMethods()->first()?->id;
         $this->cashDenominationCounts = $this->emptyCashDenominationCounts();
+        $this->restoreCartForCurrentSession();
     }
 
     public function updatedCashSessionId(mixed $value): void
@@ -108,12 +109,12 @@ class PosSales extends Page
 
         if (! $session) {
             $this->cashSessionId = $this->openSessions()->first()?->id;
-            $this->cart = [];
+            $this->restoreCartForCurrentSession();
 
             return;
         }
 
-        $this->cart = [];
+        $this->restoreCartForCurrentSession();
         $this->paymentMethodId = $this->cashPaymentMethods()->first()?->id;
     }
 
@@ -348,6 +349,7 @@ class PosSales extends Page
             'variant_id' => $variant?->id,
             'quantity' => $quantity,
         ];
+        $this->persistCart();
     }
 
     public function elToqueRates(): array
@@ -484,16 +486,117 @@ class PosSales extends Page
         }
 
         $this->cart[$key]['quantity'] = $quantity;
+        $this->persistCart();
     }
 
     public function removeProduct(string $key): void
     {
         unset($this->cart[$key]);
+        $this->persistCart();
     }
 
     public function clearCart(): void
     {
         $this->cart = [];
+        $this->persistCart();
+    }
+
+    /**
+     * Keep the unfinished cart in the authenticated browser session, isolated
+     * by cashier and open cash session. Only product IDs and quantities are stored.
+     */
+    private function cartStorageKey(): ?string
+    {
+        if (! auth()->check() || ! $this->cashSessionId) {
+            return null;
+        }
+
+        return 'pos.cart.'.auth()->id().'.'.$this->cashSessionId;
+    }
+
+    private function persistCart(): void
+    {
+        $key = $this->cartStorageKey();
+
+        if ($key === null) {
+            return;
+        }
+
+        session()->put($key, [
+            'saved_at' => now()->timestamp,
+            'items' => $this->cart,
+        ]);
+    }
+
+    private function restoreCartForCurrentSession(): void
+    {
+        $this->cart = [];
+        $key = $this->cartStorageKey();
+        $session = $this->currentSession();
+
+        if ($key === null || ! $session) {
+            return;
+        }
+
+        $saved = session()->get($key);
+        if (! is_array($saved) || ! is_array($saved['items'] ?? null)
+            || (int) ($saved['saved_at'] ?? 0) < now()->subHours(24)->timestamp) {
+            session()->forget($key);
+
+            return;
+        }
+
+        $currency = null;
+        foreach ($saved['items'] as $line) {
+            if (! is_array($line)) {
+                continue;
+            }
+
+            $productId = filter_var($line['product_id'] ?? null, FILTER_VALIDATE_INT);
+            $quantity = filter_var($line['quantity'] ?? null, FILTER_VALIDATE_INT);
+            $variantId = isset($line['variant_id']) ? filter_var($line['variant_id'], FILTER_VALIDATE_INT) : null;
+
+            if (! $productId || ! $quantity || $quantity < 1 || $quantity > 1000000) {
+                continue;
+            }
+
+            $product = Product::query()->whereKey($productId)
+                ->where('status', Product::STATUS_ACTIVE)
+                ->with(['variants' => fn (Relation $query) => $query->where('is_active', true)])
+                ->first();
+
+            if (! $product || ($product->variants->isNotEmpty() && ! $variantId)) {
+                continue;
+            }
+
+            $variant = $variantId ? $product->variants->firstWhere('id', $variantId) : null;
+            if ($variantId && ! $variant) {
+                continue;
+            }
+
+            if ($currency !== null && $currency !== $product->currency) {
+                continue;
+            }
+
+            $stock = $this->stockFor($product, $variant, $session->terminal->warehouse_id);
+            if ($stock !== null) {
+                if ($stock < 1) {
+                    continue;
+                }
+                $quantity = min($quantity, $stock);
+            }
+
+            $currency = $product->currency;
+            $cartKey = $product->id.':'.($variant?->id ?? 0);
+            $this->cart[$cartKey] = [
+                'product_id' => $product->id,
+                'variant_id' => $variant?->id,
+                'quantity' => $quantity,
+            ];
+        }
+
+        // Rewrite sanitized data so removed products and unavailable stock do not reappear.
+        $this->persistCart();
     }
 
     public function cartItems(): array
