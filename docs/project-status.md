@@ -1,8 +1,8 @@
 # Dubai Shop — Estado del proyecto
 
-**Corte:** 7 de noviembre de 2026  
-**Rama de referencia:** `main`  
-**Última entrega integrada:** POS-16B — alertas de inventario y reposición (PR #69, integrado). POS-16C — seguimiento de transferencias e incidencias, en revisión en PR #71.
+**Corte:** 13 de diciembre de 2026  
+**Rama de referencia:** `main` (auditoría documental propuesta en `docs/audit-pos-sale-flow-2026-12-13`)  
+**Última entrega integrada verificada:** commit `32e085d9` — política CUP/USD y eliminación de captura de datos de clientes POS (PR #16).
 
 > Este documento distingue implementación integrada, validación automatizada y aceptación operativa. Que una funcionalidad esté integrada o que CI pase no significa que esté configurada ni aceptada en el entorno real.
 
@@ -10,7 +10,7 @@
 
 Dubai Shop cuenta con el núcleo funcional de una tienda online y su administración: catálogo, importación, carrito, checkout, pedidos, inventario, pagos manuales, tarifas de envío, cuentas de clientes, comunicaciones transaccionales, operación logística, CMS, internacionalización y una interfaz premium negro/dorado.
 
-Las Fases 1–16 y las mejoras PR #29–37 están integradas. La entrega PR #38 añade control de acceso por roles y permisos en Filament. El generador de prompts permite utilizar ChatGPT gratuito para crear imágenes sin integrar la API.
+El sistema mantiene una tienda online y un POS avanzado; el commit más reciente revisado añade la política CUP/USD y anonimato de ventas POS. Ver historial de PR/CI para estado puntual de cada entrega. El generador de prompts permite utilizar ChatGPT gratuito para crear imágenes sin integrar la API.
 
 **Situación general:** desarrollo funcional avanzado; falta completar aceptación operativa y cerrar la preparación real para producción. No declarar el sistema listo para producción hasta ejecutar las verificaciones externas de dominio/HTTPS, proxy, correo, colas, backups/restauración, monitoreo y compra de extremo a extremo.
 
@@ -321,3 +321,19 @@ PR #71 integrado en `main`. Dashboard de estados, actividad, incidencias y conte
 ## Estado final de POS-17
 
 POS-17A, POS-17B, POS-17C y POS-17D están integrados en main mediante PR #75–78. La implementación funcional de fidelización está completada: acumulación, canje, devoluciones, configuración, ajustes auditados, consulta de cliente y avisos visibles. Cada PR pasó CI en PHP 8.4, PHP 8.5 y Frontend assets antes de integrarse.
+
+
+## Auditoría de consistencia POS — 13 de diciembre de 2026
+
+- La apertura de caja limita monedas a CUP/USD; el catálogo se filtra por moneda de sesión y almacén del terminal.
+- Efectivo se usa en ambas monedas; Zelle manual se limita a sesión USD. Pagos mixtos y conversión deben guardar importes y tasa aplicados de forma auditable.
+- Precio base, descuentos y total deben recalcularse en el servidor al confirmar la venta. El preview Livewire no es fuente autoritativa.
+- Cantidad rápida y edición de carrito comprueban stock para feedback; el servicio de venta debe revalidarlo transaccionalmente y protegerse de ventas concurrentes, doble submit y reintentos.
+- La venta debe quedar ligada a sesión, terminal, almacén y cajero; crear un movimiento de inventario/caja idempotente y guardar snapshots de línea, precio y moneda.
+- POS anónimo no captura identidad ni vincula cliente; la tienda online conserva sus funciones de cuenta/checkout separadas.
+- Recursos heredados de fidelización y modelos de cliente requieren revisión de alcance; no asumir que la política de anonimato elimina automáticamente esos módulos o históricos.
+- La documentación antigua de EUR, búsqueda/alta de clientes POS y fidelización ha sido corregida en README y guía de puesta en marcha y se añadió informe dedicado.
+
+**Verificación:** CI Laravel tests del commit base `32e085d9` consultado como success. Esta actualización documental no ejecutó la suite completa ni una venta manual E2E; la aceptación de concurrencia, snapshot de tasa, periféricos y producción sigue pendiente.
+
+Ver [Auditoría de consistencia y flujo de venta POS](pos-consistency-audit.md).
