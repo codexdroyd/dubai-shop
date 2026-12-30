@@ -142,7 +142,7 @@
                 </tbody>
             </table>
         </div>
-        <p class="mt-3 text-xs text-gray-500">{{ __('El balance usa el libro de movimientos. Vendidos corresponde a pedidos no POS; Salidas a PDV identifica las ventas registradas en terminales POS; Mermas son pérdidas registradas por ubicación. Los ajustes manuales también afectan la existencia final, pero se conservan como movimientos de ajuste y no se clasifican como merma.') }}</p>
+        <p class="mt-3 text-xs text-gray-500">{{ __('El balance usa el libro de movimientos. Vendidos incluye todas las ventas, tanto POS como fuera de POS. Salidas a PDV recoge las salidas de inventario que no son ventas ni mermas. Mermas son pérdidas registradas por ubicación. Los ajustes de entrada afectan las existencias y no se contabilizan como salidas.') }}</p>
     </section>
 
     <section class="mb-6 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900">
