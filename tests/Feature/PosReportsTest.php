@@ -113,6 +113,80 @@ class PosReportsTest extends TestCase
         return $counts;
     }
 
+    public function test_product_price_changes_preserve_past_sales_and_report_units_by_each_price(): void
+    {
+        $user = $this->reportingCashier();
+        $this->actingAs($user);
+
+        $location = PosLocation::query()->create([
+            'code' => 'PRICE-LOC-'.uniqid(),
+            'name' => 'Tienda historial de precios',
+            'is_active' => true,
+        ]);
+        $terminal = PosTerminal::query()->create([
+            'pos_location_id' => $location->id,
+            'warehouse_id' => Warehouse::primary()->id,
+            'code' => 'PRICE-POS-'.uniqid(),
+            'name' => 'Caja historial de precios',
+            'is_active' => true,
+        ]);
+        $session = app(PosCashSessionService::class)->open($terminal, $user->id, 'USD', 0);
+        $product = Product::query()->create([
+            'name' => 'Cerveza Cristal',
+            'slug' => 'cerveza-cristal-'.uniqid(),
+            'sku' => 'CRISTAL-'.strtoupper(uniqid()),
+            'price_amount' => 1800,
+            'currency' => 'USD',
+            'status' => Product::STATUS_ACTIVE,
+            'is_visible' => true,
+        ]);
+        app(InventoryService::class)->setOnHand($product, 10, reason: 'Carga inicial');
+        $method = PaymentMethod::query()->where('driver', 'cash_on_delivery')->where('is_enabled', true)->firstOrFail();
+
+        $orders = [];
+        foreach ([1800, 1900, 2000] as $index => $price) {
+            if ($index > 0) {
+                $product->update(['price_amount' => $price]);
+            }
+
+            $orders[] = app(PosSaleService::class)->sell(
+                $session,
+                $user->id,
+                [['product_id' => $product->id, 'quantity' => 1]],
+                $method->id,
+            );
+        }
+
+        $this->assertSame([1800, 1900, 2000], array_map(
+            fn ($order) => (int) $order->items()->firstOrFail()->unit_price_amount,
+            $orders,
+        ));
+        $this->assertSame([1800, 1900, 2000], array_map(
+            fn ($order) => (int) $order->items()->firstOrFail()->original_unit_price_amount,
+            $orders,
+        ));
+
+        $report = app(PosReportService::class)->build($user, [
+            'from' => now()->toDateString(),
+            'to' => now()->toDateString(),
+            'warehouse_id' => Warehouse::primary()->id,
+            'terminal_id' => $terminal->id,
+            'cashier_id' => $user->id,
+            'currency' => 'USD',
+        ]);
+
+        $priceRows = $report['salesByPrice']->values();
+        $this->assertCount(3, $priceRows);
+        $this->assertSame([1800, 1900, 2000], $priceRows->pluck('catalog_price_amount')->map(fn ($value) => (int) $value)->all());
+        $this->assertSame([1, 1, 1], $priceRows->pluck('quantity_sold')->map(fn ($value) => (int) $value)->all());
+        $this->assertSame([1800, 1900, 2000], $priceRows->pluck('sales_amount')->map(fn ($value) => (int) $value)->all());
+
+        $history = $product->priceHistories()->get();
+        $this->assertCount(3, $history);
+        $this->assertSame([1800, 1900, 2000], $history->pluck('new_price_amount')->map(fn ($value) => (int) $value)->sort()->values()->all());
+        $this->assertSame($user->id, $history->last()->changed_by);
+    }
+
     public function test_reports_calculate_sales_gross_margin_tender_and_cash_difference_by_currency(): void
     {
         $user = $this->reportingCashier();
