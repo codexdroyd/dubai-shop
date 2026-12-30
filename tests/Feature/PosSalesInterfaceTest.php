@@ -166,6 +166,33 @@ class PosSalesInterfaceTest extends TestCase
         ]);
     }
 
+    public function test_live_pos_cash_balance_includes_opening_funds_in_both_currencies(): void
+    {
+        $user = $this->cashier();
+        $terminal = $this->terminal();
+        $session = app(PosCashSessionService::class)->open($terminal, $user->id, 'CUP', 50000, null, null, 2000);
+
+        $session->movements()->create([
+            'user_id' => $user->id,
+            'type' => 'cash_out',
+            'amount' => 5000,
+            'currency' => 'CUP',
+            'note' => 'Salida en CUP',
+        ]);
+        $session->movements()->create([
+            'user_id' => $user->id,
+            'type' => 'sale',
+            'amount' => 350,
+            'currency' => 'USD',
+            'note' => 'Venta en USD',
+        ]);
+
+        $this->assertSame(
+            ['CUP' => 45000, 'USD' => 2350],
+            app(PosSales::class)->cashBalanceByCurrency($session->fresh()),
+        );
+    }
+
     public function test_cashier_can_scan_a_product_barcode_into_the_cart(): void
     {
         $user = $this->cashier();
