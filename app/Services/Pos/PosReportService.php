@@ -79,6 +79,14 @@ class PosReportService
             ->groupBy('order_items.product_name', 'order_items.variant_name', 'order_items.sku', 'order_items.currency')
             ->orderBy('order_items.currency')->orderByDesc('sales_amount')->get();
 
+        // Each order item stores an immutable price snapshot. Group by both
+        // the catalog price at checkout and the effective unit price after
+        // line discounts so later product edits cannot rewrite past sales.
+        $salesByPrice = (clone $itemBase)
+            ->selectRaw('order_items.product_name, order_items.variant_name, order_items.sku, order_items.original_unit_price_amount as catalog_price_amount, order_items.unit_price_amount as sold_unit_price_amount, order_items.currency, SUM(order_items.quantity) as quantity_sold, SUM(order_items.line_total_amount) as sales_amount, SUM(order_items.discount_amount) as line_discounts_amount')
+            ->groupBy('order_items.product_name', 'order_items.variant_name', 'order_items.sku', 'order_items.original_unit_price_amount', 'order_items.unit_price_amount', 'order_items.currency')
+            ->orderBy('order_items.product_name')->orderBy('order_items.currency')->orderBy('catalog_price_amount')->get();
+
         $salesByCategory = (clone $itemBase)
             ->selectRaw("COALESCE(categories.name, 'Sin categoría') as category_name, order_items.currency, SUM(order_items.quantity) as quantity_sold, SUM(order_items.line_total_amount) as sales_amount")
             ->groupBy('categories.name', 'order_items.currency')->orderBy('order_items.currency')->orderByDesc('sales_amount')->get();
@@ -290,6 +298,7 @@ class PosReportService
             'salesByTerminal' => $salesByTerminal,
             'salesByCashier' => $salesByCashier,
             'salesByProduct' => $salesByProduct,
+            'salesByPrice' => $salesByPrice,
             'salesByCategory' => $salesByCategory,
             'salesByBrand' => $salesByBrand,
             'payments' => $payments,

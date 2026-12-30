@@ -3,6 +3,7 @@
 namespace App\Observers;
 
 use App\Models\Product;
+use App\Models\ProductPriceHistory;
 use App\Services\IntegrationEventPublisher;
 
 class ProductObserver
@@ -11,6 +12,8 @@ class ProductObserver
 
     public function created(Product $product): void
     {
+        ProductPriceHistory::record($product, null, null, null, (int) $product->price_amount, (string) $product->currency);
+
         if ($this->isPublished($product)) {
             $this->publishLifecycle($product, 'catalog.item_published');
         }
@@ -47,6 +50,8 @@ class ProductObserver
         $variants = $product->variants()->where('is_active', true)->get();
 
         if ($variants->isEmpty()) {
+            ProductPriceHistory::record($product, null, $previousAmount, $previousCurrency, $currentAmount, $currentCurrency);
+
             $this->publishPriceChange(
                 $product->external_id,
                 (int) $product->external_revision,
@@ -66,6 +71,8 @@ class ProductObserver
             if ($oldAmount === $newAmount && $previousCurrency === $currentCurrency) {
                 continue;
             }
+
+            ProductPriceHistory::record($product, $variant, $oldAmount, $previousCurrency, $newAmount, $currentCurrency);
 
             $this->publishPriceChange(
                 $variant->external_id,

@@ -21,6 +21,7 @@ use Filament\Resources\Resource;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use Filament\Actions\Action;
 use Filament\Actions\EditAction;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
@@ -112,7 +113,19 @@ class ProductResource extends Resource
                 SelectFilter::make('category')->relationship('category', 'name')->label(__('Categoría')),
                 SelectFilter::make('brand')->relationship('brand', 'name')->label(__('Marca')),
             ])
-            ->recordActions([EditAction::make(), DeleteAction::make()])
+            ->recordActions([
+                Action::make('priceHistory')
+                    ->label(__('Historial de precios'))
+                    ->icon('heroicon-o-clock')
+                    ->modalHeading(fn (Product $record) => __('Historial de precios: :product', ['product' => $record->name]))
+                    ->modalContent(fn (Product $record) => view('filament.products.price-history', [
+                        'history' => $record->priceHistories()->with('changedBy')->limit(100)->get(),
+                    ]))
+                    ->modalSubmitAction(false)
+                    ->modalCancelActionLabel(__('Cerrar')),
+                EditAction::make(),
+                DeleteAction::make(),
+            ])
             ->toolbarActions([BulkActionGroup::make([DeleteBulkAction::make()])])
             ->headerActions([...CatalogImportActions::make('products'), CreateAction::make()->label(__('Nuevo producto'))]);
     }

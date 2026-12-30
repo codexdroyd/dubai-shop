@@ -65,6 +65,11 @@ class Product extends Model
         return $this->belongsTo(Brand::class);
     }
 
+    public function priceHistories(): HasMany
+    {
+        return $this->hasMany(ProductPriceHistory::class)->orderByDesc('effective_at');
+    }
+
     public function images(): HasMany
     {
         return $this->hasMany(ProductImage::class)->orderByDesc('is_primary')->orderBy('sort_order');
