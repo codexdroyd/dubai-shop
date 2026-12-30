@@ -211,8 +211,8 @@ class PosReportsTest extends TestCase
         $this->assertSame('Producto de informe', $report['salesByProduct']->first()->product_name);
         $this->assertSame(0, (int) $report['stockBalances']->first()->opening);
         $this->assertSame(5, (int) $report['stockBalances']->first()->entries);
-        $this->assertSame(0, (int) $report['stockBalances']->first()->sold);
-        $this->assertSame(1, (int) $report['stockBalances']->first()->pos_out);
+        $this->assertSame(1, (int) $report['stockBalances']->first()->sold);
+        $this->assertSame(0, (int) $report['stockBalances']->first()->pos_out);
         $this->assertSame(0, (int) $report['stockBalances']->first()->wastage);
         $this->assertSame(4, (int) $report['stockBalances']->first()->closing);
         $this->assertSame($order->id, $order->fresh()->id);
@@ -234,6 +234,7 @@ class PosReportsTest extends TestCase
             'is_active' => true,
         ]);
         app(InventoryLocationService::class)->transfer($inventory, $unassigned, $bin, 2, null, 'Ubicación para prueba');
+        app(InventoryLocationService::class)->adjust($inventory, $bin, 1, null, 'Salida de inventario no asociada a una venta');
         app(InventoryLocationService::class)->registerWastage($inventory, $bin, 1, null, 'expired', 'Vencido');
 
         $report = app(PosReportService::class)->build($user, [
@@ -246,10 +247,10 @@ class PosReportsTest extends TestCase
         ]);
 
         $balance = $report['stockBalances']->first();
-        $this->assertSame(0, (int) $balance->sold);
+        $this->assertSame(1, (int) $balance->sold);
         $this->assertSame(1, (int) $balance->pos_out);
         $this->assertSame(1, (int) $balance->wastage);
-        $this->assertSame(3, (int) $balance->closing);
+        $this->assertSame(2, (int) $balance->closing);
         $this->assertSame($order->id, $order->fresh()->id);
     }
 
