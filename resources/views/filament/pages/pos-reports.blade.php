@@ -220,6 +220,38 @@
             <p class="mt-2 text-xs text-gray-500">{{ __('Importes por artículo después del descuento de línea y antes de distribuir descuentos globales del pedido. Se muestran separados por moneda.') }}</p>
         </section>
 
+        <section class="min-w-0 rounded-2xl border border-gray-200 bg-white p-3 shadow-sm sm:p-4 dark:border-gray-800 dark:bg-gray-900 md:col-span-2">
+            <h2 class="mb-1 text-base font-semibold">{{ __('Unidades vendidas por precio') }}</h2>
+            <p class="mb-3 text-xs text-gray-500">{{ __('Cada fila conserva el precio que tenía el producto al registrar la venta. Cambiar el precio actual no modifica estos resultados.') }}</p>
+            <div class="overflow-x-auto">
+                <table class="w-full min-w-[42rem] text-sm">
+                    <thead><tr class="border-b text-left">
+                        <th class="py-2">{{ __('Producto') }}</th>
+                        <th>{{ __('SKU') }}</th>
+                        <th class="text-right">{{ __('Precio de lista') }}</th>
+                        <th class="text-right">{{ __('Precio cobrado') }}</th>
+                        <th class="text-right">{{ __('Unidades') }}</th>
+                        <th class="text-right">{{ __('Importe') }}</th>
+                    </tr></thead>
+                    <tbody>
+                        @forelse ($salesByPrice as $row)
+                            <tr class="border-b border-gray-100 dark:border-gray-800">
+                                <td class="py-2">{{ $row->product_name }} @if($row->variant_name)<span class="text-xs text-gray-500">· {{ $row->variant_name }}</span>@endif</td>
+                                <td>{{ $row->sku }}</td>
+                                <td class="text-right tabular-nums">{{ number_format($row->catalog_price_amount / 100, 2) }} {{ $row->currency }}</td>
+                                <td class="text-right tabular-nums">{{ number_format($row->sold_unit_price_amount / 100, 2) }} {{ $row->currency }}</td>
+                                <td class="text-right tabular-nums font-semibold">{{ number_format($row->quantity_sold, 0) }}</td>
+                                <td class="text-right tabular-nums">{{ number_format($row->sales_amount / 100, 2) }} {{ $row->currency }}</td>
+                            </tr>
+                        @empty
+                            <tr><td colspan="6" class="py-4 text-center text-gray-500">{{ __('Sin datos') }}</td></tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+            <p class="mt-2 text-xs text-gray-500">{{ __('El precio cobrado refleja descuentos de línea. Los descuentos globales del pedido se muestran en el resumen de ventas.') }}</p>
+        </section>
+
         <section class="min-w-0 rounded-2xl border border-gray-200 bg-white p-3 shadow-sm sm:p-4 dark:border-gray-800 dark:bg-gray-900">
             <h2 class="mb-3 text-base font-semibold">{{ __('Ventas por categoría') }}</h2>
             <div class="overflow-x-auto"><table class="w-full min-w-[30rem] text-sm">
