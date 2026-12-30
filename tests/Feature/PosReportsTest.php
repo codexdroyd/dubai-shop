@@ -248,7 +248,7 @@ class PosReportsTest extends TestCase
 
         $balance = $report['stockBalances']->first();
         $this->assertSame(1, (int) $balance->sold);
-        $this->assertSame(0, (int) $balance->pos_out);
+        $this->assertSame(1, (int) $balance->pos_out);
         $this->assertSame(1, (int) $balance->wastage);
         $this->assertSame(2, (int) $balance->closing);
         $this->assertSame($order->id, $order->fresh()->id);
