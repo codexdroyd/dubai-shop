@@ -1069,23 +1069,10 @@ class PosSales extends Page
             abort(403);
         }
 
-        $balances = ['CUP' => 0, 'USD' => 0];
-        $balances[$session->currency] = (int) $session->opening_cash_amount;
-
-        foreach ($authorizedSession->movements()->get(['type', 'amount', 'currency']) as $movement) {
-            $currency = strtoupper((string) $movement->currency);
-            if (! array_key_exists($currency, $balances)) {
-                continue;
-            }
-
-            if (in_array($movement->type, [PosCashMovement::TYPE_CASH_IN, PosCashMovement::TYPE_SALE], true)) {
-                $balances[$currency] += (int) $movement->amount;
-            } elseif (in_array($movement->type, [PosCashMovement::TYPE_CASH_OUT, PosCashMovement::TYPE_REFUND], true)) {
-                $balances[$currency] -= (int) $movement->amount;
-            }
-        }
-
-        return $balances;
+        // Reuse the same source of truth used by cash closing. Opening funds
+        // are stored independently for CUP and USD, regardless of the session's
+        // primary currency.
+        return app(PosCashSessionService::class)->expectedCashByCurrency($authorizedSession);
     }
 
     public function cashBalance(PosCashSession $session): int
