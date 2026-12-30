@@ -260,8 +260,13 @@ class PosReportService
                 $periodMovements = $stockMovements->filter(fn ($movement) => $movement->created_at->betweenIncluded($from, $to));
                 $entries = (int) $periodMovements->where('quantity_delta', '>', 0)->sum('quantity_delta');
                 $saleMovements = $periodMovements->filter(fn ($movement) => $movement->type === 'sale' && $movement->quantity_delta < 0);
-                $posOut = (int) abs($saleMovements->filter(fn ($movement) => ($movement->metadata['channel'] ?? null) === 'pos')->sum('quantity_delta'));
-                $sold = (int) abs($saleMovements->filter(fn ($movement) => ($movement->metadata['channel'] ?? null) !== 'pos')->sum('quantity_delta'));
+                // Sales are sales regardless of channel (POS or outside POS).
+                $sold = (int) abs($saleMovements->sum('quantity_delta'));
+                // Non-sale stock outflows are reported separately from sales and wastage.
+                $posOut = (int) abs($periodMovements
+                    ->filter(fn ($movement) => $movement->quantity_delta < 0
+                        && ! in_array($movement->type, ['sale', 'merma', 'reservation', 'reservation_release'], true))
+                    ->sum('quantity_delta'));
                 $wastage = (int) abs($periodMovements->where('type', 'merma')->where('quantity_delta', '<', 0)->sum('quantity_delta'));
                 $closing = $opening + (int) $periodMovements->sum('quantity_delta');
 
